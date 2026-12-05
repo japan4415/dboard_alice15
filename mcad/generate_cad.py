@@ -48,7 +48,7 @@ MX_CUTOUT_MM = 14.0        # Standard Cherry MX switch plate cutout
 
 
 def compute_mounting_holes(outline: list[tuple[float, float]]) -> list[tuple[float, float]]:
-    """Place 8 M3 screw holes centered inside the outer bezel rim around the 6-gon."""
+    """Place 10 M3 screw holes centered inside the outer bezel rim around the 6-gon."""
     # Offset distance from board outline = WALL_MARGIN_MM / 2 + PCB_CLEARANCE_MM / 2 = 3.75 mm outward
     # Compute outward unit normals for each edge and place holes along edges/corners.
     pts = outline

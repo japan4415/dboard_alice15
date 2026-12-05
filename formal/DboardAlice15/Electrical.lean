@@ -52,7 +52,7 @@ def KeySpec.switchCutoutOBB (k : KeySpec) : OBB :=
 /-- Standard Cherry MX keycap footprint OBB:
     width = (19.05 mm * U) - 1.05 mm, height = 18.0 mm. -/
 def KeySpec.keycapOBB (k : KeySpec) : OBB :=
-  let wUm := (19050 * k.widthQtrU) / 4 - 1050
+  let wUm := (19050 * k.widthQtrU + 3) / 4 - 1050
   obbFromCenter k.center wUm 18000 k.angle
 
 def ComponentSpec.bodyOBB (c : ComponentSpec) : OBB :=
