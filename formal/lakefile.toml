@@ -1,0 +1,10 @@
+name = "dboard_alice15_formal"
+version = "0.1.0"
+defaultTargets = ["DboardAlice15", "export-spec"]
+
+[[lean_lib]]
+name = "DboardAlice15"
+
+[[lean_exe]]
+name = "export-spec"
+root = "Main"
