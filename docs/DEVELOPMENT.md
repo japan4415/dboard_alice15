@@ -90,7 +90,15 @@ uv pip install --python .venv/bin/python -r requirements.txt
 
 ---
 
-## 5. Git 運用・PR チェックリスト
+## 5. Git 運用・ローカル検証方針・PR チェックリスト
+
+### 検証実行方針（CI なし・ローカル完結）
+本リポジトリは個人開発のため、**GitHub Actions 等のリモート CI は導入していません**。
+すべての形式証明・回路ビルド・3D 干渉検査は、コミット・PR マージ前にローカル環境で以下を実行して担保します：
+
+```bash
+./scripts/verify_all.sh
+```
 
 ### コミット対象 / 対象外
 - **コミットする**:
