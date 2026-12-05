@@ -1,0 +1,47 @@
+# Top-level atopile design for dboard_alice15 ver.1.1
+from "components.ato" import DualAAABatteryPower, LogoLEDIndicator, ResetSwitch
+from "matrix_generated.ato" import VerifiedKeyMatrix, VerifiedMcuWiring
+
+module DboardAlice15:
+    """
+    dboard_alice15 ver.1.1 — 65-key +-15 deg Alice wireless mechanical keyboard
+    Controller: BLE Micro Pro (10x8 matrix)
+    Power:      2x AAA (BK-82) + GT11-MABE slide switch
+    Peripherals: Reset switch (SW68) + Logo indicator LED (D68 + R1 66.5 ohm)
+    """
+    mcu = new VerifiedMcuWiring
+    matrix = new VerifiedKeyMatrix
+    battery = new DualAAABatteryPower
+    led = new LogoLEDIndicator
+    reset_sw = new ResetSwitch
+
+    # Power & Reset connections
+    battery.gnd ~ mcu.gnd
+    battery.bat_out ~ mcu.bat
+
+    led.vcc ~ mcu.vcc
+    led.gnd ~ mcu.gnd
+
+    reset_sw.p1 ~ mcu.reset
+    reset_sw.p2 ~ mcu.gnd
+
+    # Connect 10x8 key matrix between verified MCU wiring and verified 65-key matrix
+    mcu.row0 ~ matrix.row0
+    mcu.row1 ~ matrix.row1
+    mcu.row2 ~ matrix.row2
+    mcu.row3 ~ matrix.row3
+    mcu.row4 ~ matrix.row4
+    mcu.row5 ~ matrix.row5
+    mcu.row6 ~ matrix.row6
+    mcu.row7 ~ matrix.row7
+    mcu.row8 ~ matrix.row8
+    mcu.row9 ~ matrix.row9
+
+    mcu.col0 ~ matrix.col0
+    mcu.col1 ~ matrix.col1
+    mcu.col2 ~ matrix.col2
+    mcu.col3 ~ matrix.col3
+    mcu.col4 ~ matrix.col4
+    mcu.col5 ~ matrix.col5
+    mcu.col6 ~ matrix.col6
+    mcu.col7 ~ matrix.col7

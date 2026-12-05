@@ -1,0 +1,108 @@
+# 開発ワークフロー・運用ガイド
+
+このドキュメントでは、`dboard_alice15` を継続開発するための環境構築・変更手順・トラブルシューティング・PR チェックリストをまとめます。
+
+---
+
+## 1. 開発環境のセットアップ
+
+### 1.1 Lean 4（形式検証）
+`elan` がインストールされていれば、`formal/lean-toolchain`（`leanprover/lean4:v4.36.0`）に従って自動的に正しいツールチェインが使われます。
+
+```bash
+# 未インストールの場合（macOS / Homebrew）
+brew install elan-init
+export PATH="$HOME/.elan/bin:$PATH"
+
+# 動作確認
+cd formal && lake build
+```
+
+### 1.2 Python（atopile + build123d）
+`atopile` と `build123d`（OpenCASCADE バイナリホイール）の互換性のため、**Python 3.12** を使用します。
+
+```bash
+uv venv --python 3.12 .venv
+uv pip install --python .venv/bin/python -r requirements.txt
+
+# 動作確認
+.venv/bin/ato --non-interactive --version
+.venv/bin/python -c "import build123d; print(build123d.__version__)"
+```
+
+> **重要**: `ato` コマンドは初回対話セットアップを防ぐため、自動化やスクリプト内では常に `--non-interactive` を付与してください。
+
+---
+
+## 2. 日常の変更ワークフロー
+
+**基本原則**: 座標・角度・外形・マトリクス・MCU ピン・スタックアップを変更する場合は、**必ず `formal/DboardAlice15/Spec.lean` を編集し、`./scripts/verify_all.sh` を実行**してください。
+
+### ケース A：キー配置・傾斜角・外形・スタックアップを変更する
+1. `formal/DboardAlice15/Spec.lean` の `allKeys`, `boardOutline`, `nonKeyComponents`, `zStackup` 等を編集します。
+2. 一括検証を実行します：
+   ```bash
+   ./scripts/verify_all.sh
+   ```
+3. Lean 4 がすべての定理を再証明し、`spec/dboard_alice15.verified.json` → `ecad/elec/src/matrix_generated.ato` → `mcad/outputs/*` まで自動更新されます。
+
+### ケース B：回路ブロック・定格・部品を追加・変更する
+1. 汎用コンポーネントやサブ回路は `ecad/elec/src/components.ato`、トップレベル接続は `ecad/elec/src/dboard_alice15.ato` を編集します。
+2. 電圧・電流・分圧などの電気的制約は `atopile` の `assert` として明示し、さらにシステム全体の不変条件は `formal/DboardAlice15/Electrical.lean` / `Proofs.lean` にも反映します。
+3. `./scripts/verify_all.sh` でアサーション・BOM・ネットリスト生成を確認します。
+
+### ケース C：ケース構造・プレート形状・ネジ穴配置を変更する
+1. `mcad/generate_cad.py` のパラメータ（`WALL_MARGIN_MM`, `CORNER_FILLET_MM`, `compute_mounting_holes` 等）や形状生成ロジックを編集します。
+2. 新しい部品や壁構造を追加した場合は、必ず `assert_zero_interference(...)` を追加して OpenCASCADE の 3D 干渉チェック対象に含めてください。
+3. `./scripts/verify_all.sh` を実行し、出力された `.step` / `.stl` / `.glb` / `.dxf` / `.svg` を確認します。
+
+---
+
+## 3. 検証エラーが出たときの読み方
+
+### Lean 4 で証明が失敗した場合
+`formal/DboardAlice15/Proofs.lean` のどの定理が落ちたかで原因が即座に特定できます。
+
+| 失敗した定理 | 意味と対処 |
+|---|---|
+| `keycaps_separated_by_0_8mm` | いずれかの 2 キーのキーキャップ隙間が 0.80 mm 未満（衝突または近すぎ）。座標または `widthQtrU` / `angle` を見直す |
+| `switch_cutouts_separated_by_4_8mm` | プレート上のスイッチ穴間リブが 4.80 mm 未満。プレート強度不足の恐れあり |
+| `switch_cutouts_inside_board_by_2_4mm` | スイッチ穴が基板外枠に近すぎる（2.40 mm 未満）か外にはみ出している |
+| `same_side_components_non_overlapping` | 基板の同じ面（`top`/`bottom`）にある電子部品同士が干渉している |
+| `z_stackup_valid` | Z 軸の厚み条件（MX 5.0 mm 座面、電池高さ + 0.5 mm 余裕、BLE Micro Pro 高さ + 0.5 mm 余裕）のいずれかが破綻 |
+| `matrix_cells_unique` / `mcu_pins_unique` | 同じ `(row, col)` や同じ MCU ピン番号が重複割当されている |
+| `electrical_ratings_safe` | 電池直列最大電圧が 3.3V 超過、または LED 電流が 5〜25 mA の範囲外 |
+
+### build123d の 3D 干渉チェックが失敗した場合
+`3D INTERFERENCE DETECTED: <partA> intersects <partB> by <vol> mm^3!` が表示されます。
+`mcad/outputs/full_assembly.step` または `.glb` を開いて該当部品の Z 高さ・切欠きマージンを確認してください。
+
+---
+
+## 4. 3D / 2D 成果物のプレビュー方法
+
+`./scripts/verify_all.sh` 実行後、`mcad/outputs/` に以下が生成されます（Git 管理外）。
+
+- **macOS QuickLook（最も手軽）**: Finder で `mcad/outputs/full_assembly.stl` や `top_plate.stl` を選びスペースキー
+- **VS Code でのリアルタイム 3D 確認**: 拡張機能 **OCP CAD Viewer**（`build123d` 用）または **glTF Tools**（`full_assembly.glb` 用）
+- **精密 CAD 確認・編集**: FreeCAD / Fusion 等で `full_assembly.step`, `acrylic_case.step`, `top_plate.step` を開く
+- **2D レーザーカット確認**: `top_plate.svg`（ブラウザ／Illustrator）または `*.dxf`（LibreCAD / QCAD / AutoCAD）
+
+---
+
+## 5. Git 運用・PR チェックリスト
+
+### コミット対象 / 対象外
+- **コミットする**:
+  - `formal/` ソースコード
+  - `spec/dboard_alice15.verified.json`（PR 差分で設計変更をレビューしやすくするため）
+  - `ecad/ato.yaml`, `ecad/sync_from_spec.py`, `ecad/elec/src/*.ato`
+  - `mcad/generate_cad.py`, `scripts/`, `docs/`, `requirements.txt`
+- **コミットしない（`.gitignore` 管理）**:
+  - `.venv/`, `formal/.lake/`, `ecad/build/`, `ecad/.ato/`, `mcad/outputs/`
+
+### PR 作成前チェックリスト
+- [ ] `./scripts/verify_all.sh` が警告・エラーなしで完走する
+- [ ] `formal/` 内に `sorry` や `axiom` の追加がない
+- [ ] `spec/dboard_alice15.verified.json` と `ecad/elec/src/matrix_generated.ato` が最新の `Spec.lean` と同期されている
+- [ ] 仕様・座標系・検証項目を変更した場合、`docs/ARCHITECTURE.md` / `docs/DEVELOPMENT.md` を更新した

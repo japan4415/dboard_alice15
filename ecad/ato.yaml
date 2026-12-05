@@ -1,0 +1,10 @@
+ato-version: ^0.2.0
+builds:
+  default:
+    entry: elec/src/dboard_alice15.ato:DboardAlice15
+    targets:
+      - netlist
+      - bom
+      - assertions-report
+      - variable-report
+dependencies: []

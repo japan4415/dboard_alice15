@@ -1,0 +1,337 @@
+# AUTO-GENERATED FROM spec/dboard_alice15.verified.json
+# Do not edit manually; update formal/DboardAlice15/Spec.lean and re-verify with Lean 4.
+from "components.ato" import KeyCell, BLEMicroPro
+
+module VerifiedKeyMatrix:
+    """65-key 10x8 switch matrix verified by Lean 4 (injective, bounds-checked)."""
+    signal row0
+    signal row1
+    signal row2
+    signal row3
+    signal row4
+    signal row5
+    signal row6
+    signal row7
+    signal row8
+    signal row9
+    signal col0
+    signal col1
+    signal col2
+    signal col3
+    signal col4
+    signal col5
+    signal col6
+    signal col7
+
+    k_sw1 = new KeyCell
+    k_sw1.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col0 ~ k_sw1.col
+    k_sw1.row ~ row0
+    k_sw2 = new KeyCell
+    k_sw2.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col0 ~ k_sw2.col
+    k_sw2.row ~ row1
+    k_sw3 = new KeyCell
+    k_sw3.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col0 ~ k_sw3.col
+    k_sw3.row ~ row2
+    k_sw4 = new KeyCell
+    k_sw4.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col0 ~ k_sw4.col
+    k_sw4.row ~ row3
+    k_sw5 = new KeyCell
+    k_sw5.sw.footprint = "discord_original:Switch_MX_Alps_2.75U"
+    col0 ~ k_sw5.col
+    k_sw5.row ~ row4
+    k_sw6 = new KeyCell
+    k_sw6.sw.footprint = "discord_original:Switch_MX_Alps_2.75U"
+    col0 ~ k_sw6.col
+    k_sw6.row ~ row5
+    k_sw7 = new KeyCell
+    k_sw7.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col0 ~ k_sw7.col
+    k_sw7.row ~ row6
+    k_sw8 = new KeyCell
+    k_sw8.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col0 ~ k_sw8.col
+    k_sw8.row ~ row7
+    k_sw9 = new KeyCell
+    k_sw9.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col0 ~ k_sw9.col
+    k_sw9.row ~ row8
+    k_sw10 = new KeyCell
+    k_sw10.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col0 ~ k_sw10.col
+    k_sw10.row ~ row9
+    k_sw11 = new KeyCell
+    k_sw11.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col1 ~ k_sw11.col
+    k_sw11.row ~ row0
+    k_sw12 = new KeyCell
+    k_sw12.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col1 ~ k_sw12.col
+    k_sw12.row ~ row1
+    k_sw13 = new KeyCell
+    k_sw13.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col1 ~ k_sw13.col
+    k_sw13.row ~ row2
+    k_sw14 = new KeyCell
+    k_sw14.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col1 ~ k_sw14.col
+    k_sw14.row ~ row3
+    k_sw15 = new KeyCell
+    k_sw15.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col1 ~ k_sw15.col
+    k_sw15.row ~ row6
+    k_sw16 = new KeyCell
+    k_sw16.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col1 ~ k_sw16.col
+    k_sw16.row ~ row7
+    k_sw17 = new KeyCell
+    k_sw17.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col1 ~ k_sw17.col
+    k_sw17.row ~ row8
+    k_sw18 = new KeyCell
+    k_sw18.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col1 ~ k_sw18.col
+    k_sw18.row ~ row9
+    k_sw19 = new KeyCell
+    k_sw19.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col2 ~ k_sw19.col
+    k_sw19.row ~ row0
+    k_sw20 = new KeyCell
+    k_sw20.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col2 ~ k_sw20.col
+    k_sw20.row ~ row1
+    k_sw21 = new KeyCell
+    k_sw21.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col2 ~ k_sw21.col
+    k_sw21.row ~ row2
+    k_sw22 = new KeyCell
+    k_sw22.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col2 ~ k_sw22.col
+    k_sw22.row ~ row3
+    k_sw23 = new KeyCell
+    k_sw23.sw.footprint = "discord_original:Switch_MX_Alps_1.25U"
+    col2 ~ k_sw23.col
+    k_sw23.row ~ row4
+    k_sw24 = new KeyCell
+    k_sw24.sw.footprint = "discord_original:Switch_MX_Alps_1.25U"
+    col2 ~ k_sw24.col
+    k_sw24.row ~ row5
+    k_sw25 = new KeyCell
+    k_sw25.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col2 ~ k_sw25.col
+    k_sw25.row ~ row6
+    k_sw26 = new KeyCell
+    k_sw26.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col2 ~ k_sw26.col
+    k_sw26.row ~ row7
+    k_sw27 = new KeyCell
+    k_sw27.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col2 ~ k_sw27.col
+    k_sw27.row ~ row8
+    k_sw28 = new KeyCell
+    k_sw28.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col2 ~ k_sw28.col
+    k_sw28.row ~ row9
+    k_sw29 = new KeyCell
+    k_sw29.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col3 ~ k_sw29.col
+    k_sw29.row ~ row0
+    k_sw30 = new KeyCell
+    k_sw30.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col3 ~ k_sw30.col
+    k_sw30.row ~ row1
+    k_sw31 = new KeyCell
+    k_sw31.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col3 ~ k_sw31.col
+    k_sw31.row ~ row2
+    k_sw32 = new KeyCell
+    k_sw32.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col3 ~ k_sw32.col
+    k_sw32.row ~ row3
+    k_sw33 = new KeyCell
+    k_sw33.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col3 ~ k_sw33.col
+    k_sw33.row ~ row6
+    k_sw34 = new KeyCell
+    k_sw34.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col3 ~ k_sw34.col
+    k_sw34.row ~ row7
+    k_sw35 = new KeyCell
+    k_sw35.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col3 ~ k_sw35.col
+    k_sw35.row ~ row8
+    k_sw36 = new KeyCell
+    k_sw36.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col3 ~ k_sw36.col
+    k_sw36.row ~ row9
+    k_sw37 = new KeyCell
+    k_sw37.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col4 ~ k_sw37.col
+    k_sw37.row ~ row0
+    k_sw38 = new KeyCell
+    k_sw38.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col4 ~ k_sw38.col
+    k_sw38.row ~ row6
+    k_sw39 = new KeyCell
+    k_sw39.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col4 ~ k_sw39.col
+    k_sw39.row ~ row7
+    k_sw40 = new KeyCell
+    k_sw40.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col4 ~ k_sw40.col
+    k_sw40.row ~ row8
+    k_sw41 = new KeyCell
+    k_sw41.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col4 ~ k_sw41.col
+    k_sw41.row ~ row9
+    k_sw42 = new KeyCell
+    k_sw42.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col5 ~ k_sw42.col
+    k_sw42.row ~ row0
+    k_sw43 = new KeyCell
+    k_sw43.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col5 ~ k_sw43.col
+    k_sw43.row ~ row1
+    k_sw44 = new KeyCell
+    k_sw44.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col5 ~ k_sw44.col
+    k_sw44.row ~ row2
+    k_sw45 = new KeyCell
+    k_sw45.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col5 ~ k_sw45.col
+    k_sw45.row ~ row3
+    k_sw46 = new KeyCell
+    k_sw46.sw.footprint = "discord_original:Switch_MX_Alps_1.25U"
+    col5 ~ k_sw46.col
+    k_sw46.row ~ row4
+    k_sw47 = new KeyCell
+    k_sw47.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col5 ~ k_sw47.col
+    k_sw47.row ~ row5
+    k_sw48 = new KeyCell
+    k_sw48.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col5 ~ k_sw48.col
+    k_sw48.row ~ row6
+    k_sw49 = new KeyCell
+    k_sw49.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col5 ~ k_sw49.col
+    k_sw49.row ~ row7
+    k_sw50 = new KeyCell
+    k_sw50.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col5 ~ k_sw50.col
+    k_sw50.row ~ row8
+    k_sw51 = new KeyCell
+    k_sw51.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col5 ~ k_sw51.col
+    k_sw51.row ~ row9
+    k_sw52 = new KeyCell
+    k_sw52.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col6 ~ k_sw52.col
+    k_sw52.row ~ row0
+    k_sw53 = new KeyCell
+    k_sw53.sw.footprint = "discord_original:Switch_MX_Alps_1.5U"
+    col6 ~ k_sw53.col
+    k_sw53.row ~ row1
+    k_sw54 = new KeyCell
+    k_sw54.sw.footprint = "discord_original:Switch_MX_Alps_1.75U"
+    col6 ~ k_sw54.col
+    k_sw54.row ~ row2
+    k_sw55 = new KeyCell
+    k_sw55.sw.footprint = "discord_original:Switch_MX_Alps_2.25U"
+    col6 ~ k_sw55.col
+    k_sw55.row ~ row3
+    k_sw56 = new KeyCell
+    k_sw56.sw.footprint = "discord_original:Switch_MX_Alps_1.25U"
+    col6 ~ k_sw56.col
+    k_sw56.row ~ row4
+    k_sw57 = new KeyCell
+    k_sw57.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col6 ~ k_sw57.col
+    k_sw57.row ~ row5
+    k_sw58 = new KeyCell
+    k_sw58.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col6 ~ k_sw58.col
+    k_sw58.row ~ row6
+    k_sw59 = new KeyCell
+    k_sw59.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col6 ~ k_sw59.col
+    k_sw59.row ~ row8
+    k_sw60 = new KeyCell
+    k_sw60.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col7 ~ k_sw60.col
+    k_sw60.row ~ row0
+    k_sw63 = new KeyCell
+    k_sw63.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col7 ~ k_sw63.col
+    k_sw63.row ~ row5
+    k_sw64 = new KeyCell
+    k_sw64.sw.footprint = "discord_original:Switch_MX_Alps_1.75U"
+    col7 ~ k_sw64.col
+    k_sw64.row ~ row6
+    k_sw65 = new KeyCell
+    k_sw65.sw.footprint = "discord_original:Switch_MX_Alps_2.25U"
+    col7 ~ k_sw65.col
+    k_sw65.row ~ row7
+    k_sw66 = new KeyCell
+    k_sw66.sw.footprint = "discord_original:Switch_MX_Alps_1.5U"
+    col7 ~ k_sw66.col
+    k_sw66.row ~ row8
+    k_sw67 = new KeyCell
+    k_sw67.sw.footprint = "discord_original:Switch_MX_Alps_2U"
+    col7 ~ k_sw67.col
+    k_sw67.row ~ row9
+
+module VerifiedMcuWiring:
+    """BLE Micro Pro pin bindings verified by Lean 4 (unique, in 1..26)."""
+    u1 = new BLEMicroPro
+    signal gnd
+    signal vcc
+    signal bat
+    signal reset
+    signal row0
+    signal row1
+    signal row2
+    signal row3
+    signal row4
+    signal row5
+    signal row6
+    signal row7
+    signal row8
+    signal row9
+    signal col0
+    signal col1
+    signal col2
+    signal col3
+    signal col4
+    signal col5
+    signal col6
+    signal col7
+
+    row4 ~ u1.tx0_d3
+    row5 ~ u1.rx1_d2
+    gnd ~ u1.gnd_3
+    gnd ~ u1.gnd_4
+    row6 ~ u1.d1_sda
+    row3 ~ u1.d0_scl
+    row2 ~ u1.d4
+    col7 ~ u1.c6
+    col6 ~ u1.d7
+    col5 ~ u1.e6
+    col4 ~ u1.b4
+    col3 ~ u1.b5
+    col0 ~ u1.b6
+    col1 ~ u1.b2
+    col2 ~ u1.b3
+    row7 ~ u1.b1
+    row1 ~ u1.f7_a0
+    row8 ~ u1.f6_a1
+    row0 ~ u1.f5_a2
+    row9 ~ u1.f4_a3
+    vcc ~ u1.vcc
+    reset ~ u1.rst
+    gnd ~ u1.gnd_23
+    gnd ~ u1.gnd_25
+    bat ~ u1.bat
