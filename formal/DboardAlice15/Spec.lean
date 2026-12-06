@@ -83,61 +83,80 @@ def allKeys : List KeySpec :=
   , { ref := "SW67", diodeRef := "D67", widthQtrU := 8, center := { x := 281070, y := 120080 }, angle := .deg0, row := 9, col := 7 }
   ]
 
-/-- Non-key electronic components for ver.2 wired Pro Micro:
-    - U1 (Pro Micro 24-pin) moved to rear-left edge so USB-C exits directly through the rear case wall
-    - SW68 (Reset tactile switch) placed below U1 (accessible via bottom case pinhole)
-    - D68 (Logo LED) + R1 (150 ohm, dual 3.3V/5.0V safe)
-    - Battery holders (BC1/BC2) and power slide switch (K1) removed for wired-only operation. -/
+/-- Raytac MDBT50Q-1MV2 chip antenna Keep-Out Zone (no copper, no switches, no LiPo, no other components). -/
+def bleAntennaKeepOut : KeepOutZone :=
+  { name     := "MDBT50Q_BLE_Antenna_KeepOut"
+  , center   := { x := -33500, y := 98000 }
+  , widthUm  := 5500
+  , heightUm := 14500
+  }
+
+/-- Non-key electronic components for ver.3 onboard MDBT50Q-1MV2 PCBA (USB-C + 1S thin LiPo + ZMK). -/
 def nonKeyComponents : List ComponentSpec :=
-  [ { ref := "U1",   part := "ProMicro_24pin", center := { x := -26000, y := 114000 }, widthUm := 18000, heightUm := 33000, angle := .deg0, side := .top }
-  , { ref := "SW68", part := "Reset_Switch",   center := { x := -26000, y := 90000  }, widthUm := 4500,  heightUm := 3500,  angle := .deg0, side := .bottom }
-  , { ref := "D68",  part := "Logo_LED",       center := { x := -22210, y := 48030  }, widthUm := 5000,  heightUm := 5000,  angle := .deg0, side := .top }
-  , { ref := "R1",   part := "R_1206_150R",    center := { x := -12680, y := 52273  }, widthUm := 1600,  heightUm := 3200,  angle := .deg0, side := .bottom }
+  [ { ref := "U1",   part := "MDBT50Q_1MV2",    lcsc := "C5118824", center := { x := -28000, y := 98000  }, widthUm := 15500, heightUm := 10500, angle := .deg0, side := .top }
+  , { ref := "J1",   part := "TYPE_C_31_M_12",  lcsc := "C165948",  center := { x := -26000, y := 127000 }, widthUm := 9000,  heightUm := 7350,  angle := .deg0, side := .top }
+  , { ref := "U2",   part := "USBLC6_2SC6",     lcsc := "C7519",    center := { x := -26000, y := 119500 }, widthUm := 3000,  heightUm := 3000,  angle := .deg0, side := .top }
+  , { ref := "K1",   part := "MSK12C02_PWR_SW", lcsc := "C431540",  center := { x := -34800, y := 115000 }, widthUm := 2700,  heightUm := 6700,  angle := .deg0, side := .top }
+  , { ref := "PMU",  part := "MCP73831_AP2112", lcsc := "C424093",  center := { x := -24000, y := 111500 }, widthUm := 8000,  heightUm := 6000,  angle := .deg0, side := .top }
+  , { ref := "D68",  part := "Logo_LED",        lcsc := "C2286",    center := { x := -22210, y := 48030  }, widthUm := 5000,  heightUm := 5000,  angle := .deg0, side := .top }
+  , { ref := "R1",   part := "R_1206_100R",     lcsc := "C17902",   center := { x := -17500, y := 48030  }, widthUm := 1600,  heightUm := 3200,  angle := .deg0, side := .top }
+  , { ref := "BAT1", part := "LiPo_381634",     lcsc := "LIPO-250", center := { x := -24500, y := 64000  }, widthUm := 16000, heightUm := 34000, angle := .deg0, side := .bottom }
+  , { ref := "J2",   part := "JST_PH_2P",       lcsc := "C131337",  center := { x := -24500, y := 85000  }, widthUm := 6000,  heightUm := 4500,  angle := .deg0, side := .bottom }
+  , { ref := "SW68", part := "Reset_Switch",    lcsc := "C318884",  center := { x := -21000, y := 119500 }, widthUm := 4500,  heightUm := 3500,  angle := .deg0, side := .bottom }
+  , { ref := "J3",   part := "SWD_4P_PADS",     lcsc := "SWD-4P",   center := { x := -23000, y := 98000  }, widthUm := 8000,  heightUm := 2500,  angle := .deg0, side := .bottom }
   ]
 
-/-- Wired 24-pin Pro Micro (U1) pin assignments (pins 1..24; BLE battery pins 25/26 removed). -/
+/-- Verified Raytac MDBT50Q-1MV2 (nRF52840, 61-pad) pin assignments for ECAD and ZMK Devicetree. -/
 def mcuPinBindings : List McuPinBinding :=
-  [
-    { netName := "row4", pinNum := 1 }
-  , { netName := "row5", pinNum := 2 }
-  , { netName := "GND", pinNum := 3 }
-  , { netName := "GND", pinNum := 4 }
-  , { netName := "row6", pinNum := 5 }
-  , { netName := "row3", pinNum := 6 }
-  , { netName := "row2", pinNum := 7 }
-  , { netName := "col7", pinNum := 8 }
-  , { netName := "col6", pinNum := 9 }
-  , { netName := "col5", pinNum := 10 }
-  , { netName := "col4", pinNum := 11 }
-  , { netName := "col3", pinNum := 12 }
-  , { netName := "col0", pinNum := 13 }
-  , { netName := "col1", pinNum := 14 }
-  , { netName := "col2", pinNum := 15 }
-  , { netName := "row7", pinNum := 16 }
-  , { netName := "row1", pinNum := 17 }
-  , { netName := "row8", pinNum := 18 }
-  , { netName := "row0", pinNum := 19 }
-  , { netName := "row9", pinNum := 20 }
-  , { netName := "VCC", pinNum := 21 }
-  , { netName := "reset", pinNum := 22 }
-  , { netName := "GND", pinNum := 23 }
+  [ { netName := "GND",      padNum := 1,  nrfName := "GND",        zmkPort := "",      zmkPin := 0  }
+  , { netName := "GND",      padNum := 2,  nrfName := "GND",        zmkPort := "",      zmkPin := 0  }
+  , { netName := "vbat_adc", padNum := 11, nrfName := "P0.02/AIN0", zmkPort := "gpio0", zmkPin := 2  }
+  , { netName := "GND",      padNum := 15, nrfName := "GND",        zmkPort := "",      zmkPin := 0  }
+  , { netName := "row0",     padNum := 20, nrfName := "P0.04",      zmkPort := "gpio0", zmkPin := 4  }
+  , { netName := "row1",     padNum := 21, nrfName := "P0.05",      zmkPort := "gpio0", zmkPin := 5  }
+  , { netName := "row2",     padNum := 22, nrfName := "P0.06",      zmkPort := "gpio0", zmkPin := 6  }
+  , { netName := "row3",     padNum := 23, nrfName := "P0.07",      zmkPort := "gpio0", zmkPin := 7  }
+  , { netName := "row4",     padNum := 24, nrfName := "P0.08",      zmkPort := "gpio0", zmkPin := 8  }
+  , { netName := "row5",     padNum := 25, nrfName := "P1.08",      zmkPort := "gpio1", zmkPin := 8  }
+  , { netName := "row6",     padNum := 26, nrfName := "P1.09",      zmkPort := "gpio1", zmkPin := 9  }
+  , { netName := "row7",     padNum := 27, nrfName := "P0.11",      zmkPort := "gpio0", zmkPin := 11 }
+  , { netName := "VDD",      padNum := 28, nrfName := "VDD",        zmkPort := "",      zmkPin := 0  }
+  , { netName := "VDD",      padNum := 30, nrfName := "VDDH",       zmkPort := "",      zmkPin := 0  }
+  , { netName := "VBUS",     padNum := 31, nrfName := "VBUS",       zmkPort := "",      zmkPin := 0  }
+  , { netName := "usb_dm",   padNum := 34, nrfName := "D-",         zmkPort := "",      zmkPin := 0  }
+  , { netName := "usb_dp",   padNum := 35, nrfName := "D+",         zmkPort := "",      zmkPin := 0  }
+  , { netName := "row8",     padNum := 36, nrfName := "P0.14",      zmkPort := "gpio0", zmkPin := 14 }
+  , { netName := "row9",     padNum := 37, nrfName := "P0.13",      zmkPort := "gpio0", zmkPin := 13 }
+  , { netName := "col0",     padNum := 38, nrfName := "P0.16",      zmkPort := "gpio0", zmkPin := 16 }
+  , { netName := "col1",     padNum := 39, nrfName := "P0.15",      zmkPort := "gpio0", zmkPin := 15 }
+  , { netName := "reset",    padNum := 40, nrfName := "P0.18/nRST", zmkPort := "gpio0", zmkPin := 18 }
+  , { netName := "col2",     padNum := 41, nrfName := "P0.17",      zmkPort := "gpio0", zmkPin := 17 }
+  , { netName := "col3",     padNum := 42, nrfName := "P0.19",      zmkPort := "gpio0", zmkPin := 19 }
+  , { netName := "col4",     padNum := 43, nrfName := "P0.21",      zmkPort := "gpio0", zmkPin := 21 }
+  , { netName := "col5",     padNum := 44, nrfName := "P0.20",      zmkPort := "gpio0", zmkPin := 20 }
+  , { netName := "col6",     padNum := 45, nrfName := "P0.23",      zmkPort := "gpio0", zmkPin := 23 }
+  , { netName := "col7",     padNum := 46, nrfName := "P0.22",      zmkPort := "gpio0", zmkPin := 22 }
+  , { netName := "led_ctrl", padNum := 47, nrfName := "P1.00",      zmkPort := "gpio1", zmkPin := 0  }
+  , { netName := "swdio",    padNum := 51, nrfName := "SWDIO",      zmkPort := "",      zmkPin := 0  }
+  , { netName := "swdclk",   padNum := 53, nrfName := "SWDCLK",     zmkPort := "",      zmkPin := 0  }
   ]
 
-/-- 3D-printed one-piece gasket-mount case specification (5 deg tilt, M3 heat-set inserts, 3->2 mm gaskets). -/
+/-- Ver.3 ultra-slim 3D-printed one-piece gasket-mount case specification (MDBT50Q onboard + 5 deg tilt). -/
 def gasketCaseSpec : GasketCaseSpec :=
   { typingTiltDeg             := 5
   , bottomFloorMinUm          := 3000
-  , underPcbCavityUm          := 6000   -- 3.3 mm solder pins + 1.5 mm gasket travel + 1.2 mm margin
+  , underPcbCavityUm          := 6000   -- 3.8 mm thin LiPo + 1.5 mm gasket travel + 0.7 mm margin
   , pcbThicknessUm            := 1600
   , switchPlateGapUm          := 3500
   , topPlateUm                := 1500   -- separate 1.5 mm FR4 / aluminum / acrylic switch plate
-  , topBezelAbovePlateUm      := 7500   -- 2.0 mm upper compressed gasket + 5.5 mm keycap bezel
-  , electronicsDeckUm         := 2000   -- 2.0 mm integrated top deck hiding Pro Micro bay
+  , topBezelAbovePlateUm      := 6000   -- slimmed down by 1.5 mm vs ver.2 (no 8.5 mm Pro Micro!)
+  , electronicsDeckUm         := 2000   -- 2.0 mm top cover deck over MDBT50Q & USB-C bay
   , gasketUncompressedUm      := 3000   -- 3.0 mm PORON / silicone foam strip
   , gasketCompressedUm        := 2000   -- 2.0 mm compressed (33.3% compression)
   , gasketMaxTravelUm         := 1500
   , solderPinDepthUm          := 3300
-  , proMicroHeightUm          := 8500
+  , lipoThicknessUm           := 3800   -- 381634 / 301535 thin 1S LiPo (250 mAh)
+  , onboardMaxTopHeightUm     := 3200   -- USB-C receptacle (3.2 mm) > MDBT50Q (2.05 mm)
   , wallMarginUm              := 11000  -- 1.0 mm clearance + 5.0 mm gasket seat + 5.0 mm outer wall
   , pcbClearanceUm            := 1000
   , gasketTabProtrusionUm     := 6000
@@ -145,20 +164,29 @@ def gasketCaseSpec : GasketCaseSpec :=
   , m3InsertHoleDiaUm         := 4200   -- M3 brass heat-set insert bore (Ø4.2 mm)
   , m3InsertRadiusFromBoardUm := 5500   -- centered in wall -> >= 2.4 mm solid wall each side
   , usbCutoutWidthUm          := 14000
-  , usbCutoutHeightUm         := 9000
+  , usbCutoutHeightUm         := 8000
+  , pwrSwCutoutWidthUm        := 9000
+  , pwrSwCutoutHeightUm       := 5000
   }
 
-/-- Electrical specifications for ver.2 wired Pro Micro (safe for both 3.3V and 5.0V rails). -/
+/-- Electrical specifications for ver.3 MDBT50Q-1MV2 + 1S LiPo + USB-C. -/
 def electricalSpec : ElectricalSpec :=
   { matrixRows         := 10
   , matrixCols         := 8
-  , mcuPinCount        := 24
-  , vcc3v3Mv           := 3300
-  , vcc5v0Mv           := 5000
+  , mcuPadCount        := 61
+  , vddMv              := 3300
+  , vddMinMv           := 1700
+  , vddMaxMv           := 3600
+  , lipoFullMv         := 4200
+  , lipoChargeMa       := 100   -- 0.4C safe charge rate for 250 mAh thin LiPo
+  , lipoCapacityMah    := 250
+  , vbatDivTopKohm     := 806   -- 806 kΩ / 2.0 MΩ divider -> 2.99 V @ 4.2 V (<= 3.1 V safe)
+  , vbatDivBotKohm     := 2000
+  , adcMaxMv           := 3300
   , ledVfMv            := 2000
-  , ledResistorDeciOhm := 1500  -- 150.0 Ω (8.67 mA @ 3.3V, 20.0 mA @ 5.0V)
+  , ledResistorDeciOhm := 1000  -- 100.0 Ω -> 13.0 mA @ 3.3 V (GPIO-switched by P1.00)
   , ledMinMa           := 5
-  , ledMaxMa           := 25
+  , ledMaxMa           := 20
   }
 
 end DboardAlice15

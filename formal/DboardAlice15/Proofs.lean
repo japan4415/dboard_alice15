@@ -33,16 +33,16 @@ theorem plate_cutouts_inside_board_by_2_4mm :
     allKeys.all (fun k => obbInsideConvexWithMargin boardOutline 2400 k.plateCutoutOBB) = true := by
   native_decide
 
-/-- 6. Every non-key electronic component body lies strictly inside the board outline (≥ 0.70 mm margin). -/
+/-- 6. Every non-key PCBA component body lies strictly inside the board outline (≥ 0.30 mm margin). -/
 theorem non_key_components_inside_board :
-    nonKeyComponents.all (fun c => obbInsideConvexWithMargin boardOutline 700 c.bodyOBB) = true := by
+    nonKeyComponents.all (fun c => obbInsideConvexWithMargin boardOutline 300 c.bodyOBB) = true := by
   native_decide
 
-/-- 7. No two non-key components on the same side of the PCB collide (≥ 5.00 mm clearance). -/
+/-- 7. No two non-key components on the same side of the PCB collide (≥ 1.00 mm clearance). -/
 theorem same_side_components_non_overlapping :
     allPairs nonKeyComponents (fun a b =>
       if a.side == b.side || a.side == .both || b.side == .both then
-        obbSeparatedBy a.bodyOBB b.bodyOBB 5000
+        obbSeparatedBy a.bodyOBB b.bodyOBB 1000
       else true) = true := by
   native_decide
 
@@ -57,44 +57,56 @@ theorem components_disjoint_from_keycaps :
       allKeys.all (fun k => obbSeparatedBy c.bodyOBB k.keycapOBB 1000)) = true := by
   native_decide
 
-/-- 9. 3D-printed gasket-mount case Z-stackup, wall thickness, and M3 insert boss clearances are valid. -/
+/-- 9. BLE RF Antenna Keep-Out Zone (Raytac MDBT50Q-1MV2):
+    - Strictly clear of ALL other components (top AND bottom sides, including LiPo BAT1 & SWD pads!) by ≥ 2.00 mm
+    - Strictly clear of ALL 65 switch cutouts by ≥ 10.00 mm. -/
+theorem antenna_keepout_clear_of_components :
+    (nonKeyComponents.filter (fun c => c.ref != "U1")).all (fun c =>
+      obbSeparatedBy bleAntennaKeepOut.toOBB c.bodyOBB 2000) = true := by
+  native_decide
+
+theorem antenna_keepout_clear_of_switches :
+    allKeys.all (fun k =>
+      obbSeparatedBy bleAntennaKeepOut.toOBB k.plateCutoutOBB 10000) = true := by
+  native_decide
+
+/-- 10. Ver.3 ultra-slim 3D-printed gasket-mount case Z-stackup, LiPo flex clearance & M3 insert walls. -/
 theorem gasket_case_spec_valid : gasketCaseSpec.isValid := by
   dsimp only [GasketCaseSpec.isValid, gasketCaseSpec]
   omega
 
-/-- 9b. Applying the parametric gasket stackup theorem to dboard_alice15 v2. -/
 theorem gasket_stackup_height_proven :
     gasketCaseSpec.boardLocalHeightUm ≥
-      gasketCaseSpec.bottomFloorMinUm + gasketCaseSpec.solderPinDepthUm + gasketCaseSpec.gasketMaxTravelUm +
-      gasketCaseSpec.pcbThicknessUm + gasketCaseSpec.proMicroHeightUm + gasketCaseSpec.electronicsDeckUm + 3000 :=
+      gasketCaseSpec.bottomFloorMinUm + gasketCaseSpec.lipoThicknessUm + gasketCaseSpec.gasketMaxTravelUm +
+      gasketCaseSpec.pcbThicknessUm + gasketCaseSpec.onboardMaxTopHeightUm + gasketCaseSpec.electronicsDeckUm + 3500 :=
   valid_gasket_stackup_safe gasketCaseSpec gasket_case_spec_valid
 
-/-- 10. Key matrix bounds: all 65 keys lie in 10 × 8 matrix. -/
+/-- 11. Key matrix bounds: all 65 keys lie in 10 × 8 matrix. -/
 theorem matrix_bounds_valid :
     allKeysInMatrixBounds allKeys electricalSpec.matrixRows electricalSpec.matrixCols = true := by
   native_decide
 
-/-- 11. Matrix injectivity: no two keys share a (row, col) cell. -/
+/-- 12. Matrix injectivity: no two keys share a (row, col) cell. -/
 theorem matrix_cells_unique :
     allMatrixCellsUnique allKeys = true := by
   native_decide
 
-/-- 12. All key and diode reference designators are unique. -/
+/-- 13. All key and diode reference designators are unique. -/
 theorem key_refs_unique :
     allKeyRefsUnique allKeys = true := by
   native_decide
 
-/-- 13. Wired 24-pin Pro Micro pinout: all 23 active bindings are in pins 1..24 with zero conflicts. -/
+/-- 14. MDBT50Q-1MV2 (61-pad nRF52840) pinout: all 31 active pads in 1..61 with unique pads & unique ZMK GPIOs. -/
 theorem mcu_pins_valid_and_unique :
-    mcuPinBindingsValid electricalSpec.mcuPinCount mcuPinBindings = true := by
+    mcuPinBindingsValid electricalSpec.mcuPadCount mcuPinBindings = true := by
   native_decide
 
-/-- 14. Electrical ratings: R1 = 150 Ω keeps LED current within [5, 25] mA on BOTH 3.3V and 5.0V Pro Micros. -/
+/-- 15. Electrical ratings: VDD in [1.7, 3.6] V, LiPo charge ≤ 0.5C, ADC divider ≤ 3.1 V @ 4.2 V, LED in [5, 20] mA. -/
 theorem electrical_ratings_safe : electricalSpec.isSafe := by
   dsimp only [ElectricalSpec.isSafe, electricalSpec]
   omega
 
-/-- Master verification certificate required to export downstream ECAD/MCAD specs. -/
+/-- Master verification certificate required to export downstream ECAD/MCAD/ZMK specs. -/
 structure VerifiedDesign where
   convexBoard      : isStrictlyConvexCCW boardOutline = true
   keyCount         : allKeys.length = 65
@@ -102,20 +114,24 @@ structure VerifiedDesign where
   plateCutoutClear : allPairs allKeys (fun a b => obbSeparatedBy a.plateCutoutOBB b.plateCutoutOBB 4300) = true
   keycapClear      : allPairs allKeys (fun a b => obbSeparatedBy a.keycapOBB b.keycapOBB 800) = true
   cutoutsInside    : allKeys.all (fun k => obbInsideConvexWithMargin boardOutline 2400 k.plateCutoutOBB) = true
-  compsInside      : nonKeyComponents.all (fun c => obbInsideConvexWithMargin boardOutline 700 c.bodyOBB) = true
+  compsInside      : nonKeyComponents.all (fun c => obbInsideConvexWithMargin boardOutline 300 c.bodyOBB) = true
   compsDisjoint    : allPairs nonKeyComponents (fun a b =>
                        if a.side == b.side || a.side == .both || b.side == .both then
-                         obbSeparatedBy a.bodyOBB b.bodyOBB 5000
+                         obbSeparatedBy a.bodyOBB b.bodyOBB 1000
                        else true) = true
   compsNoSwHit     : nonKeyComponents.all (fun c =>
                        allKeys.all (fun k => obbSeparatedBy c.bodyOBB k.plateCutoutOBB 3000)) = true
   compsNoCapHit    : nonKeyComponents.all (fun c =>
                        allKeys.all (fun k => obbSeparatedBy c.bodyOBB k.keycapOBB 1000)) = true
+  rfClearComps     : (nonKeyComponents.filter (fun c => c.ref != "U1")).all (fun c =>
+                       obbSeparatedBy bleAntennaKeepOut.toOBB c.bodyOBB 2000) = true
+  rfClearSwitches  : allKeys.all (fun k =>
+                       obbSeparatedBy bleAntennaKeepOut.toOBB k.plateCutoutOBB 10000) = true
   gasketValid      : gasketCaseSpec.isValid
   matrixBounds     : allKeysInMatrixBounds allKeys electricalSpec.matrixRows electricalSpec.matrixCols = true
   matrixUnique     : allMatrixCellsUnique allKeys = true
   refsUnique       : allKeyRefsUnique allKeys = true
-  mcuPinsValid     : mcuPinBindingsValid electricalSpec.mcuPinCount mcuPinBindings = true
+  mcuPinsValid     : mcuPinBindingsValid electricalSpec.mcuPadCount mcuPinBindings = true
   elecSafe         : electricalSpec.isSafe
 
 theorem verifiedDboardAlice15 : VerifiedDesign where
@@ -129,6 +145,8 @@ theorem verifiedDboardAlice15 : VerifiedDesign where
   compsDisjoint    := same_side_components_non_overlapping
   compsNoSwHit     := components_disjoint_from_switches
   compsNoCapHit    := components_disjoint_from_keycaps
+  rfClearComps     := antenna_keepout_clear_of_components
+  rfClearSwitches  := antenna_keepout_clear_of_switches
   gasketValid      := gasket_case_spec_valid
   matrixBounds     := matrix_bounds_valid
   matrixUnique     := matrix_cells_unique

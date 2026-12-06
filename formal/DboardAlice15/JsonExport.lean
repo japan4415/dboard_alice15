@@ -37,15 +37,15 @@ private def keyToJson (k : KeySpec) : String :=
   s!"\{\"ref\": \"{k.ref}\", \"diode\": \"{k.diodeRef}\", \"u\": {qtrUToJson k.widthQtrU}, \"stabilizer\": {stab}, \"x_mm\": {umToMmJson k.center.x}, \"y_mm\": {umToMmJson k.center.y}, \"angle_deg\": {k.angle.toDegInt}, \"row\": {k.row}, \"col\": {k.col}}"
 
 private def compToJson (c : ComponentSpec) : String :=
-  s!"\{\"ref\": \"{c.ref}\", \"part\": \"{c.part}\", \"x_mm\": {umToMmJson c.center.x}, \"y_mm\": {umToMmJson c.center.y}, \"width_mm\": {umToMmJson c.widthUm}, \"height_mm\": {umToMmJson c.heightUm}, \"angle_deg\": {c.angle.toDegInt}, \"side\": {sideToJson c.side}}"
+  s!"\{\"ref\": \"{c.ref}\", \"part\": \"{c.part}\", \"lcsc\": \"{c.lcsc}\", \"x_mm\": {umToMmJson c.center.x}, \"y_mm\": {umToMmJson c.center.y}, \"width_mm\": {umToMmJson c.widthUm}, \"height_mm\": {umToMmJson c.heightUm}, \"angle_deg\": {c.angle.toDegInt}, \"side\": {sideToJson c.side}}"
 
 private def pinToJson (b : McuPinBinding) : String :=
-  s!"\{\"net\": \"{b.netName}\", \"pin\": {b.pinNum}}"
+  s!"\{\"net\": \"{b.netName}\", \"pad\": {b.padNum}, \"nrf\": \"{b.nrfName}\", \"zmk_port\": \"{b.zmkPort}\", \"zmk_pin\": {b.zmkPin}}"
 
 private def joinLines (indent : String) (items : List String) : String :=
   String.intercalate (",\n" ++ indent) items
 
-/-- Export verified v2 wired gasket-mount hardware specification JSON.
+/-- Export verified ver.3 MDBT50Q-1MV2 PCBA + ZMK + 3D-print gasket spec JSON.
     Requires a `VerifiedDesign` proof certificate so unverified specs cannot be exported. -/
 def renderVerifiedJson (_cert : VerifiedDesign) : String :=
   let outlineJson := joinLines "    " (boardOutline.map ptToJson)
@@ -53,9 +53,12 @@ def renderVerifiedJson (_cert : VerifiedDesign) : String :=
   let compsJson   := joinLines "    " (nonKeyComponents.map compToJson)
   let pinsJson    := joinLines "    " (mcuPinBindings.map pinToJson)
   let gc := gasketCaseSpec
+  let rf := bleAntennaKeepOut
   s!"\{
   \"project\": \"dboard_alice15\",
-  \"version\": \"2.0-wired-gasket-3dprint\",
+  \"version\": \"3.0-mdbt50q-pcba-zmk-gasket\",
+  \"mcu\": \"Raytac MDBT50Q-1MV2 (nRF52840, TELEC certified)\",
+  \"firmware_target\": \"ZMK + ZMK Studio\",
   \"coordinate_system\": \"Y-up, CCW positive angle, mm\",
   \"verified_by\": \"Lean 4 formal proofs (DboardAlice15.Proofs.verifiedDboardAlice15)\",
   \"proven_invariants\": \{
@@ -65,14 +68,23 @@ def renderVerifiedJson (_cert : VerifiedDesign) : String :=
     \"min_plate_cutout_gap_mm\": 4.3,
     \"min_keycap_gap_mm\": 0.8,
     \"min_cutout_board_edge_margin_mm\": 2.4,
-    \"min_component_board_edge_margin_mm\": 0.7,
-    \"min_same_side_component_gap_mm\": 5.0,
+    \"min_component_board_edge_margin_mm\": 0.3,
+    \"min_same_side_component_gap_mm\": 1.0,
     \"min_component_switch_gap_mm\": 3.0,
     \"min_component_keycap_gap_mm\": 1.0,
+    \"rf_antenna_keepout_clear_of_components_mm\": 2.0,
+    \"rf_antenna_keepout_clear_of_switches_mm\": 10.0,
     \"gasket_case_spec_valid\": true,
     \"matrix_10x8_injective\": true,
-    \"mcu_24pin_unique\": true,
-    \"dual_rail_3v3_5v0_led_safe\": true
+    \"mdbt50q_61pad_unique\": true,
+    \"lipo_adc_led_electrical_safe\": true
+  },
+  \"rf_keepout_mm\": \{
+    \"name\": \"{rf.name}\",
+    \"x_mm\": {umToMmJson rf.center.x},
+    \"y_mm\": {umToMmJson rf.center.y},
+    \"width_mm\": {umToMmJson rf.widthUm},
+    \"height_mm\": {umToMmJson rf.heightUm}
   },
   \"case_spec_mm\": \{
     \"typing_tilt_deg\": {gc.typingTiltDeg},
@@ -87,7 +99,8 @@ def renderVerifiedJson (_cert : VerifiedDesign) : String :=
     \"gasket_uncompressed\": {umToMmJson gc.gasketUncompressedUm},
     \"gasket_compressed\": {umToMmJson gc.gasketCompressedUm},
     \"gasket_max_travel\": {umToMmJson gc.gasketMaxTravelUm},
-    \"pro_micro_height\": {umToMmJson gc.proMicroHeightUm},
+    \"lipo_thickness\": {umToMmJson gc.lipoThicknessUm},
+    \"onboard_max_top_height\": {umToMmJson gc.onboardMaxTopHeightUm},
     \"wall_margin\": {umToMmJson gc.wallMarginUm},
     \"pcb_clearance\": {umToMmJson gc.pcbClearanceUm},
     \"gasket_tab_protrusion\": {umToMmJson gc.gasketTabProtrusionUm},
@@ -95,7 +108,9 @@ def renderVerifiedJson (_cert : VerifiedDesign) : String :=
     \"m3_insert_hole_dia\": {umToMmJson gc.m3InsertHoleDiaUm},
     \"m3_insert_radius_from_board\": {umToMmJson gc.m3InsertRadiusFromBoardUm},
     \"usb_cutout_width\": {umToMmJson gc.usbCutoutWidthUm},
-    \"usb_cutout_height\": {umToMmJson gc.usbCutoutHeightUm}
+    \"usb_cutout_height\": {umToMmJson gc.usbCutoutHeightUm},
+    \"pwr_sw_cutout_width\": {umToMmJson gc.pwrSwCutoutWidthUm},
+    \"pwr_sw_cutout_height\": {umToMmJson gc.pwrSwCutoutHeightUm}
   },
   \"board_outline\": [
     {outlineJson}

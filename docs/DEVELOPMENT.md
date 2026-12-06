@@ -69,9 +69,10 @@ uv pip install --python .venv/bin/python -r requirements.txt
 | `plate_cutouts_separated_by_4_3mm` | プレート上のスイッチ・スタビライザー穴間リブが 4.30 mm 未満。プレート強度不足の恐れあり |
 | `plate_cutouts_inside_board_by_2_4mm` | スイッチ・スタビライザー穴が基板外枠に近すぎる（2.40 mm 未満）か外にはみ出している |
 | `same_side_components_non_overlapping` | 基板の同じ面（`top`/`bottom`）にある電子部品同士が干渉している |
-| `gasket_case_spec_valid` | ガスケット圧縮率・床厚・ハンダピンたわみ余裕・Pro Micro 天井余裕・M3 インサート肉厚のいずれかが破綻 |
-| `matrix_cells_unique` / `mcu_pins_valid_and_unique` | 同じ `(row, col)` や同じ Pro Micro 24 ピン番号が重複割当されている |
-| `electrical_ratings_safe` | `R1` による LED 電流が 3.3V または 5.0V のいずれかで 5〜25 mA の範囲外 |
+| `antenna_keepout_clear_of_components` / `switches` | BLE アンテナ Keep-out 領域（`5.5 × 14.5 mm`）に部品・LiPo・スイッチが接近しすぎている |
+| `gasket_case_spec_valid` | ガスケット圧縮率・床厚・薄型 LiPo／ハンダピンたわみ余裕・天井余裕・M3 インサート肉厚のいずれかが破綻 |
+| `matrix_cells_unique` / `mcu_pins_valid_and_unique` | 同じ `(row, col)` や同じ `MDBT50Q-1MV2` パッド／ZMK GPIO が重複割当されている |
+| `electrical_ratings_safe` | VDD 範囲・LiPo 0.5C 充電上限・ADC 分圧上限（≤ 3.1V）・LED 電流範囲（5〜20 mA）のいずれかが破綻 |
 
 ### build123d の 3D 干渉チェックが失敗した場合
 `3D INTERFERENCE DETECTED: <partA> intersects <partB> by <vol> mm^3!` が表示されます。
@@ -94,6 +95,19 @@ uv pip install --python .venv/bin/python -r requirements.txt
   - VS Code 拡張 **OCP CAD Viewer** や **glTF Tools**（`full_assembly.glb`）で確認
 
 ---
+
+## 4.5 ZMK ファームウェアのローカルビルド（Docker 推奨）
+
+`firmware/zmk/` は `./scripts/verify_all.sh` で自動生成されます。ローカルで `.uf2` をビルドする場合は、公式の ZMK Docker イメージで `west build` を実行できます：
+
+```bash
+# 例：ZMK コンテナ内でボードパスを指定してビルド
+west build -s zmk/app -b dboard_alice15_v3 -- \
+  -DZMK_CONFIG=/work/firmware/zmk/config \
+  -DBOARD_ROOT=/work/firmware/zmk
+```
+
+初回ブートローダー書き込み（出荷時に UF2 未書込の場合）は、基板裏面の SWD 4 ピンパッド（`J3`: 3V3 / SWDIO / SWDCLK / GND）へ ST-Link や J-Link を接続して Adafruit nRF52840 UF2 ブートローダーを書き込みます。
 
 ## 5. Git 運用・ローカル検証方針・PR チェックリスト
 

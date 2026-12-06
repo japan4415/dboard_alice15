@@ -6,6 +6,7 @@
 - **直接編集禁止（自動生成ファイル）**:
   - `spec/dboard_alice15.verified.json`（Lean 4 の `lake exe export-spec` が生成）
   - `ecad/elec/src/matrix_generated.ato`（`ecad/sync_from_spec.py` が生成）
+  - `firmware/zmk/` 配下（`firmware/generate_zmk.py` が生成）
 - キー座標・回転角・基板外形・電子部品位置・Z 軸スタックアップ・マトリクス結線・MCU ピン割当を変更する場合は、**必ず `formal/DboardAlice15/Spec.lean` を編集**してください。
 - 既存オリジナルの KiCad / DXF / DWG / AI / `gbr/` ファイルは、ユーザーから明示的な指示がない限り変更・削除しないでください。
 
@@ -15,7 +16,7 @@
 - 座標系は **Y 上向き正・CCW 正角度・単位 µm（JSON/CAD は mm）** です。KiCad 座標（Y 下向き正）を取り込む際は `y_cad = -y_kicad` かつ回転符号を必ず確認してください。
 
 ## 3. 必須の検証コマンド（ローカル完結・CI なし）
-本リポジトリは個人開発のためリモート CI は設けていません。変更後は、完了報告やマージの前に必ずローカルのリポジトリルートで以下を実行し、全 4 ステージの通過を確認してください：
+本リポジトリは個人開発のためリモート CI は設けていません。変更後は、完了報告やマージの前に必ずローカルのリポジトリルートで以下を実行し、全 5 ステージの通過を確認してください：
 
 ```bash
 ./scripts/verify_all.sh
