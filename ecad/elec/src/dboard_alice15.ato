@@ -21,7 +21,7 @@ module DboardAlice15:
     tps = new PowerTestPoints
     swd = new SWDPads4P
     c_mcu_vdd = new Capacitor0603
-    c_mcu_vdd.mpn = "CL10B104KB8NNNC"
+    c_mcu_vdd.mpn = "CC0603KRX7R9BB104"
     c_mcu_vdd.lcsc_id = "C14663"
     c_mcu_vdd.value = 100nF +/- 10%
 

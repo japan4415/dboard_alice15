@@ -146,14 +146,14 @@ component ResetSwitchSMD:
 component PTCFuse500mA:
     footprint = "Fuse:Fuse_0805_2012Metric"
     mpn = "SMD0805P050TF"
-    lcsc_id = "C70062"
+    lcsc_id = "C20978"
     signal p1 ~ pin 1
     signal p2 ~ pin 2
 
 component ChargeLED:
     footprint = "LED_SMD:LED_0603_1608Metric"
     mpn = "KT-0603G"
-    lcsc_id = "C2297"
+    lcsc_id = "C12624"
     signal cathode ~ pin 1
     signal anode ~ pin 2
 
@@ -221,9 +221,10 @@ module USBTypeCFrontEnd:
     r_cc2.lcsc_id = "C23186"
     r_cc2.value = 5.1kohm +/- 1%
 
-    c_vbus.mpn = "CL10A106KP8NNNC"
-    c_vbus.lcsc_id = "C15850"
-    c_vbus.value = 10uF +/- 10%
+    # 4.7uF 16V 0603 X5R (total USB plug-in cap = 4.7uF + 4.7uF = 9.4uF <= 10uF USB 2.0 spec)
+    c_vbus.mpn = "CL10A475KO8NNNC"
+    c_vbus.lcsc_id = "C19666"
+    c_vbus.value = 4.7uF +/- 10%
 
     j1.vbus ~ vbus_raw
     j1.vbus_b ~ vbus_raw
@@ -290,11 +291,11 @@ module PowerAndLiPoCharger:
     r_chg.lcsc_id = "C21190"
     r_chg.value = 1kohm +/- 1%
 
-    c_bat.mpn = "CL10A475KQ8NNNC"
+    c_bat.mpn = "CL10A475KO8NNNC"
     c_bat.lcsc_id = "C19666"
     c_bat.value = 4.7uF +/- 10%
 
-    c_ldo_in.mpn = "CL10A475KQ8NNNC"
+    c_ldo_in.mpn = "CL10A475KO8NNNC"
     c_ldo_in.lcsc_id = "C19666"
     c_ldo_in.value = 4.7uF +/- 10%
 
@@ -314,7 +315,7 @@ module PowerAndLiPoCharger:
     u3.prog ~ r_prog.p1
     r_prog.p2 ~ gnd
 
-    # Open-drain STAT pin terminated with charge indicator LED to VBUS (0 uA battery drain when unplugged)
+    # Tri-state STAT pin (active-low charging / high-Z standby) terminated with charge LED to VBUS
     vbus ~ r_chg.p1
     r_chg.p2 ~ d_chg.anode
     d_chg.cathode ~ u3.stat
@@ -348,10 +349,11 @@ module PowerAndLiPoCharger:
     i_chg = 1000V / r_prog.value
     assert i_chg within 90mA to 115mA
 
+    # KT-0603G emerald-green InGaN LED: typ Vf = 3.1V @ 5mA -> 1.5..2.3 mA through 1k @ 4.75..5.25V
     v_usb = 5.0V +/- 5%
-    v_chg_led_f = 2.0V +/- 5%
+    v_chg_led_f = 3.1V +/- 5%
     i_chg_led = (v_usb - v_chg_led_f) / r_chg.value
-    assert i_chg_led within 2mA to 5mA
+    assert i_chg_led within 1mA to 4mA
 
 module BatteryVoltageSense:
     """806k / 2.0M ultra-low-quiescent battery divider into nRF52840 SAADC (AIN0 / P0.02)."""
@@ -371,7 +373,7 @@ module BatteryVoltageSense:
     r_bot.lcsc_id = "C22976"
     r_bot.value = 2000kohm +/- 1%
 
-    c_filt.mpn = "CL10B104KB8NNNC"
+    c_filt.mpn = "CC0603KRX7R9BB104"
     c_filt.lcsc_id = "C14663"
     c_filt.value = 100nF +/- 10%
 
@@ -425,7 +427,7 @@ module ResetCircuit:
     r_rst.lcsc_id = "C25804"
     r_rst.value = 10kohm +/- 1%
 
-    c_rst.mpn = "CL10B104KB8NNNC"
+    c_rst.mpn = "CC0603KRX7R9BB104"
     c_rst.lcsc_id = "C14663"
     c_rst.value = 100nF +/- 10%
 

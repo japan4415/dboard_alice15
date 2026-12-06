@@ -50,25 +50,28 @@ def allResistors : List ResistorBomItem :=
   , { ref := "rst.r_rst",       mpn := "0603WAF1002T5E", lcsc := "C25804",  pkg := "0603", ohm := 10000,   maxVoltageMv := 3400, ratedPowerMw := 100 }
   ]
 
-/-- Complete ceramic capacitor BOM matching `ecad/elec/src/{components,dboard_alice15}.ato`. -/
+/-- Complete ceramic capacitor BOM matching `ecad/elec/src/{components,dboard_alice15}.ato`
+    (all ratings verified against exact Samsung / Yageo / LCSC datasheets). -/
 def allCapacitors : List CapacitorBomItem :=
-  [ { ref := "usb.c_vbus",       mpn := "CL10A106KP8NNNC", lcsc := "C15850", pkg := "0603", dielectric := .x5r, capacitanceNf := 10000, maxAppliedMv := 5250, ratedVoltageMv := 16000 }
-  , { ref := "pwr.c_bat",        mpn := "CL10A475KQ8NNNC", lcsc := "C19666", pkg := "0603", dielectric := .x5r, capacitanceNf := 4700,  maxAppliedMv := 4200, ratedVoltageMv := 10000 }
-  , { ref := "pwr.c_ldo_in",     mpn := "CL10A475KQ8NNNC", lcsc := "C19666", pkg := "0603", dielectric := .x5r, capacitanceNf := 4700,  maxAppliedMv := 4800, ratedVoltageMv := 10000 }
-  , { ref := "pwr.c_ldo_out",    mpn := "CL10A105KB8NNNC", lcsc := "C15849", pkg := "0603", dielectric := .x5r, capacitanceNf := 1000,  maxAppliedMv := 3350, ratedVoltageMv := 50000 }
-  , { ref := "vbat_sense.c_filt",mpn := "CL10B104KB8NNNC", lcsc := "C14663", pkg := "0603", dielectric := .x7r, capacitanceNf := 100,   maxAppliedMv := 3100, ratedVoltageMv := 50000 }
-  , { ref := "c_mcu_vdd",        mpn := "CL10B104KB8NNNC", lcsc := "C14663", pkg := "0603", dielectric := .x7r, capacitanceNf := 100,   maxAppliedMv := 3350, ratedVoltageMv := 50000 }
-  , { ref := "rst.c_rst",        mpn := "CL10B104KB8NNNC", lcsc := "C14663", pkg := "0603", dielectric := .x7r, capacitanceNf := 100,   maxAppliedMv := 3350, ratedVoltageMv := 50000 }
+  [ { ref := "usb.c_vbus",       mpn := "CL10A475KO8NNNC",   lcsc := "C19666", pkg := "0603", dielectric := .x5r, capacitanceNf := 4700, maxAppliedMv := 5250, ratedVoltageMv := 16000 }
+  , { ref := "pwr.c_bat",        mpn := "CL10A475KO8NNNC",   lcsc := "C19666", pkg := "0603", dielectric := .x5r, capacitanceNf := 4700, maxAppliedMv := 4200, ratedVoltageMv := 16000 }
+  , { ref := "pwr.c_ldo_in",     mpn := "CL10A475KO8NNNC",   lcsc := "C19666", pkg := "0603", dielectric := .x5r, capacitanceNf := 4700, maxAppliedMv := 4800, ratedVoltageMv := 16000 }
+  , { ref := "pwr.c_ldo_out",    mpn := "CL10A105KB8NNNC",   lcsc := "C15849", pkg := "0603", dielectric := .x5r, capacitanceNf := 1000, maxAppliedMv := 3350, ratedVoltageMv := 50000 }
+  , { ref := "vbat_sense.c_filt",mpn := "CC0603KRX7R9BB104", lcsc := "C14663", pkg := "0603", dielectric := .x7r, capacitanceNf := 100,  maxAppliedMv := 3100, ratedVoltageMv := 50000 }
+  , { ref := "c_mcu_vdd",        mpn := "CC0603KRX7R9BB104", lcsc := "C14663", pkg := "0603", dielectric := .x7r, capacitanceNf := 100,  maxAppliedMv := 3350, ratedVoltageMv := 50000 }
+  , { ref := "rst.c_rst",        mpn := "CC0603KRX7R9BB104", lcsc := "C14663", pkg := "0603", dielectric := .x7r, capacitanceNf := 100,  maxAppliedMv := 3350, ratedVoltageMv := 50000 }
   ]
 
 /-- Power-stage, semiconductor, ESD, and thermal design parameters (exact integers). -/
 structure PowerAndProtectionSpec where
-  -- Section 2: Input protection (500 mA PTC fuse SMD0805P050TF + USB 2.0 spec)
+  -- Section 2: Input protection (500 mA PTC fuse SMD0805P050TF / C20978 + USB 2.0 spec)
   usbVinMinMv          : Int := 4750
   usbVinMaxMv          : Int := 5250
   ptcHoldMa            : Int := 500
   ptcTripMa            : Int := 1000
+  ptcDropAt150mAMv     : Int := 130   -- SMD0805P050TF worst-case post-trip R1max 0.85 Ohm * 150 mA
   usbPortMaxMa         : Int := 500   -- USB 2.0 nominal port budget
+  usbHotPlugCapMaxNf   : Int := 10000 -- USB 2.0 spec max 10 uF hot-plug VBUS capacitance
   sysPeakLoadMa        : Int := 50    -- nRF52840 TX (15 mA) + LED (15 mA) + matrix/misc (20 mA)
   chargerMaxMa         : Int := 100   -- MCP73831 @ R_prog=10k
   -- Section 2: LDO AP2112K-3.3 regulation, dropout, and thermal dissipation
@@ -124,8 +127,8 @@ theorem sec2_ldo_regulation_dropout_thermal :
     5 * p.ldoImaxMa ≥ 6 * p.sysPeakLoadMa ∧
     -- Dropout margin at min 1S LiPo (3.5V) through AO3401A P-FET
     p.lipoCutoffMinMv - p.pfetDropAt50mAMv - p.ldoDropoutAt50mAMv > p.ldoVoutMaxMv ∧
-    -- Dropout margin at min USB (4.75V) through SS14 Schottky
-    p.usbVinMinMv - p.schottkyVfMaxMv - p.ldoDropoutAt50mAMv > p.ldoVoutMaxMv ∧
+    -- Dropout margin at min USB (4.75V) through PTC fuse + SS14 Schottky
+    p.usbVinMinMv - p.ptcDropAt150mAMv - p.schottkyVfMaxMv - p.ldoDropoutAt50mAMv > p.ldoVoutMaxMv ∧
     -- Thermal safety: P_uW = (Vin_max_mV - Vout_min_mV) * I_max_mA;
     -- dT_degC = P_uW * RthJA / 1_000_000; prove Ta * 1_000_000 + P_uW * RthJA <= Tj_max * 1_000_000
     p.ambientMaxDegC * 1000000 + (p.usbVinMaxMv - p.ldoVoutMinMv) * p.sysPeakLoadMa * p.ldoRthJaDegCPerW
@@ -133,19 +136,23 @@ theorem sec2_ldo_regulation_dropout_thermal :
   dsimp only [powerProtSpec, electricalSpec]
   omega
 
-/-- Sec 2.3: Bulk capacitance (≥ 10 µF on VBUS, ≥ 4.7 µF on VBAT/VSYS, ≥ 1 µF on LDO out)
-    and high-frequency 100 nF ceramic decoupling present on MDBT50Q VDD. -/
+/-- Sec 2.3: Bulk capacitance on every rail (4.7 µF on VBUS/VBAT/VSYS, 1 µF on LDO out),
+    USB 2.0 hot-plug capacitance <= 10 µF (4.7 + 4.7 = 9.4 µF), and 100 nF RF decoupling on MDBT50Q VDD. -/
 theorem sec2_decoupling_and_bulk_caps_present :
-    allCapacitors.any (fun c => c.ref == "usb.c_vbus" && decide (c.capacitanceNf ≥ 10000)) = true ∧
+    allCapacitors.any (fun c => c.ref == "usb.c_vbus" && decide (c.capacitanceNf ≥ 4700)) = true ∧
     allCapacitors.any (fun c => c.ref == "pwr.c_bat" && decide (c.capacitanceNf ≥ 4700)) = true ∧
+    allCapacitors.any (fun c => c.ref == "pwr.c_ldo_in" && decide (c.capacitanceNf ≥ 4700)) = true ∧
     allCapacitors.any (fun c => c.ref == "pwr.c_ldo_out" && decide (c.capacitanceNf ≥ 1000)) = true ∧
-    allCapacitors.any (fun c => c.ref == "c_mcu_vdd" && decide (c.capacitanceNf ≥ 100)) = true := by
+    allCapacitors.any (fun c => c.ref == "c_mcu_vdd" && decide (c.capacitanceNf ≥ 100)) = true ∧
+    ((allCapacitors.filter (fun c => c.ref == "usb.c_vbus" || c.ref == "pwr.c_ldo_in")).foldl
+      (fun acc c => acc + c.capacitanceNf) 0 ≤ powerProtSpec.usbHotPlugCapMaxNf) := by
+  refine ⟨by decide, by decide, by decide, by decide, by decide, ?_⟩
   decide
 
 /-! ### Section 3: Signal Integrity -/
 
 /-- Sec 3: Single 3.3V digital domain, ADC anti-aliasing filter (C >= 100 nF) with output <= 3.1V,
-    USB 90 ohm differential target, and open-drain MCP73831 STAT terminated via R_chg (1 kOhm). -/
+    USB 90 ohm differential target, and tri-state MCP73831 STAT terminated via R_chg (1 kOhm). -/
 theorem sec3_signal_integrity_valid :
     powerProtSpec.usbDiffImpedanceOhm = 90 ∧
     allResistors.any (fun r => r.ref == "pwr.r_chg" && decide (r.ohm = 1000)) = true ∧
@@ -167,7 +174,7 @@ def resistorPowerDerated50 (r : ResistorBomItem) : Bool :=
 /-- Sec 4.1: Every resistor in the BOM dissipates <= 50% of its power rating. -/
 theorem sec4_all_resistors_power_derated :
     allResistors.all resistorPowerDerated50 = true := by
-  native_decide
+  decide
 
 /-- Check capacitor voltage derating (>= 50% margin: rated >= 2 * maxApplied) & stable dielectric (C0G/X5R/X7R). -/
 def capacitorDeratedAndDielectricOk (c : CapacitorBomItem) : Bool :=
@@ -176,7 +183,7 @@ def capacitorDeratedAndDielectricOk (c : CapacitorBomItem) : Bool :=
 /-- Sec 4.2: Every ceramic capacitor in the BOM has >= 2x voltage rating and X5R/X7R/C0G dielectric. -/
 theorem sec4_all_capacitors_derated_and_dielectric :
     allCapacitors.all capacitorDeratedAndDielectricOk = true := by
-  native_decide
+  decide
 
 /-- Sec 4.3: Active semiconductors (AO3401A P-FET, SS14 Schottky, 1N4148W matrix diodes)
     strictly within absolute maximum voltage ratings with >= 2x safety margin. -/
@@ -191,8 +198,8 @@ theorem sec4_active_semiconductors_safe :
 
 /-! ### Section 5: Microcontroller (MDBT50Q-1MV2 / nRF52840) -/
 
-/-- Sec 5: Reset pin (P0.18) has external 10 kOhm pull-up + 100 nF RC filter (tau = 1.0 ms >= 0.5 ms),
-    and all 31 active pads + ZMK GPIOs are unique. -/
+/-- Sec 5: Reset pin (P0.18) has external 10 kOhm pull-up + 100 nF RC filter
+    (eff. tau ~0.57 ms with nRF52840 internal ~13 kOhm pull-up), and all 31 active pads + ZMK GPIOs are unique. -/
 theorem sec5_mcu_reset_rc_and_pins_valid :
     powerProtSpec.resetPullupOhm = 10000 ∧
     powerProtSpec.resetCapNf = 100 ∧
@@ -235,7 +242,7 @@ theorem sec8_bom_standardization_and_consolidation :
       if a.ohm == b.ohm && a.pkg == b.pkg then a.lcsc == b.lcsc else true) = true ∧
     allPairs allCapacitors (fun a b =>
       if a.capacitanceNf == b.capacitanceNf && a.pkg == b.pkg then a.lcsc == b.lcsc else true) = true := by
-  native_decide
+  decide
 
 /-! ### Section 9: EMC & Compliance (TELEC) -/
 
@@ -251,26 +258,34 @@ theorem sec9_emc_and_telec_valid :
   dsimp only [powerProtSpec]
   omega
 
-/-- Master certificate bundling Schemalyzer Checklist Sections 2–9. -/
+/-- Master certificate bundling all 12 Schemalyzer Checklist Sections 2–9 theorems. -/
 structure VerifiedSchematicChecklist where
   sec2_input  : powerProtSpec.sysPeakLoadMa + powerProtSpec.chargerMaxMa < powerProtSpec.ptcHoldMa
+  sec2_ldo    : powerProtSpec.ambientMaxDegC * 1000000 +
+                (powerProtSpec.usbVinMaxMv - powerProtSpec.ldoVoutMinMv) * powerProtSpec.sysPeakLoadMa * powerProtSpec.ldoRthJaDegCPerW
+                ≤ powerProtSpec.ldoTjMaxDegC * 1000000
   sec2_caps   : allCapacitors.any (fun c => c.ref == "c_mcu_vdd" && decide (c.capacitanceNf ≥ 100)) = true
-  sec3_sig    : powerProtSpec.usbDiffImpedanceOhm = 90
+  sec3_sig    : allResistors.any (fun r => r.ref == "pwr.r_chg" && decide (r.ohm = 1000)) = true
   sec4_res    : allResistors.all resistorPowerDerated50 = true
   sec4_cap    : allCapacitors.all capacitorDeratedAndDielectricOk = true
+  sec4_semi   : 2 * powerProtSpec.usbVinMaxMv ≤ powerProtSpec.pfetVgsAbsMaxMv
   sec5_mcu    : mcuPinBindingsValid electricalSpec.mcuPadCount mcuPinBindings = true
   sec6_esd    : powerProtSpec.esdLineCapPf ≤ 5
+  sec7_tp     : requiredTestPointNets.length = 6
   sec8_bom    : allResistors.all (fun r => r.pkg == "0603" && r.mpn != "" && r.lcsc != "") = true
   sec9_telec  : powerProtSpec.telecTxPowerDbm ≤ powerProtSpec.telecMaxAllowedDbm
 
 theorem verifiedChecklistDboardAlice15 : VerifiedSchematicChecklist where
   sec2_input := sec2_input_protection_and_budget.1
-  sec2_caps  := sec2_decoupling_and_bulk_caps_present.2.2.2
-  sec3_sig   := sec3_signal_integrity_valid.1
+  sec2_ldo   := sec2_ldo_regulation_dropout_thermal.2.2.2.2.2
+  sec2_caps  := sec2_decoupling_and_bulk_caps_present.2.2.2.2.1
+  sec3_sig   := sec3_signal_integrity_valid.2.1
   sec4_res   := sec4_all_resistors_power_derated
   sec4_cap   := sec4_all_capacitors_derated_and_dielectric
-  sec5_mcu   := mcu_pins_valid_and_unique
+  sec4_semi  := sec4_active_semiconductors_safe.1
+  sec5_mcu   := sec5_mcu_reset_rc_and_pins_valid.2.2.2.2
   sec6_esd   := sec6_esd_and_protection_valid.1
+  sec7_tp    := sec7_required_testpoint_coverage_defined.1
   sec8_bom   := sec8_bom_standardization_and_consolidation.1
   sec9_telec := sec9_emc_and_telec_valid.2.2
 

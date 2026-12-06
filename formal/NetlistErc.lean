@@ -8,6 +8,12 @@ Reads the actual compiled `ecad/build/default.net` produced by `atopile` and che
 
 namespace NetlistErc
 
+inductive Token where
+  | lparen
+  | rparen
+  | atom (s : String)
+  deriving Repr, DecidableEq
+
 inductive SExpr where
   | atom (s : String)
   | list (xs : List SExpr)
@@ -29,43 +35,50 @@ private def readAtom (xs : List Char) (buf : List Char) : List Char × List Char
     else
       readAtom ys (ch :: buf)
 
-private partial def tokenizeGo (cs : List Char) (acc : List String) : List String :=
+private partial def tokenizeGo (cs : List Char) (acc : List Token) : List Token :=
   match cs with
   | [] => acc.reverse
   | c :: rest =>
     if c == ' ' || c == '\n' || c == '\r' || c == '\t' then
       tokenizeGo rest acc
     else if c == '(' then
-      tokenizeGo rest ("(" :: acc)
+      tokenizeGo rest (.lparen :: acc)
     else if c == ')' then
-      tokenizeGo rest (")" :: acc)
+      tokenizeGo rest (.rparen :: acc)
     else if c == '"' then
       let (strChars, rem) := readStr rest []
-      tokenizeGo rem (String.ofList strChars :: acc)
+      tokenizeGo rem (.atom (String.ofList strChars) :: acc)
     else
       let (aChars, rem) := readAtom (c :: rest) []
-      tokenizeGo rem (String.ofList aChars :: acc)
+      tokenizeGo rem (.atom (String.ofList aChars) :: acc)
 
-/-- Tokenize KiCad S-expression netlist into `(`, `)`, quoted strings, and atoms. -/
-def tokenize (input : String) : List String :=
+/-- Tokenize KiCad S-expression netlist into typed `(`, `)`, and atom/string tokens. -/
+def tokenize (input : String) : List Token :=
   tokenizeGo input.toList []
 
-partial def parseTokens (toks : List String) : List SExpr × List String :=
-  match toks with
-  | [] => ([], [])
-  | ")" :: rest => ([], rest)
-  | "(" :: rest =>
-    let (inner, after) := parseTokens rest
-    let (sibs, final) := parseTokens after
-    (SExpr.list inner :: sibs, final)
-  | t :: rest =>
-    let (sibs, final) := parseTokens rest
-    (SExpr.atom t :: sibs, final)
+mutual
+  partial def parseExpr (toks : List Token) : Option (SExpr × List Token) :=
+    match toks with
+    | .lparen :: rest => do
+      let (items, after) ← parseList rest []
+      pure (.list items, after)
+    | .atom s :: rest => pure (.atom s, rest)
+    | _ => none
 
+  partial def parseList (toks : List Token) (acc : List SExpr) : Option (List SExpr × List Token) :=
+    match toks with
+    | .rparen :: rest => pure (acc.reverse, rest)
+    | [] => none
+    | _ => do
+      let (item, rest) ← parseExpr toks
+      parseList rest (item :: acc)
+end
+
+/-- Parse a single balanced S-expression with zero trailing tokens. -/
 def parseSExpr (input : String) : Option SExpr :=
-  match (parseTokens (tokenize input)).1 with
-  | [e] => some e
-  | _   => none
+  match parseExpr (tokenize input) with
+  | some (e, []) => some e
+  | _            => none
 
 def findSublist (tag : String) (xs : List SExpr) : Option (List SExpr) :=
   xs.findSome? fun e =>
@@ -190,17 +203,22 @@ def runAllErc (nl : Netlist) : IO Bool := do
   allOk := (← runCheck "Sec 10 | ERC-2: Zero unintended floating nets (only SPDT OFF pin allowed NC)"
     badFloat.isEmpty (String.intercalate ", " (badFloat.map (·.name)))) && allOk
 
-  -- ERC-3 (Sec 2): All 6 power/GND rails exist & are pairwise distinct (zero rail shorts!)
+  -- ERC-3 (Sec 2): All 6 power/GND rails exist & are pairwise distinct across representative pins (zero rail shorts!)
   let powerRails := ["gnd", "vbus_raw", "vbus", "vsys", "vbat_raw", "vdd"]
   let railsExist := powerRails.all (fun r => nl.nets.any (·.name == r))
-  let noShortMcu :=
-    netOfPin nl "mcu.u1" "1" != netOfPin nl "mcu.u1" "28" &&
-    netOfPin nl "mcu.u1" "1" != netOfPin nl "mcu.u1" "31" &&
-    netOfPin nl "mcu.u1" "28" != netOfPin nl "mcu.u1" "31" &&
-    netOfPin nl "pwr.u4" "1" != netOfPin nl "pwr.u4" "5" &&
-    netOfPin nl "usb.j1" "A4" != netOfPin nl "pwr.u3" "4"
-  allOk := (← runCheck "Sec 2  | ERC-3: Zero power-rail shorts across gnd/vbus_raw/vbus/vsys/vbat_raw/vdd"
-    (railsExist && noShortMcu)) && allOk
+  let railReps : List (Option String) :=
+    [ netOfPin nl "mcu.u1" "1"      -- gnd
+    , netOfPin nl "usb.j1" "A4"     -- vbus_raw
+    , netOfPin nl "pwr.u3" "4"      -- vbus
+    , netOfPin nl "pwr.u4" "1"      -- vsys
+    , netOfPin nl "pwr.u3" "3"      -- vbat_raw
+    , netOfPin nl "pwr.u4" "5"      -- vdd
+    ]
+  let allRailsDistinct :=
+    railReps.all Option.isSome &&
+    DboardAlice15.allPairs railReps (fun a b => decide (a ≠ b))
+  allOk := (← runCheck "Sec 2  | ERC-3: Zero power-rail shorts across all 6 rails (gnd/vbus_raw/vbus/vsys/vbat_raw/vdd)"
+    (railsExist && allRailsDistinct)) && allOk
 
   -- ERC-4 (Sec 2 & 6): 500 mA PTC fuse strictly in series between USB-C VBUS and downstream VBUS
   let ptcOk :=
@@ -212,16 +230,17 @@ def runAllErc (nl : Netlist) : IO Bool := do
     pinOnNet nl "mcu.u1" "31" "vbus"
   allOk := (← runCheck "Sec 2/6| ERC-4: 500 mA PTC fuse (usb.f1) in series between USB-C and VBUS" ptcOk) && allOk
 
-  -- ERC-5 (Sec 2 & 4): Every active IC has ALL power & GND pins wired properly
+  -- ERC-5 (Sec 2 & 4): Every active IC has ALL power/GND/EN/PROG pins wired properly
   let icPowerOk :=
     pinOnNet nl "mcu.u1" "1" "gnd" && pinOnNet nl "mcu.u1" "2" "gnd" && pinOnNet nl "mcu.u1" "15" "gnd" &&
     pinOnNet nl "mcu.u1" "28" "vdd" && pinOnNet nl "mcu.u1" "30" "vdd" && pinOnNet nl "mcu.u1" "31" "vbus" &&
     pinOnNet nl "usb.u2" "2" "gnd" && pinOnNet nl "usb.u2" "5" "vbus_raw" &&
     pinOnNet nl "pwr.u3" "2" "gnd" && pinOnNet nl "pwr.u3" "4" "vbus" && pinOnNet nl "pwr.u3" "3" "vbat_raw" &&
+    pinsConnected nl "pwr.u3" "5" "pwr.r_prog" "1" && pinOnNet nl "pwr.r_prog" "2" "gnd" &&
     pinOnNet nl "pwr.u4" "2" "gnd" && pinOnNet nl "pwr.u4" "1" "vsys" && pinOnNet nl "pwr.u4" "3" "vsys" && pinOnNet nl "pwr.u4" "5" "vdd"
-  allOk := (← runCheck "Sec 2/4| ERC-5: All IC power/GND/EN pins (MDBT50Q, USBLC6, MCP73831, AP2112K) connected" icPowerOk) && allOk
+  allOk := (← runCheck "Sec 2/4| ERC-5: All IC power/GND/EN/PROG pins (MDBT50Q, USBLC6, MCP73831, AP2112K) connected" icPowerOk) && allOk
 
-  -- ERC-6 (Sec 3 & 6 & 9): USB D+/D- polarity through USBLC6 ESD + CC1/CC2 5.1k pull-downs + shield GND
+  -- ERC-6 (Sec 3 & 6 & 9): USB D+/D- polarity through USBLC6 ESD + distinct CC1/CC2 5.1k pull-downs + GND/shield
   let usbOk :=
     pinsConnected nl "usb.j1" "A6" "usb.u2" "1" &&
     pinsConnected nl "usb.j1" "B6" "usb.u2" "1" &&
@@ -232,25 +251,32 @@ def runAllErc (nl : Netlist) : IO Bool := do
     (netOfPin nl "mcu.u1" "35" != netOfPin nl "mcu.u1" "34") &&
     pinsConnected nl "usb.j1" "A5" "usb.r_cc1" "1" && pinOnNet nl "usb.r_cc1" "2" "gnd" &&
     pinsConnected nl "usb.j1" "B5" "usb.r_cc2" "1" && pinOnNet nl "usb.r_cc2" "2" "gnd" &&
-    pinOnNet nl "usb.j1" "S1" "gnd"
-  allOk := (← runCheck "Sec 3/6| ERC-6: USB D+/D- polarity through ESD, CC1/CC2 5.1k pull-downs, shield GND" usbOk) && allOk
+    (netOfPin nl "usb.j1" "A5" != netOfPin nl "usb.j1" "B5") &&
+    pinOnNet nl "usb.j1" "A1" "gnd" && pinOnNet nl "usb.j1" "B1" "gnd" && pinOnNet nl "usb.j1" "S1" "gnd"
+  allOk := (← runCheck "Sec 3/6| ERC-6: USB D+/D- polarity through ESD, independent CC1/CC2 5.1k pull-downs, GND/shield" usbOk) && allOk
 
-  -- ERC-7 (Sec 2 & 4): P-MOSFET AO3401A reverse-blocking polarity + SS14 Schottky + gate pull-down
+  -- ERC-7 (Sec 2 & 4): Battery JST + SPDT power switch + AO3401A P-FET reverse-blocking orientation + SS14 power path
   let ppathOk :=
+    pinOnNet nl "pwr.j2" "2" "gnd" &&
+    pinsConnected nl "pwr.j2" "1" "pwr.k1" "2" &&
+    pinOnNet nl "pwr.k1" "1" "vbat_raw" &&
     pinOnNet nl "pwr.q1" "1" "vbus" &&
     pinOnNet nl "pwr.q1" "3" "vbat_raw" &&
     pinOnNet nl "pwr.q1" "2" "vsys" &&
     twoPinBetween nl "pwr.r_gate" "vbus" "gnd" &&
     pinOnNet nl "pwr.d_pwr" "2" "vbus" &&
     pinOnNet nl "pwr.d_pwr" "1" "vsys"
-  allOk := (← runCheck "Sec 2/4| ERC-7: AO3401A P-FET reverse-blocking orientation & SS14 power path" ppathOk) && allOk
+  allOk := (← runCheck "Sec 2/4| ERC-7: Battery JST/SPDT switch, AO3401A P-FET reverse-blocking & SS14 power path" ppathOk) && allOk
 
-  -- ERC-8 (Sec 3 & 7): Open-drain MCP73831 STAT terminated via R_chg + Charge LED to VBUS
-  let statOk :=
+  -- ERC-8 (Sec 3 & 7): Tri-state MCP73831 STAT charge LED + GPIO-switched Logo LED polarity verified
+  let ledOk :=
     pinOnNet nl "pwr.r_chg" "1" "vbus" &&
     pinsConnected nl "pwr.r_chg" "2" "pwr.d_chg" "2" &&
-    pinsConnected nl "pwr.d_chg" "1" "pwr.u3" "1"
-  allOk := (← runCheck "Sec 3/7| ERC-8: Open-drain MCP73831.STAT terminated via R_chg + Charge LED" statOk) && allOk
+    pinsConnected nl "pwr.d_chg" "1" "pwr.u3" "1" &&
+    pinsConnected nl "mcu.u1" "47" "led.r1" "1" &&
+    pinsConnected nl "led.r1" "2" "led.d68" "2" &&
+    pinOnNet nl "led.d68" "1" "gnd"
+  allOk := (← runCheck "Sec 3/7| ERC-8: Tri-state MCP73831.STAT charge LED & GPIO Logo LED polarity verified" ledOk) && allOk
 
   -- ERC-9 (Sec 5): External 10 kOhm pull-up + 100 nF RC filter + switch on P0.18/nRESET
   let rstOk :=
@@ -296,7 +322,7 @@ def runAllErc (nl : Netlist) : IO Bool := do
     pinOnNet nl "tps.tp_gnd2" "1" "gnd"
   allOk := (← runCheck "Sec 7  | ERC-13: All 7 power/ADC/dual-GND test points connected" tpOk) && allOk
 
-  -- ERC-14 (Sec 8 & 10): Full 65-key matrix (col -> SW -> D -> row), MCU SSOT pin-binding match & 100% BOM MPN/footprint completeness
+  -- ERC-14 (Sec 8 & 10): Full 65-key matrix (col -> SW -> D -> row), 18 MCU SSOT pins, 16 passive SSOT sync & 167 BOM footprints
   let matrixOk := DboardAlice15.allKeys.all fun k =>
     let base := s!"matrix.k_{k.ref.toLower}"
     let colNet := s!"col{k.col}"
@@ -309,9 +335,14 @@ def runAllErc (nl : Netlist) : IO Bool := do
       pinOnNet nl "mcu.u1" (toString b.padNum) b.netName
     else
       true
+  let ssotPassivesOk :=
+    DboardAlice15.allResistors.all (fun r => (refOf nl r.ref).isSome) &&
+    DboardAlice15.allCapacitors.all (fun c => (refOf nl c.ref).isSome) &&
+    (nl.comps.filter (fun c => c.footprint == "Resistor_SMD:R_0603_1608Metric")).length == DboardAlice15.allResistors.length &&
+    (nl.comps.filter (fun c => c.footprint == "Capacitor_SMD:C_0603_1608Metric")).length == DboardAlice15.allCapacitors.length
   let bomOk := nl.comps.all (fun c => c.footprint != "" && c.part != "")
-  allOk := (← runCheck s!"Sec 8/10| ERC-14: All 65 switch-diode paths, 18 MCU matrix SSOT pins & {nl.comps.length} BOM footprints/MPNs valid"
-    (matrixOk && mcuMatrixOk && bomOk)) && allOk
+  allOk := (← runCheck s!"Sec 8/10| ERC-14: All 65 matrix paths, 18 MCU pins, 16 SSOT R/C sync & {nl.comps.length} BOM footprints valid"
+    (matrixOk && mcuMatrixOk && ssotPassivesOk && bomOk)) && allOk
 
   pure allOk
 
