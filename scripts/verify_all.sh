@@ -24,7 +24,7 @@ echo "=== [5/6] ZMK: Generate & Validate nRF52840 Board, Studio Layout & Keymap 
 "$ROOT/.venv/bin/python" "$ROOT/firmware/generate_zmk.py"
 
 echo ""
-echo "=== [6/6] build123d: Ultra-Slim 3D-Printed Gasket CAD & 29-Item 3D Interference Check ==="
+echo "=== [6/6] build123d: Ultra-Slim 3D-Printed Gasket CAD & 33-Item 3D Interference Check ==="
 "$ROOT/.venv/bin/python" "$ROOT/mcad/generate_cad.py"
 
 echo ""

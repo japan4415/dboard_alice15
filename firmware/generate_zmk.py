@@ -183,7 +183,7 @@ def main() -> None:
         compatible = "zmk,battery-voltage-divider";
         io-channels = <&adc 0>; /* P0.02 / AIN0 (MDBT50Q pad 11) */
         output-ohms = <2000000>;
-        full-ohms = <2806000>; /* 806 kOhm + 2.0 MOhm divider */
+        full-ohms = <3000000>; /* 1.0 MOhm + 2.0 MOhm Basic-part divider */
     }};
 
     leds {{

@@ -6,7 +6,7 @@
 
 ## 1. 設計方針
 
-1. **SSOT による ECAD / Firmware / MCAD の完全連動**: すべての座標・角度・RF Keep-out・ガスケット寸法・`MDBT50Q-1MV2` パッド＆ZMK GPIO 割当を `formal/DboardAlice15/Spec.lean` に集約し、Lean 4 の形式証明（幾何/RF/基本電気 18 定理＋回路レビューチェックリスト Sec 2–9 の 12 定理＝計 30 定理）を通過した場合のみ `spec/dboard_alice15.verified.json` を出力します。
+1. **SSOT による ECAD / Firmware / MCAD の完全連動**: すべての座標・角度・RF Keep-out・ガスケット寸法・`MDBT50Q-1MV2` パッド＆ZMK GPIO 割当を `formal/DboardAlice15/Spec.lean` に集約し、Lean 4 の形式証明（幾何/RF/基本電気 18 定理＋回路レビューチェックリスト Sec 2–9 の 13 定理＝計 31 定理）を通過した場合のみ `spec/dboard_alice15.verified.json` を出力します。
 2. **オンボード PCBA（`MDBT50Q-1MV2`）と技適対応**:
    - 技適取得済みの `Raytac MDBT50Q-1MV2`（`15.5 × 10.5 × 2.05 mm`）を基板左側（`(-28.0, 98.0)`、アンテナ端を左外周向き）に直載せすることで、Pro Micro + ヘッダ（`8.5 mm`）を廃し、トップケースを `7.50 mm` まで薄型化しました。
    - モジュール先端の **BLE アンテナ Keep-out 領域（`5.5 × 14.5 mm`）** に対し、Lean 4 で他部品・スイッチ侵入禁止を証明し、さらに OpenCASCADE 3D で別体金属/FR4 スイッチプレート・薄型 LiPo がアンテナ直上／直下に入らないことも検証しています。
@@ -16,7 +16,7 @@
 
 ## 2. 2 段階検証モデル（Tier 1 / Tier 2）
 
-### Tier 1：Lean 4 による形式検証（全 30 定理・`sorry` ゼロ）
+### Tier 1：Lean 4 による形式検証（全 31 定理・`sorry` ゼロ）
 
 #### 1-A. 幾何・RF Keep-out・スタックアップ・基本電気定理（`Proofs.lean`：18 定理）
 
@@ -34,7 +34,7 @@
 | **nRF52840 ピン整合** | `mcu_pins_valid_and_unique` | `MDBT50Q-1MV2` の 31 パッドが `1..61` で重複ゼロ、ZMK の `(gpio0/gpio1, pin)` も重複ゼロ |
 | 電気定格 | `electrical_ratings_safe` | VDD 3.3V 定格内、LiPo 充電 ≤ 0.5C（100 mA / 250 mAh）、ADC 分圧 4.2V 時 ≤ 3.1V、LED 5〜20 mA |
 
-#### 1-B. Schemalyzer 回路図レビューチェックリスト（セクション 2〜9）形式証明（`SchematicChecklist.lean`：12 定理）
+#### 1-B. Schemalyzer 回路図レビューチェックリスト（セクション 2〜9）形式証明（`SchematicChecklist.lean`：13 定理）
 
 | チェックリスト章 | 定理名 | 保証内容 |
 |---|---|---|
@@ -44,14 +44,14 @@
 | **Sec 5 MCU 周辺** | `sec5_mcu_reset_rc_and_pins_valid` | `P0.18/nRESET` 外部 10 kΩ プルアップ＋100 nF RC フィルタ（実効 τ ≈ 0.57 ms）・31 パッド＆ZMK GPIO 無衝突（SWD / USB 配線は `NetlistErc.lean` で検証） |
 | **Sec 6 保護回路** | `sec6_esd_and_protection_valid` | USB-C 向け `USBLC6-2SC6` ESD 保護（ライン容量 ≤ 5 pF）・500 mA PTC 過電流・`AO3401A` 逆流防止 P-MOSFET |
 | **Sec 7 テスト・デバッグ** | `sec7_required_testpoint_coverage_defined` | 主要 5 レール（VBUS/VSYS/VBAT/VDD/VBAT_ADC）＋GND のテスト対象定義・SWD パッド・ステータス LED 定義（実配線は `NetlistErc.lean` で検証） |
-| **Sec 8 製造性・BOM** | `sec8_bom_standardization_and_consolidation` | 全 16 受動部品（9 R + 7 C）の 0603 統一・同一値部品（4.7 µF 16V / 10 kΩ / 100 nF 等）の LCSC ID 統合・MPN/LCSC 完備 |
+| **Sec 8 製造性・BOM** | `sec8_bom_standardization_and_consolidation`, `sec8_single_side_economic_pcba` | 全 16 受動部品（9 R + 7 C）の 0603 統一・同一値 LCSC 統合・全ハンダ実装 SMD 部品の `.top` 片面統一（JLCPCB Economic PCBA 対応） |
 | **Sec 9 EMC・RF** | `sec9_emc_and_telec_valid` | BLE アンテナ Keep-out 制約・技適範囲内 TX 電力（0 dBm ≤ 4 dBm）（USB シールド GND は `NetlistErc.lean` で検証） |
 
 ### Tier 2：ドメインツール＋Lean 4 実ネットリスト ERC による物理・ファームウェア・3D 検証
-1. **atopile（`ecad/`）**: 167 部品（SMD PCBA 部品はデータシート照合済 LCSC ID 付き）・106 ネットの BOM・KiCad ネットリスト生成＋5 物理単位アサーション（`i_chg = 100.01 mA`, `i_chg_led = 1.90 mA`, `v_adc_max = 2.99 V`, `i_quiescent = 1.50 µA`, `i_led = 13.02 mA`）。
+1. **atopile（`ecad/`）**: 167 部品（JLCPCB 実在庫・Economic PCBA 照合済 LCSC ID 付き）・106 ネットの BOM・KiCad ネットリスト生成＋5 物理単位アサーション（`i_chg = 100.01 mA`, `i_chg_led = 3.00 mA`, `v_adc_max = 2.80 V`, `i_quiescent = 1.40 µA`, `i_led = 13.02 mA`）。
 2. **Lean 4 実ネットリスト ERC 検証器（`formal/NetlistErc.lean`、Sec 2–10・14 ルール）**: `atopile` が出力した実ファイル `ecad/build/default.net` を純 Lean 4 の型付き S 式パーサで直接解析し、未命名/重複ネット・意図しないフローティングピン・6 電源レール全組ショート・PTC 直列配置・全 IC 電源/GND/EN/PROG・USB D+/D- 極性＆ESD＆CC 非短絡＆GND・`AO3401A`/`SS14`/バッテリ SW 経路・3 状態 `STAT` 充電 LED＆ロゴ LED・リセット RC フィルタ・SWD・ADC 分圧・4 レールデカップリング・7 テストポイント・全 65 キーマトリクス＋18 MCU SSOT ピン＋16 受動部品 SSOT 同期＋167 BOM フットプリントを全数検証。
 3. **ZMK 生成（`firmware/`）**: `firmware/generate_zmk.py` が `dboard_alice15_v3` ボード定義（`.dts` / `defconfig` / `Kconfig` / `.keymap` / `.conf`）を生成し、65 キー 1:1 整合を検証。
-4. **build123d / OpenCASCADE（`mcad/`）**: 29 項目の 3D B-Rep 干渉チェック（RF Keep-out 空間 vs プレート／LiPo／スイッチ、最大たわみ時 LiPo／ハンダピン、全 65 キーキャップ＋0.5 mm 横ずれ余裕 vs 密着トップケース、USB-C ＆ 左側面電源 SW アクセス空間を含む）ですべて `0.000000 mm³` を検証。
+4. **build123d / OpenCASCADE（`mcad/`）**: 33 項目の 3D B-Rep 干渉チェック（RF Keep-out 空間 vs プレート／LiPo／スイッチ、最大たわみ時 LiPo／ハンダピン、片面移設した `J2`/`SW68` vs プレート／トップケース、全 65 キーキャップ＋0.5 mm 横ずれ余裕 vs 密着トップケース、USB-C ＆ 左側面電源 SW アクセス空間を含む）ですべて `0.000000 mm³` を検証。外幅 `369.82 mm`（`< 370 mm` JLC3DP MJF PA12 造形枠対応）・上下ケースとも 2.5 mm 外周シェル＋M3 ボス/ガスケット棚/補強リブ維持で徹底肉抜き済（Bottom `192.64 cm³`・Top `54.14 cm³`、計 `246.78 cm³`、JLC3DP MJF DFM 警告 0）。
 
 ---
 

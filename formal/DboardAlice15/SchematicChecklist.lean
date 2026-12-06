@@ -44,9 +44,9 @@ def allResistors : List ResistorBomItem :=
   , { ref := "pwr.r_prog",      mpn := "0603WAF1002T5E", lcsc := "C25804",  pkg := "0603", ohm := 10000,   maxVoltageMv := 1200, ratedPowerMw := 100 }
   , { ref := "pwr.r_gate",      mpn := "0603WAF1003T5E", lcsc := "C25803",  pkg := "0603", ohm := 100000,  maxVoltageMv := 5250, ratedPowerMw := 100 }
   , { ref := "pwr.r_chg",       mpn := "0603WAF1001T5E", lcsc := "C21190",  pkg := "0603", ohm := 1000,    maxVoltageMv := 3500, ratedPowerMw := 100 }
-  , { ref := "vbat_sense.r_top",mpn := "0603WAF8063T5E", lcsc := "C106224", pkg := "0603", ohm := 806000,  maxVoltageMv := 1300, ratedPowerMw := 100 }
-  , { ref := "vbat_sense.r_bot",mpn := "0603WAF2004T5E", lcsc := "C22976",  pkg := "0603", ohm := 2000000, maxVoltageMv := 3100, ratedPowerMw := 100 }
-  , { ref := "led.r1",          mpn := "0603WAF1000T5E", lcsc := "C17902",  pkg := "0603", ohm := 100,     maxVoltageMv := 1500, ratedPowerMw := 100 }
+  , { ref := "vbat_sense.r_top",mpn := "0603WAF1004T5E", lcsc := "C22935",  pkg := "0603", ohm := 1000000, maxVoltageMv := 1500, ratedPowerMw := 100 }
+  , { ref := "vbat_sense.r_bot",mpn := "0603WAF2004T5E", lcsc := "C22976",  pkg := "0603", ohm := 2000000, maxVoltageMv := 2900, ratedPowerMw := 100 }
+  , { ref := "led.r1",          mpn := "0603WAF1000T5E", lcsc := "C22775",  pkg := "0603", ohm := 100,     maxVoltageMv := 1500, ratedPowerMw := 100 }
   , { ref := "rst.r_rst",       mpn := "0603WAF1002T5E", lcsc := "C25804",  pkg := "0603", ohm := 10000,   maxVoltageMv := 3400, ratedPowerMw := 100 }
   ]
 
@@ -91,8 +91,8 @@ structure PowerAndProtectionSpec where
   schottkyVrMaxMv      : Int := 40000
   schottkyVfMaxMv      : Int := 450
   matrixDiodeVrMaxMv   : Int := 75000
-  -- Section 6: ESD protection (USBLC6-2SC6)
-  esdLineCapPf         : Int := 3     -- <= 5 pF for USB 2.0 Full Speed (12 Mbps)
+  -- Section 6: ESD protection (TECH PUBLIC USBLC6-2SC6 / C2827654: 0.35 pF typ)
+  esdLineCapPf         : Int := 1     -- <= 5 pF for USB 2.0 Full Speed (12 Mbps)
   esdClampMaxMv        : Int := 17000
   -- Section 3 & 5: Reset RC & ADC filter
   resetPullupOhm       : Int := 10000
@@ -244,6 +244,14 @@ theorem sec8_bom_standardization_and_consolidation :
       if a.capacitanceNf == b.capacitanceNf && a.pkg == b.pkg then a.lcsc == b.lcsc else true) = true := by
   decide
 
+/-- Sec 8.2: Every soldered SMD component in `nonKeyComponents` is placed on `.top`
+    (only non-soldered plug-in LiPo `BAT1` and bare copper SWD pads `J3` are on `.bottom`),
+    enabling single-side JLCPCB Economic PCBA ($8.18 setup vs $51.12 double-side Standard). -/
+theorem sec8_single_side_economic_pcba :
+    (nonKeyComponents.filter (fun c => c.ref != "BAT1" && c.ref != "J3")).all
+      (fun c => c.side == .top) = true := by
+  decide
+
 /-! ### Section 9: EMC & Compliance (TELEC) -/
 
 /-- Sec 9: BLE RF antenna keep-out proven clear of all components & switches,
@@ -273,6 +281,8 @@ structure VerifiedSchematicChecklist where
   sec6_esd    : powerProtSpec.esdLineCapPf ≤ 5
   sec7_tp     : requiredTestPointNets.length = 6
   sec8_bom    : allResistors.all (fun r => r.pkg == "0603" && r.mpn != "" && r.lcsc != "") = true
+  sec8_1side  : (nonKeyComponents.filter (fun c => c.ref != "BAT1" && c.ref != "J3")).all
+                  (fun c => c.side == .top) = true
   sec9_telec  : powerProtSpec.telecTxPowerDbm ≤ powerProtSpec.telecMaxAllowedDbm
 
 theorem verifiedChecklistDboardAlice15 : VerifiedSchematicChecklist where
@@ -287,6 +297,7 @@ theorem verifiedChecklistDboardAlice15 : VerifiedSchematicChecklist where
   sec6_esd   := sec6_esd_and_protection_valid.1
   sec7_tp    := sec7_required_testpoint_coverage_defined.1
   sec8_bom   := sec8_bom_standardization_and_consolidation.1
+  sec8_1side := sec8_single_side_economic_pcba
   sec9_telec := sec9_emc_and_telec_valid.2.2
 
 end DboardAlice15
