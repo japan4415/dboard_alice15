@@ -1,6 +1,6 @@
 # AUTO-GENERATED FROM spec/dboard_alice15.verified.json
 # Do not edit manually; update formal/DboardAlice15/Spec.lean and re-verify with Lean 4.
-from "components.ato" import KeyCell, BLEMicroPro
+from "components.ato" import KeyCell, ProMicro24Pin
 
 module VerifiedKeyMatrix:
     """65-key 10x8 switch matrix verified by Lean 4 (injective, bounds-checked)."""
@@ -285,11 +285,10 @@ module VerifiedKeyMatrix:
     k_sw67.row ~ row9
 
 module VerifiedMcuWiring:
-    """BLE Micro Pro pin bindings verified by Lean 4 (unique, in 1..26)."""
-    u1 = new BLEMicroPro
+    """Wired 24-pin Pro Micro pin bindings verified by Lean 4 (unique, in 1..24)."""
+    u1 = new ProMicro24Pin
     signal gnd
     signal vcc
-    signal bat
     signal reset
     signal row0
     signal row1
@@ -333,5 +332,3 @@ module VerifiedMcuWiring:
     vcc ~ u1.vcc
     reset ~ u1.rst
     gnd ~ u1.gnd_23
-    gnd ~ u1.gnd_25
-    bat ~ u1.bat

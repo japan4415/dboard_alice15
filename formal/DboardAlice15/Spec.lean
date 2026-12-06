@@ -83,18 +83,19 @@ def allKeys : List KeySpec :=
   , { ref := "SW67", diodeRef := "D67", widthQtrU := 8, center := { x := 281070, y := 120080 }, angle := .deg0, row := 9, col := 7 }
   ]
 
-/-- Non-key electronic components (BLE Micro Pro, 2x AAA holders, power/reset switches, logo LED). -/
+/-- Non-key electronic components for ver.2 wired Pro Micro:
+    - U1 (Pro Micro 24-pin) moved to rear-left edge so USB-C exits directly through the rear case wall
+    - SW68 (Reset tactile switch) placed below U1 (accessible via bottom case pinhole)
+    - D68 (Logo LED) + R1 (150 ohm, dual 3.3V/5.0V safe)
+    - Battery holders (BC1/BC2) and power slide switch (K1) removed for wired-only operation. -/
 def nonKeyComponents : List ComponentSpec :=
-  [ { ref := "U1",   part := "BLEMicroPro",        center := { x := -16852, y := 84079  }, widthUm := 18000, heightUm := 33000, angle := .deg0, side := .top }
-  , { ref := "BC1",  part := "BatteryHolder_BK82", center := { x := -17430, y := 86445  }, widthUm := 10500, heightUm := 50000, angle := .deg0, side := .bottom }
-  , { ref := "BC2",  part := "BatteryHolder_BK82", center := { x := -28820, y := 86490  }, widthUm := 10500, heightUm := 50000, angle := .deg0, side := .bottom }
-  , { ref := "K1",   part := "GT11_MABE",          center := { x := -19570, y := 129670 }, widthUm := 8000,  heightUm := 2600,  angle := .deg0, side := .top }
-  , { ref := "SW68", part := "Reset_Switch",       center := { x := -31800, y := 123700 }, widthUm := 4500,  heightUm := 3500,  angle := .deg0, side := .top }
-  , { ref := "D68",  part := "Logo_LED",           center := { x := -22210, y := 48030  }, widthUm := 5000,  heightUm := 5000,  angle := .deg0, side := .top }
-  , { ref := "R1",   part := "R_1206_66R5",        center := { x := -12680, y := 52273  }, widthUm := 1600,  heightUm := 3200,  angle := .deg0, side := .bottom }
+  [ { ref := "U1",   part := "ProMicro_24pin", center := { x := -26000, y := 114000 }, widthUm := 18000, heightUm := 33000, angle := .deg0, side := .top }
+  , { ref := "SW68", part := "Reset_Switch",   center := { x := -26000, y := 90000  }, widthUm := 4500,  heightUm := 3500,  angle := .deg0, side := .bottom }
+  , { ref := "D68",  part := "Logo_LED",       center := { x := -22210, y := 48030  }, widthUm := 5000,  heightUm := 5000,  angle := .deg0, side := .top }
+  , { ref := "R1",   part := "R_1206_150R",    center := { x := -12680, y := 52273  }, widthUm := 1600,  heightUm := 3200,  angle := .deg0, side := .bottom }
   ]
 
-/-- BLE Micro Pro (U1) pin assignments from dboard_alice15_ver.1.1.net. -/
+/-- Wired 24-pin Pro Micro (U1) pin assignments (pins 1..24; BLE battery pins 25/26 removed). -/
 def mcuPinBindings : List McuPinBinding :=
   [
     { netName := "row4", pinNum := 1 }
@@ -120,34 +121,42 @@ def mcuPinBindings : List McuPinBinding :=
   , { netName := "VCC", pinNum := 21 }
   , { netName := "reset", pinNum := 22 }
   , { netName := "GND", pinNum := 23 }
-  , { netName := "GND", pinNum := 25 }
-  , { netName := "bat", pinNum := 26 }
   ]
 
-/-- Z-axis stackup for stacked acrylic / top-mount enclosure (µm). -/
-def zStackup : ZStackup :=
-  { bottomPlateUm    := 3000
-  , underPcbCavityUm := 13000  -- accommodates 12.0 mm AAA holder + 1.0 mm margin
-  , pcbThicknessUm   := 1600
-  , switchPlateGapUm := 3500
-  , topPlateUm       := 1500
-  , topBezelUm       := 6000
-  , batteryHeightUm  := 12000
-  , solderPinDepthUm := 3300
-  , bleMicroProHUm   := 8500
+/-- 3D-printed one-piece gasket-mount case specification (5 deg tilt, M3 heat-set inserts, 3->2 mm gaskets). -/
+def gasketCaseSpec : GasketCaseSpec :=
+  { typingTiltDeg             := 5
+  , bottomFloorMinUm          := 3000
+  , underPcbCavityUm          := 6000   -- 3.3 mm solder pins + 1.5 mm gasket travel + 1.2 mm margin
+  , pcbThicknessUm            := 1600
+  , switchPlateGapUm          := 3500
+  , topPlateUm                := 1500   -- separate 1.5 mm FR4 / aluminum / acrylic switch plate
+  , topBezelAbovePlateUm      := 7500   -- 2.0 mm upper compressed gasket + 5.5 mm keycap bezel
+  , electronicsDeckUm         := 2000   -- 2.0 mm integrated top deck hiding Pro Micro bay
+  , gasketUncompressedUm      := 3000   -- 3.0 mm PORON / silicone foam strip
+  , gasketCompressedUm        := 2000   -- 2.0 mm compressed (33.3% compression)
+  , gasketMaxTravelUm         := 1500
+  , solderPinDepthUm          := 3300
+  , proMicroHeightUm          := 8500
+  , wallMarginUm              := 11000  -- 1.0 mm clearance + 5.0 mm gasket seat + 5.0 mm outer wall
+  , pcbClearanceUm            := 1000
+  , gasketTabProtrusionUm     := 6000
+  , gasketTabWidthUm          := 18000
+  , m3InsertHoleDiaUm         := 4200   -- M3 brass heat-set insert bore (Ø4.2 mm)
+  , m3InsertRadiusFromBoardUm := 5500   -- centered in wall -> >= 2.4 mm solid wall each side
+  , usbCutoutWidthUm          := 14000
+  , usbCutoutHeightUm         := 9000
   }
 
-/-- Electrical specifications for dboard_alice15 ver.1.1. -/
+/-- Electrical specifications for ver.2 wired Pro Micro (safe for both 3.3V and 5.0V rails). -/
 def electricalSpec : ElectricalSpec :=
   { matrixRows         := 10
   , matrixCols         := 8
-  , batteryCellsSeries := 2
-  , cellNominalMv      := 1500
-  , cellMaxMv          := 1600
-  , batPinMaxMv        := 3300
-  , vccMv              := 3300
+  , mcuPinCount        := 24
+  , vcc3v3Mv           := 3300
+  , vcc5v0Mv           := 5000
   , ledVfMv            := 2000
-  , ledResistorDeciOhm := 665   -- 66.5 Ω (R1)
+  , ledResistorDeciOhm := 1500  -- 150.0 Ω (8.67 mA @ 3.3V, 20.0 mA @ 5.0V)
   , ledMinMa           := 5
   , ledMaxMa           := 25
   }

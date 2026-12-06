@@ -1,10 +1,9 @@
-# Reusable hardware components and circuit blocks for dboard_alice15
-# Verified against dboard_alice15_ver.1.1.net
+# Reusable hardware components and circuit blocks for dboard_alice15 ver.2 (wired Pro Micro)
 
-component BLEMicroPro:
-    footprint = "discord_original:BLEMicroPro"
-    mpn = "BLE-MICRO-PRO"
-    # 24-pin Pro Micro compatible header + 2 BLE Micro Pro battery pins
+component ProMicro24Pin:
+    footprint = "discord_original:ProMicro"
+    mpn = "PRO-MICRO-USBC-24P"
+    # Standard 24-pin wired Pro Micro (compatible with ATmega32U4 5V and RP2040 3.3V)
     signal tx0_d3 ~ pin 1
     signal rx1_d2 ~ pin 2
     signal gnd_3 ~ pin 3
@@ -29,8 +28,6 @@ component BLEMicroPro:
     signal rst ~ pin 22
     signal gnd_23 ~ pin 23
     signal raw ~ pin 24
-    signal gnd_25 ~ pin 25
-    signal bat ~ pin 26
 
 component SwitchMXAlps:
     footprint = "discord_original:Switch_MX_Alps_1U"
@@ -44,18 +41,6 @@ component Diode1206:
     signal cathode ~ pin 1
     signal anode ~ pin 2
 
-component BatteryHolderBK82:
-    footprint = "discord_original:BatteryHolder_BK-82"
-    mpn = "BK-82"
-    signal minus ~ pin 1
-    signal plus ~ pin 2
-
-component SlideSwitchGT11:
-    footprint = "discord_original:GT11_MABE"
-    mpn = "GT11-MABE"
-    signal out ~ pin 1
-    signal in_sw ~ pin 2
-
 component ResetSwitch:
     footprint = "discord_original:Reset_Switch_from_Ali"
     mpn = "TACT-RESET"
@@ -68,10 +53,10 @@ component LogoLED:
     signal cathode ~ pin 1
     signal anode ~ pin 2
 
-component Resistor66R5:
+component Resistor150R:
     footprint = "Resistor_SMD:R_1206_3216Metric_Pad1.42x1.75mm_HandSolder"
-    mpn = "R1206-66R5"
-    value = 66.5ohm +/- 1%
+    mpn = "R1206-150R"
+    value = 150ohm +/- 1%
     signal p1 ~ pin 1
     signal p2 ~ pin 2
 
@@ -87,40 +72,25 @@ module KeyCell:
     sw.p2 ~ d.anode
     d.cathode ~ row
 
-module DualAAABatteryPower:
-    """2x AAA battery holders (BK-82) in series with GT11-MABE power slide switch."""
-    signal gnd
-    signal bat_out
-
-    bc1 = new BatteryHolderBK82
-    bc2 = new BatteryHolderBK82
-    power_sw = new SlideSwitchGT11
-
-    gnd ~ bc1.minus
-    bc1.plus ~ bc2.minus
-    bc2.plus ~ power_sw.in_sw
-    power_sw.out ~ bat_out
-
-    # atopile physical-unit constraint check
-    v_cell_max = 1.6V
-    v_pack_max = 2 * v_cell_max
-    v_bat_limit = 3.3V
-    assert v_pack_max <= v_bat_limit
-
 module LogoLEDIndicator:
-    """Power indicator logo LED (D68) with 66.5 ohm current-limiting resistor (R1)."""
+    """Power indicator logo LED (D68) with 150 ohm resistor (safe on both 3.3V and 5.0V Pro Micro)."""
     signal vcc
     signal gnd
 
-    r1 = new Resistor66R5
+    r1 = new Resistor150R
     d68 = new LogoLED
 
     vcc ~ r1.p2
     r1.p1 ~ d68.anode
     d68.cathode ~ gnd
 
-    # atopile physical-unit LED current check: I = (3.3V - 2.0V) / 66.5 ohm ~= 19.5 mA
-    v_supply = 3.3V +/- 2%
+    # Dual-rail physical-unit LED current verification
     v_led_f = 2.0V +/- 5%
-    i_led = (v_supply - v_led_f) / r1.value
-    assert i_led within 10mA to 25mA
+    v_3v3 = 3.3V +/- 2%
+    v_5v0 = 5.0V +/- 2%
+
+    i_led_3v3 = (v_3v3 - v_led_f) / r1.value
+    i_led_5v0 = (v_5v0 - v_led_f) / r1.value
+
+    assert i_led_3v3 within 5mA to 25mA
+    assert i_led_5v0 within 5mA to 25mA

@@ -1,24 +1,20 @@
-# Top-level atopile design for dboard_alice15 ver.1.1
-from "components.ato" import DualAAABatteryPower, LogoLEDIndicator, ResetSwitch
+# Top-level atopile design for dboard_alice15 ver.2 (wired 24-pin Pro Micro)
+from "components.ato" import LogoLEDIndicator, ResetSwitch
 from "matrix_generated.ato" import VerifiedKeyMatrix, VerifiedMcuWiring
 
 module DboardAlice15:
     """
-    dboard_alice15 ver.1.1 — 65-key +-15 deg Alice wireless mechanical keyboard
-    Controller: BLE Micro Pro (10x8 matrix)
-    Power:      2x AAA (BK-82) + GT11-MABE slide switch
-    Peripherals: Reset switch (SW68) + Logo indicator LED (D68 + R1 66.5 ohm)
+    dboard_alice15 ver.2 — 65-key +-15 deg Alice wired mechanical keyboard
+    Controller:  Wired 24-pin Pro Micro (USB-C, ATmega32U4 5V or RP2040 3.3V)
+    Matrix:      10x8 switch matrix (65 keys + 65 1N4148W diodes)
+    Peripherals: Reset switch (SW68) + Logo indicator LED (D68 + R1 150 ohm)
     """
     mcu = new VerifiedMcuWiring
     matrix = new VerifiedKeyMatrix
-    battery = new DualAAABatteryPower
     led = new LogoLEDIndicator
     reset_sw = new ResetSwitch
 
     # Power & Reset connections
-    battery.gnd ~ mcu.gnd
-    battery.bat_out ~ mcu.bat
-
     led.vcc ~ mcu.vcc
     led.gnd ~ mcu.gnd
 

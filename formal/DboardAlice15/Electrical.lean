@@ -24,32 +24,39 @@ structure ComponentSpec where
   side     : BoardSide
   deriving Repr, DecidableEq
 
-/-- MCU pin binding for BLE Micro Pro (26-pin footprint: 1..26). -/
+/-- MCU pin binding for wired 24-pin Pro Micro (pins 1..24). -/
 structure McuPinBinding where
   netName : String
   pinNum  : Nat
   deriving Repr, DecidableEq
 
-/-- Electrical power & LED parameters (exact integers: mV, deci-ohms, mA). -/
+/-- Electrical parameters for wired Pro Micro (supports both 3.3V RP2040 and 5.0V ATmega32U4). -/
 structure ElectricalSpec where
   matrixRows          : Nat
   matrixCols          : Nat
-  batteryCellsSeries  : Nat
-  cellNominalMv       : Int  -- 1500 mV (alkaline) / 1200 mV (NiMH)
-  cellMaxMv           : Int  -- 1600 mV fresh alkaline
-  batPinMaxMv         : Int  -- 3300 mV BLE Micro Pro BAT max
-  vccMv               : Int  -- 3300 mV regulated VCC
+  mcuPinCount         : Nat  -- 24 pins for standard wired Pro Micro
+  vcc3v3Mv            : Int  -- 3300 mV (RP2040 / 3.3V Pro Micro)
+  vcc5v0Mv            : Int  -- 5000 mV (ATmega32U4 / 5V Pro Micro)
   ledVfMv             : Int  -- 2000 mV typical LED forward voltage
-  ledResistorDeciOhm  : Int  -- 665 = 66.5 Ω (R1)
+  ledResistorDeciOhm  : Int  -- 1500 = 150.0 Ω (safe on both 3.3V and 5.0V rails!)
   ledMinMa            : Int  -- 5 mA minimum visible current
   ledMaxMa            : Int  -- 25 mA maximum safe LED current
   deriving Repr, DecidableEq
 
-/-- Standard Cherry MX switch cutout OBB (14.0 mm × 14.0 mm). -/
-def KeySpec.switchCutoutOBB (k : KeySpec) : OBB :=
-  obbFromCenter k.center 14000 14000 k.angle
+/-- Whether a key requires a 2U Cherry MX PCB-mount stabilizer (width ≥ 2.0U). -/
+def KeySpec.hasStabilizer (k : KeySpec) : Bool :=
+  decide (k.widthQtrU ≥ 8)
 
-/-- Standard Cherry MX keycap footprint OBB:
+/-- Switch plate cutout OBB:
+    - Regular keys (< 2U): 14.0 mm × 14.0 mm MX cutout
+    - Stabilized keys (≥ 2U): 30.88 mm × 15.0 mm enclosing both ±11.938 mm stabilizer slots (7.0 × 15.0 mm). -/
+def KeySpec.plateCutoutOBB (k : KeySpec) : OBB :=
+  if k.hasStabilizer then
+    obbFromCenter k.center 30880 15000 k.angle
+  else
+    obbFromCenter k.center 14000 14000 k.angle
+
+/-- Standard Cherry MX keycap footprint OBB (strictly ceiling-rounded):
     width = (19.05 mm * U) - 1.05 mm, height = 18.0 mm. -/
 def KeySpec.keycapOBB (k : KeySpec) : OBB :=
   let wUm := (19050 * k.widthQtrU + 3) / 4 - 1050
@@ -70,21 +77,21 @@ def allMatrixCellsUnique (keys : List KeySpec) : Bool :=
 def allKeyRefsUnique (keys : List KeySpec) : Bool :=
   allPairs keys (fun a b => decide (a.ref ≠ b.ref ∧ a.diodeRef ≠ b.diodeRef))
 
-/-- Check that every MCU pin number is in 1..26 and no two bindings collide on the same pin. -/
-def mcuPinBindingsValid (bindings : List McuPinBinding) : Bool :=
-  bindings.all (fun b => decide (1 ≤ b.pinNum ∧ b.pinNum ≤ 26)) &&
+/-- Check that every MCU pin number is in 1..pinCount and no two bindings collide. -/
+def mcuPinBindingsValid (pinCount : Nat) (bindings : List McuPinBinding) : Bool :=
+  bindings.all (fun b => decide (1 ≤ b.pinNum ∧ b.pinNum ≤ pinCount)) &&
   allPairs bindings (fun a b => decide (a.pinNum ≠ b.pinNum))
 
-/-- Parametric electrical safety invariant (no division, exact integer inequalities):
-    1. Battery pack max voltage ≤ MCU BAT pin max voltage
-    2. LED current I = (VCC - Vf) / R lies strictly within [ledMinMa, ledMaxMa].
-       Since R is in deci-ohms (0.1 Ω) and V in mV:
-       I_mA = 10 * (VCC_mV - Vf_mV) / R_dΩ. -/
+/-- Parametric electrical safety invariant for wired Pro Micro (dual 3.3V & 5.0V support):
+    LED current I = (VCC - Vf) / R lies strictly within [ledMinMa, ledMaxMa] for BOTH 3.3V and 5.0V rails. -/
 def ElectricalSpec.isSafe (e : ElectricalSpec) : Prop :=
+  e.mcuPinCount = 24 ∧
   e.ledResistorDeciOhm > 0 ∧
-  e.vccMv > e.ledVfMv ∧
-  (e.batteryCellsSeries : Int) * e.cellMaxMv ≤ e.batPinMaxMv ∧
-  e.ledMinMa * e.ledResistorDeciOhm ≤ 10 * (e.vccMv - e.ledVfMv) ∧
-  10 * (e.vccMv - e.ledVfMv) ≤ e.ledMaxMa * e.ledResistorDeciOhm
+  e.vcc3v3Mv > e.ledVfMv ∧
+  e.vcc5v0Mv > e.ledVfMv ∧
+  e.ledMinMa * e.ledResistorDeciOhm ≤ 10 * (e.vcc3v3Mv - e.ledVfMv) ∧
+  10 * (e.vcc3v3Mv - e.ledVfMv) ≤ e.ledMaxMa * e.ledResistorDeciOhm ∧
+  e.ledMinMa * e.ledResistorDeciOhm ≤ 10 * (e.vcc5v0Mv - e.ledVfMv) ∧
+  10 * (e.vcc5v0Mv - e.ledVfMv) ≤ e.ledMaxMa * e.ledResistorDeciOhm
 
 end DboardAlice15

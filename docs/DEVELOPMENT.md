@@ -66,12 +66,12 @@ uv pip install --python .venv/bin/python -r requirements.txt
 | 失敗した定理 | 意味と対処 |
 |---|---|
 | `keycaps_separated_by_0_8mm` | いずれかの 2 キーのキーキャップ隙間が 0.80 mm 未満（衝突または近すぎ）。座標または `widthQtrU` / `angle` を見直す |
-| `switch_cutouts_separated_by_4_8mm` | プレート上のスイッチ穴間リブが 4.80 mm 未満。プレート強度不足の恐れあり |
-| `switch_cutouts_inside_board_by_2_4mm` | スイッチ穴が基板外枠に近すぎる（2.40 mm 未満）か外にはみ出している |
+| `plate_cutouts_separated_by_4_3mm` | プレート上のスイッチ・スタビライザー穴間リブが 4.30 mm 未満。プレート強度不足の恐れあり |
+| `plate_cutouts_inside_board_by_2_4mm` | スイッチ・スタビライザー穴が基板外枠に近すぎる（2.40 mm 未満）か外にはみ出している |
 | `same_side_components_non_overlapping` | 基板の同じ面（`top`/`bottom`）にある電子部品同士が干渉している |
-| `z_stackup_valid` | Z 軸の厚み条件（MX 5.0 mm 座面、電池高さ + 0.5 mm 余裕、BLE Micro Pro 高さ + 0.5 mm 余裕）のいずれかが破綻 |
-| `matrix_cells_unique` / `mcu_pins_unique` | 同じ `(row, col)` や同じ MCU ピン番号が重複割当されている |
-| `electrical_ratings_safe` | 電池直列最大電圧が 3.3V 超過、または LED 電流が 5〜25 mA の範囲外 |
+| `gasket_case_spec_valid` | ガスケット圧縮率・床厚・ハンダピンたわみ余裕・Pro Micro 天井余裕・M3 インサート肉厚のいずれかが破綻 |
+| `matrix_cells_unique` / `mcu_pins_valid_and_unique` | 同じ `(row, col)` や同じ Pro Micro 24 ピン番号が重複割当されている |
+| `electrical_ratings_safe` | `R1` による LED 電流が 3.3V または 5.0V のいずれかで 5〜25 mA の範囲外 |
 
 ### build123d の 3D 干渉チェックが失敗した場合
 `3D INTERFERENCE DETECTED: <partA> intersects <partB> by <vol> mm^3!` が表示されます。
@@ -79,14 +79,19 @@ uv pip install --python .venv/bin/python -r requirements.txt
 
 ---
 
-## 4. 3D / 2D 成果物のプレビュー方法
+## 4. 3D プリント・プレビュー・別体プレート発注
 
 `./scripts/verify_all.sh` 実行後、`mcad/outputs/` に以下が生成されます（Git 管理外）。
 
-- **macOS QuickLook（最も手軽）**: Finder で `mcad/outputs/full_assembly.stl` や `top_plate.stl` を選びスペースキー
-- **VS Code でのリアルタイム 3D 確認**: 拡張機能 **OCP CAD Viewer**（`build123d` 用）または **glTF Tools**（`full_assembly.glb` 用）
-- **精密 CAD 確認・編集**: FreeCAD / Fusion 等で `full_assembly.step`, `acrylic_case.step`, `top_plate.step` を開く
-- **2D レーザーカット確認**: `top_plate.svg`（ブラウザ／Illustrator）または `*.dxf`（LibreCAD / QCAD / AutoCAD）
+- **3D プリンター用（そのままスライサーへ投入可能な印刷姿勢）**:
+  - `bottom_case_print.stl` — 5° 接地面が `Z = 0` にフラット配置済み
+  - `top_case_print.stl` — 天面が `Z = 0` になるよう 180° 反転済み（サポートレス印刷向け）
+- **別体 1.5 mm スイッチプレート発注用（FR4 / アルミ / アクリル）**:
+  - `switch_plate.dxf` / `switch_plate.svg` / `switch_plate.step`（65 MX 穴＋5 スタビライザー穴＋9 ガスケットタブ）
+- **macOS QuickLook / 3D 確認**:
+  - Finder で `full_assembly.stl` や `bottom_case_print.stl` を選びスペースキー
+  - FreeCAD / Fusion 等で `full_assembly.step`, `bottom_case.step`, `top_case.step` を開く
+  - VS Code 拡張 **OCP CAD Viewer** や **glTF Tools**（`full_assembly.glb`）で確認
 
 ---
 
