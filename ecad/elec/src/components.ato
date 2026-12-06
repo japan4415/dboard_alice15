@@ -143,6 +143,26 @@ component ResetSwitchSMD:
     signal p1 ~ pin 1
     signal p2 ~ pin 2
 
+component PTCFuse500mA:
+    footprint = "Fuse:Fuse_0805_2012Metric"
+    mpn = "SMD0805P050TF"
+    lcsc_id = "C20978"
+    signal p1 ~ pin 1
+    signal p2 ~ pin 2
+
+component ChargeLED:
+    footprint = "LED_SMD:LED_0603_1608Metric"
+    mpn = "KT-0603G"
+    lcsc_id = "C12624"
+    signal cathode ~ pin 1
+    signal anode ~ pin 2
+
+component TestPointSMD:
+    footprint = "TestPoint:TestPoint_Pad_D1.0mm"
+    mpn = "TP-1.0MM"
+    lcsc_id = "TP-1MM"
+    signal pad ~ pin 1
+
 component LogoLED:
     footprint = "LED_SMD:LED_0603_1608Metric"
     mpn = "KT-0603R"
@@ -179,7 +199,8 @@ module KeyCell:
     d.cathode ~ row
 
 module USBTypeCFrontEnd:
-    """USB-C 16-pin receptacle with 5.1k CC pull-downs and USBLC6-2SC6 ESD protection."""
+    """USB-C 16-pin receptacle with 5.1k CC pull-downs, USBLC6-2SC6 ESD/TVS, and 500 mA PTC fuse."""
+    signal vbus_raw
     signal vbus
     signal gnd
     signal dp
@@ -187,6 +208,7 @@ module USBTypeCFrontEnd:
 
     j1 = new USBTypeC16P
     u2 = new USBLC6_2SC6
+    f1 = new PTCFuse500mA
     r_cc1 = new Resistor0603
     r_cc2 = new Resistor0603
     c_vbus = new Capacitor0603
@@ -199,22 +221,27 @@ module USBTypeCFrontEnd:
     r_cc2.lcsc_id = "C23186"
     r_cc2.value = 5.1kohm +/- 1%
 
-    c_vbus.mpn = "CL10A106KP8NNNC"
-    c_vbus.lcsc_id = "C15850"
-    c_vbus.value = 10uF +/- 10%
+    # 4.7uF 16V 0603 X5R (total USB plug-in cap = 4.7uF + 4.7uF = 9.4uF <= 10uF USB 2.0 spec)
+    c_vbus.mpn = "CL10A475KO8NNNC"
+    c_vbus.lcsc_id = "C19666"
+    c_vbus.value = 4.7uF +/- 10%
 
-    j1.vbus ~ vbus
-    j1.vbus_b ~ vbus
+    j1.vbus ~ vbus_raw
+    j1.vbus_b ~ vbus_raw
     j1.gnd ~ gnd
     j1.gnd_b ~ gnd
     j1.shield ~ gnd
+
+    # 500 mA PTC resettable fuse in series on VBUS (Sec 2 & Sec 6 overcurrent protection)
+    vbus_raw ~ f1.p1
+    f1.p2 ~ vbus
 
     j1.cc1 ~ r_cc1.p1
     r_cc1.p2 ~ gnd
     j1.cc2 ~ r_cc2.p1
     r_cc2.p2 ~ gnd
 
-    # ESD protection on D+ / D-
+    # ESD / TVS protection directly at USB-C entry (D+ / D- / VBUS)
     j1.dp1 ~ u2.io1_a
     j1.dp2 ~ u2.io1_a
     u2.io1_b ~ dp
@@ -223,16 +250,17 @@ module USBTypeCFrontEnd:
     j1.dm2 ~ u2.io2_a
     u2.io2_b ~ dm
 
-    u2.vbus ~ vbus
+    u2.vbus ~ vbus_raw
     u2.gnd ~ gnd
 
     vbus ~ c_vbus.p1
     c_vbus.p2 ~ gnd
 
 module PowerAndLiPoCharger:
-    """1S LiPo charger (MCP73831 @ 100 mA) + P-MOSFET USB/Battery power path + 3.3V LDO."""
+    """1S LiPo charger (MCP73831 @ 100 mA + STAT charge LED) + P-MOSFET USB/Battery power path + 3.3V LDO."""
     signal vbus
     signal vbat_raw
+    signal vsys
     signal vdd_3v3
     signal gnd
 
@@ -242,9 +270,11 @@ module PowerAndLiPoCharger:
     u4 = new AP2112K_3V3
     q1 = new AO3401A
     d_pwr = new SchottkySS14
+    d_chg = new ChargeLED
 
     r_prog = new Resistor0603
     r_gate = new Resistor0603
+    r_chg = new Resistor0603
     c_bat = new Capacitor0603
     c_ldo_in = new Capacitor0603
     c_ldo_out = new Capacitor0603
@@ -257,11 +287,15 @@ module PowerAndLiPoCharger:
     r_gate.lcsc_id = "C25803"
     r_gate.value = 100kohm +/- 1%
 
-    c_bat.mpn = "CL10A475KQ8NNNC"
+    r_chg.mpn = "0603WAF1001T5E"
+    r_chg.lcsc_id = "C21190"
+    r_chg.value = 1kohm +/- 1%
+
+    c_bat.mpn = "CL10A475KO8NNNC"
     c_bat.lcsc_id = "C19666"
     c_bat.value = 4.7uF +/- 10%
 
-    c_ldo_in.mpn = "CL10A475KQ8NNNC"
+    c_ldo_in.mpn = "CL10A475KO8NNNC"
     c_ldo_in.lcsc_id = "C19666"
     c_ldo_in.value = 4.7uF +/- 10%
 
@@ -281,11 +315,15 @@ module PowerAndLiPoCharger:
     u3.prog ~ r_prog.p1
     r_prog.p2 ~ gnd
 
+    # Tri-state STAT pin (active-low charging / high-Z standby) terminated with charge LED to VBUS
+    vbus ~ r_chg.p1
+    r_chg.p2 ~ d_chg.anode
+    d_chg.cathode ~ u3.stat
+
     vbat_raw ~ c_bat.p1
     c_bat.p2 ~ gnd
 
     # Automatic USB / Battery power path into 3.3V LDO
-    signal vsys
     vbus ~ d_pwr.anode
     d_pwr.cathode ~ vsys
 
@@ -307,9 +345,15 @@ module PowerAndLiPoCharger:
     vdd_3v3 ~ c_ldo_out.p1
     c_ldo_out.p2 ~ gnd
 
-    # Physical-unit assertion: MCP73831 charge current <= 0.5C (125 mA) for 250 mAh LiPo
+    # Physical-unit assertions: charge current <= 0.5C & charge LED current safe
     i_chg = 1000V / r_prog.value
     assert i_chg within 90mA to 115mA
+
+    # KT-0603G emerald-green InGaN LED: typ Vf = 3.1V @ 5mA -> 1.5..2.3 mA through 1k @ 4.75..5.25V
+    v_usb = 5.0V +/- 5%
+    v_chg_led_f = 3.1V +/- 5%
+    i_chg_led = (v_usb - v_chg_led_f) / r_chg.value
+    assert i_chg_led within 1mA to 4mA
 
 module BatteryVoltageSense:
     """806k / 2.0M ultra-low-quiescent battery divider into nRF52840 SAADC (AIN0 / P0.02)."""
@@ -329,7 +373,7 @@ module BatteryVoltageSense:
     r_bot.lcsc_id = "C22976"
     r_bot.value = 2000kohm +/- 1%
 
-    c_filt.mpn = "CL10B104KB8NNNC"
+    c_filt.mpn = "CC0603KRX7R9BB104"
     c_filt.lcsc_id = "C14663"
     c_filt.value = 100nF +/- 10%
 
@@ -367,3 +411,54 @@ module LogoLEDIndicator:
     v_led_f = 2.0V +/- 5%
     i_led = (v_gpio - v_led_f) / r1.value
     assert i_led within 8mA to 18mA
+
+module ResetCircuit:
+    """External 10k pull-up + 100nF RC filter + tactile switch for nRF52840 P0.18/nRESET (Sec 5)."""
+    signal vdd
+    signal reset_n
+    signal gnd
+
+    sw68 = new ResetSwitchSMD
+    r_rst = new Resistor0603
+    c_rst = new Capacitor0603
+
+    # Reuses existing BOM part numbers (C25804 10k, C14663 100nF) for BOM consolidation (Sec 8)
+    r_rst.mpn = "0603WAF1002T5E"
+    r_rst.lcsc_id = "C25804"
+    r_rst.value = 10kohm +/- 1%
+
+    c_rst.mpn = "CC0603KRX7R9BB104"
+    c_rst.lcsc_id = "C14663"
+    c_rst.value = 100nF +/- 10%
+
+    vdd ~ r_rst.p1
+    r_rst.p2 ~ reset_n
+    reset_n ~ c_rst.p1
+    c_rst.p2 ~ gnd
+    reset_n ~ sw68.p1
+    sw68.p2 ~ gnd
+
+module PowerTestPoints:
+    """SMD test pads on all primary power rails, VBAT ADC, and dual GND clips (Sec 7)."""
+    signal vbus
+    signal vsys
+    signal vbat_raw
+    signal vdd
+    signal vbat_adc
+    signal gnd
+
+    tp_vbus = new TestPointSMD
+    tp_vsys = new TestPointSMD
+    tp_vbat = new TestPointSMD
+    tp_vdd = new TestPointSMD
+    tp_adc = new TestPointSMD
+    tp_gnd1 = new TestPointSMD
+    tp_gnd2 = new TestPointSMD
+
+    vbus ~ tp_vbus.pad
+    vsys ~ tp_vsys.pad
+    vbat_raw ~ tp_vbat.pad
+    vdd ~ tp_vdd.pad
+    vbat_adc ~ tp_adc.pad
+    gnd ~ tp_gnd1.pad
+    gnd ~ tp_gnd2.pad

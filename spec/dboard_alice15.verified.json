@@ -138,7 +138,7 @@
     {"ref": "K1", "part": "MSK12C02_PWR_SW", "lcsc": "C431540", "x_mm": -34.800, "y_mm": 115.000, "width_mm": 2.700, "height_mm": 6.700, "angle_deg": 0, "side": "top"},
     {"ref": "PMU", "part": "MCP73831_AP2112", "lcsc": "C424093", "x_mm": -24.000, "y_mm": 111.500, "width_mm": 8.000, "height_mm": 6.000, "angle_deg": 0, "side": "top"},
     {"ref": "D68", "part": "Logo_LED", "lcsc": "C2286", "x_mm": -22.210, "y_mm": 48.030, "width_mm": 5.000, "height_mm": 5.000, "angle_deg": 0, "side": "top"},
-    {"ref": "R1", "part": "R_1206_100R", "lcsc": "C17902", "x_mm": -17.500, "y_mm": 48.030, "width_mm": 1.600, "height_mm": 3.200, "angle_deg": 0, "side": "top"},
+    {"ref": "R1", "part": "R_0603_100R", "lcsc": "C17902", "x_mm": -17.500, "y_mm": 48.030, "width_mm": 1.600, "height_mm": 3.200, "angle_deg": 0, "side": "top"},
     {"ref": "BAT1", "part": "LiPo_381634", "lcsc": "LIPO-250", "x_mm": -24.500, "y_mm": 64.000, "width_mm": 16.000, "height_mm": 34.000, "angle_deg": 0, "side": "bottom"},
     {"ref": "J2", "part": "JST_PH_2P", "lcsc": "C131337", "x_mm": -24.500, "y_mm": 85.000, "width_mm": 6.000, "height_mm": 4.500, "angle_deg": 0, "side": "bottom"},
     {"ref": "SW68", "part": "Reset_Switch", "lcsc": "C318884", "x_mm": -21.000, "y_mm": 119.500, "width_mm": 4.500, "height_mm": 3.500, "angle_deg": 0, "side": "bottom"},
