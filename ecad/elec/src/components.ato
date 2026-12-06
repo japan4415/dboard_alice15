@@ -1,127 +1,68 @@
-# JLCPCB PCBA hardware components & verified subcircuits for dboard_alice15 ver.3
-# MCU: Raytac MDBT50Q-1MV2 (nRF52840, TELEC certified)
+# Reusable JLCPCB PCBA components & circuit blocks for dboard_alice15 ver.4
+# MCU:      Seeed Studio XIAO nRF52840 (TELEC 211-220207, 14 castellated pins + BAT+/BAT-, onboard USB-C & BQ25101 LiPo charger)
+# Shifters: 2x 74HC595D (JLCPCB Basic C5947, SOIC-16) driving 10 matrix cols + Q10 Logo LED
+# Matrix:   8 rows (XIAO D0..D7) x 10 cols (2x 74HC595D), 65 keys with 1N4148W diodes (col2row, RMK Hc595Matrix native)
 
-component MDBT50Q_1MV2:
-    footprint = "RF_Module:Raytac_MDBT50Q-1MV2"
-    mpn = "MDBT50Q-1MV2"
-    lcsc_id = "C5118826"  # JLCPCB Pre-order (Min Qty 1) for full single-side Economic PCBA LGA reflow (TELEC 018-180280)
-    # Official 61-pad Raytac MDBT50Q-1MV2 pinout (used signals)
-    signal gnd_1 ~ pin 1
-    signal gnd_2 ~ pin 2
-    signal p0_02_ain0 ~ pin 11
-    signal gnd_15 ~ pin 15
-    signal p0_04 ~ pin 20
-    signal p0_05 ~ pin 21
-    signal p0_06 ~ pin 22
-    signal p0_07 ~ pin 23
-    signal p0_08 ~ pin 24
-    signal p1_08 ~ pin 25
-    signal p1_09 ~ pin 26
-    signal p0_11 ~ pin 27
-    signal vdd ~ pin 28
-    signal vddh ~ pin 30
-    signal vbus ~ pin 31
-    signal usb_dm ~ pin 34
-    signal usb_dp ~ pin 35
-    signal p0_14 ~ pin 36
-    signal p0_13 ~ pin 37
-    signal p0_16 ~ pin 38
-    signal p0_15 ~ pin 39
-    signal p0_18_nrst ~ pin 40
-    signal p0_17 ~ pin 41
-    signal p0_19 ~ pin 42
-    signal p0_21 ~ pin 43
-    signal p0_20 ~ pin 44
-    signal p0_23 ~ pin 45
-    signal p0_22 ~ pin 46
-    signal p1_00 ~ pin 47
-    signal swdio ~ pin 51
-    signal swdclk ~ pin 53
+component XIAO_nRF52840:
+    footprint = "Module:Seeed_Studio_XIAO_nRF52840_Castellated"
+    mpn = "102010448"
+    lcsc_id = "C17209540"  # In-stock Economic PCBA ($10.77) OR hand-solder Akizuki TELEC 211-220207 (¥1,780)
+    # Left castellated row (pins 1..7)
+    signal d0_p0_02 ~ pin 1
+    signal d1_p0_03 ~ pin 2
+    signal d2_p0_28 ~ pin 3
+    signal d3_p0_29 ~ pin 4
+    signal d4_p0_04 ~ pin 5
+    signal d5_p0_05 ~ pin 6
+    signal d6_p1_11 ~ pin 7
+    # Right castellated row (pins 8..14)
+    signal d7_p1_12 ~ pin 8
+    signal d8_p1_13 ~ pin 9
+    signal d9_p1_14 ~ pin 10
+    signal d10_p1_15 ~ pin 11
+    signal v3v3 ~ pin 12
+    signal gnd ~ pin 13
+    signal v5v ~ pin 14
+    # Underside battery pads (pins 15..16, accessed via large plated vias / bottom pads)
+    signal bat_pos ~ pin 15
+    signal bat_neg ~ pin 16
 
-component USBTypeC16P:
-    footprint = "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12"
-    mpn = "TYPE-C-31-M-12"
-    lcsc_id = "C165948"
-    signal gnd ~ pin A1
-    signal vbus ~ pin A4
-    signal cc1 ~ pin A5
-    signal dp1 ~ pin A6
-    signal dm1 ~ pin A7
-    signal dm2 ~ pin B7
-    signal dp2 ~ pin B6
-    signal cc2 ~ pin B5
-    signal vbus_b ~ pin B4
-    signal gnd_b ~ pin B1
-    signal shield ~ pin S1
-
-component USBLC6_2SC6:
-    footprint = "Package_TO_SOT_SMD:SOT-23-6"
-    mpn = "USBLC6-2SC6"
-    lcsc_id = "C2827654"  # TECH PUBLIC SOT-23-6, 0.35 pF, Min Qty 1, Economic PCBA OK
-    signal io1_a ~ pin 1
-    signal gnd ~ pin 2
-    signal io2_a ~ pin 3
-    signal io2_b ~ pin 4
-    signal vbus ~ pin 5
-    signal io1_b ~ pin 6
-
-component MCP73831:
-    footprint = "Package_TO_SOT_SMD:SOT-23-5"
-    mpn = "MCP73831T-2ACI/OT"
-    lcsc_id = "C424093"
-    signal stat ~ pin 1
-    signal vss ~ pin 2
-    signal vbat ~ pin 3
-    signal vdd ~ pin 4
-    signal prog ~ pin 5
-
-component AP2112K_3V3:
-    footprint = "Package_TO_SOT_SMD:SOT-23-5"
-    mpn = "AP2112K-3.3TRG1"
-    lcsc_id = "C51118"
-    signal vin ~ pin 1
-    signal gnd ~ pin 2
-    signal en ~ pin 3
-    signal vout ~ pin 5
-
-component AO3401A:
-    footprint = "Package_TO_SOT_SMD:SOT-23"
-    mpn = "AO3401A"
-    lcsc_id = "C15127"
-    signal gate ~ pin 1
-    signal source ~ pin 2
-    signal drain ~ pin 3
-
-component SchottkySS14:
-    footprint = "Diode_SMD:D_SMA"
-    mpn = "SS14"
-    lcsc_id = "C2480"
-    signal cathode ~ pin 1
-    signal anode ~ pin 2
+component ShiftReg74HC595:
+    footprint = "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"
+    mpn = "74HC595D"
+    lcsc_id = "C5947"  # JLCPCB Basic ($0 feeder fee)
+    signal q1 ~ pin 1
+    signal q2 ~ pin 2
+    signal q3 ~ pin 3
+    signal q4 ~ pin 4
+    signal q5 ~ pin 5
+    signal q6 ~ pin 6
+    signal q7 ~ pin 7
+    signal gnd ~ pin 8
+    signal q7s ~ pin 9
+    signal mr_n ~ pin 10
+    signal sh_cp ~ pin 11
+    signal st_cp ~ pin 12
+    signal oe_n ~ pin 13
+    signal ds ~ pin 14
+    signal q0 ~ pin 15
+    signal vcc ~ pin 16
 
 component JST_PH_2P:
     footprint = "Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal"
     mpn = "XY-S2B-PH-SM4-TB"
     lcsc_id = "C54582899"  # SMD right-angle 2.0mm PH, Min Qty 1, Economic PCBA OK
-    signal plus ~ pin 1
-    signal minus ~ pin 2
+    # Seeed Studio / Adafruit / Switch Science / Akizuki 1S LiPo convention: Pin 1 = GND (black), Pin 2 = VBAT+ (red)
+    signal minus ~ pin 1
+    signal plus ~ pin 2
 
 component SlideSwitchMSK12C02:
     footprint = "Button_Switch_SMD:SW_SPDT_PCM12"
     mpn = "MSK12C02"
-    lcsc_id = "C431540"
+    lcsc_id = "C431540"  # Left-edge battery cut-off switch, Min Qty 1, Economic PCBA OK
     signal a ~ pin 1
     signal com ~ pin 2
     signal b ~ pin 3
-
-component SWDPads4P:
-    footprint = "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"
-    mpn = "SWD-4P-PADS"
-    lcsc_id = "SWD-4P"
-    signal vdd ~ pin 1
-    signal swdio ~ pin 2
-    signal swdclk ~ pin 3
-    signal gnd ~ pin 4
 
 component SwitchMXAlps:
     footprint = "discord_original:Switch_MX_Alps_1U"
@@ -132,28 +73,14 @@ component SwitchMXAlps:
 component Diode1N4148W:
     footprint = "Diode_SMD:D_SOD-123"
     mpn = "1N4148W"
-    lcsc_id = "C81598"
+    lcsc_id = "C81598"  # JLCPCB Basic
     signal cathode ~ pin 1
     signal anode ~ pin 2
 
-component ResetSwitchSMD:
-    footprint = "Button_Switch_SMD:SW_SPST_TL3342"
-    mpn = "TS-1187A-B-A-B"
-    lcsc_id = "C318884"
-    signal p1 ~ pin 1
-    signal p2 ~ pin 2
-
-component PTCFuse500mA:
-    footprint = "Fuse:Fuse_0805_2012Metric"
-    mpn = "SMD0805P050TF"
-    lcsc_id = "C20978"
-    signal p1 ~ pin 1
-    signal p2 ~ pin 2
-
-component ChargeLED:
+component LogoLED:
     footprint = "LED_SMD:LED_0603_1608Metric"
     mpn = "KT-0603R"
-    lcsc_id = "C2286"  # Consolidated onto Basic 0603 LED ($0 feeder fee, Vf = 2.0V)
+    lcsc_id = "C2286"  # JLCPCB Basic
     signal cathode ~ pin 1
     signal anode ~ pin 2
 
@@ -162,13 +89,6 @@ component TestPointSMD:
     mpn = "TP-1.0MM"
     lcsc_id = "TP-1MM"
     signal pad ~ pin 1
-
-component LogoLED:
-    footprint = "LED_SMD:LED_0603_1608Metric"
-    mpn = "KT-0603R"
-    lcsc_id = "C2286"
-    signal cathode ~ pin 1
-    signal anode ~ pin 2
 
 component Resistor0603:
     footprint = "Resistor_SMD:R_0603_1608Metric"
@@ -187,7 +107,7 @@ component Capacitor0603:
     signal p2 ~ pin 2
 
 module KeyCell:
-    """Single switch + anti-ghosting 1N4148W diode (col -> switch -> diode -> row)."""
+    """Single switch + anti-ghosting 1N4148W diode (col -> switch -> diode -> row, col2row)."""
     signal col
     signal row
 
@@ -198,267 +118,124 @@ module KeyCell:
     sw.p2 ~ d.anode
     d.cathode ~ row
 
-module USBTypeCFrontEnd:
-    """USB-C 16-pin receptacle with 5.1k CC pull-downs, USBLC6-2SC6 ESD/TVS, and 500 mA PTC fuse."""
-    signal vbus_raw
-    signal vbus
+module ShiftRegisterColDriver:
+    """2x daisy-chained 74HC595D (Basic C5947) driving 10 matrix columns (col0..col9) + Q10 Logo LED."""
+    signal vdd
     signal gnd
-    signal dp
-    signal dm
+    signal spi_sck
+    signal spi_latch
+    signal spi_mosi
+    signal col0
+    signal col1
+    signal col2
+    signal col3
+    signal col4
+    signal col5
+    signal col6
+    signal col7
+    signal col8
+    signal col9
+    signal led_q10
 
-    j1 = new USBTypeC16P
-    u2 = new USBLC6_2SC6
-    f1 = new PTCFuse500mA
-    r_cc1 = new Resistor0603
-    r_cc2 = new Resistor0603
-    c_vbus = new Capacitor0603
+    u2 = new ShiftReg74HC595
+    u3 = new ShiftReg74HC595
+    c_u2 = new Capacitor0603
+    c_u3 = new Capacitor0603
 
-    r_cc1.mpn = "0603WAF5101T5E"
-    r_cc1.lcsc_id = "C23186"
-    r_cc1.value = 5.1kohm +/- 1%
+    c_u2.mpn = "CC0603KRX7R9BB104"
+    c_u2.lcsc_id = "C14663"
+    c_u2.value = 100nF +/- 10%
 
-    r_cc2.mpn = "0603WAF5101T5E"
-    r_cc2.lcsc_id = "C23186"
-    r_cc2.value = 5.1kohm +/- 1%
+    c_u3.mpn = "CC0603KRX7R9BB104"
+    c_u3.lcsc_id = "C14663"
+    c_u3.value = 100nF +/- 10%
 
-    # 4.7uF 16V 0603 X5R (total USB plug-in cap = 4.7uF + 4.7uF = 9.4uF <= 10uF USB 2.0 spec)
-    c_vbus.mpn = "CL10A475KO8NNNC"
-    c_vbus.lcsc_id = "C19666"
-    c_vbus.value = 4.7uF +/- 10%
+    # Power, GND, active-LOW MR tied HIGH, active-LOW OE tied LOW (always enabled)
+    vdd ~ u2.vcc
+    gnd ~ u2.gnd
+    vdd ~ u2.mr_n
+    gnd ~ u2.oe_n
 
-    j1.vbus ~ vbus_raw
-    j1.vbus_b ~ vbus_raw
-    j1.gnd ~ gnd
-    j1.gnd_b ~ gnd
-    j1.shield ~ gnd
+    vdd ~ u3.vcc
+    gnd ~ u3.gnd
+    vdd ~ u3.mr_n
+    gnd ~ u3.oe_n
 
-    # 500 mA PTC resettable fuse in series on VBUS (Sec 2 & Sec 6 overcurrent protection)
-    vbus_raw ~ f1.p1
-    f1.p2 ~ vbus
+    # Local 100nF ceramic decoupling on each 74HC595D
+    vdd ~ c_u2.p1
+    c_u2.p2 ~ gnd
+    vdd ~ c_u3.p1
+    c_u3.p2 ~ gnd
 
-    j1.cc1 ~ r_cc1.p1
-    r_cc1.p2 ~ gnd
-    j1.cc2 ~ r_cc2.p1
-    r_cc2.p2 ~ gnd
+    # Hardware SPI daisy-chain (MOSI -> U2.DS, U2.Q7S -> U3.DS; shared SCK & LATCH)
+    spi_sck ~ u2.sh_cp
+    spi_sck ~ u3.sh_cp
+    spi_latch ~ u2.st_cp
+    spi_latch ~ u3.st_cp
+    spi_mosi ~ u2.ds
+    u2.q7s ~ u3.ds
 
-    # ESD / TVS protection directly at USB-C entry (D+ / D- / VBUS)
-    j1.dp1 ~ u2.io1_a
-    j1.dp2 ~ u2.io1_a
-    u2.io1_b ~ dp
+    # 10 matrix column outputs (col0..col7 on U2, col8..col9 on U3) + Q10 Logo LED (U3.Q2)
+    u2.q0 ~ col0
+    u2.q1 ~ col1
+    u2.q2 ~ col2
+    u2.q3 ~ col3
+    u2.q4 ~ col4
+    u2.q5 ~ col5
+    u2.q6 ~ col6
+    u2.q7 ~ col7
+    u3.q0 ~ col8
+    u3.q1 ~ col9
+    u3.q2 ~ led_q10
 
-    j1.dm1 ~ u2.io2_a
-    j1.dm2 ~ u2.io2_a
-    u2.io2_b ~ dm
-
-    u2.vbus ~ vbus_raw
-    u2.gnd ~ gnd
-
-    vbus ~ c_vbus.p1
-    c_vbus.p2 ~ gnd
-
-module PowerAndLiPoCharger:
-    """1S LiPo charger (MCP73831 @ 100 mA + STAT charge LED) + P-MOSFET USB/Battery power path + 3.3V LDO."""
-    signal vbus
+module BatteryPowerSwitch:
+    """1S thin LiPo (381634, 250 mAh) JST-PH connector + left-edge physical cut-off slide switch -> XIAO BAT+/BAT-."""
     signal vbat_raw
-    signal vsys
-    signal vdd_3v3
     signal gnd
 
     j2 = new JST_PH_2P
     k1 = new SlideSwitchMSK12C02
-    u3 = new MCP73831
-    u4 = new AP2112K_3V3
-    q1 = new AO3401A
-    d_pwr = new SchottkySS14
-    d_chg = new ChargeLED
 
-    r_prog = new Resistor0603
-    r_gate = new Resistor0603
-    r_chg = new Resistor0603
-    c_bat = new Capacitor0603
-    c_ldo_in = new Capacitor0603
-    c_ldo_out = new Capacitor0603
-
-    r_prog.mpn = "0603WAF1002T5E"
-    r_prog.lcsc_id = "C25804"
-    r_prog.value = 10kohm +/- 1%
-
-    r_gate.mpn = "0603WAF1003T5E"
-    r_gate.lcsc_id = "C25803"
-    r_gate.value = 100kohm +/- 1%
-
-    r_chg.mpn = "0603WAF1001T5E"
-    r_chg.lcsc_id = "C21190"
-    r_chg.value = 1kohm +/- 1%
-
-    c_bat.mpn = "CL10A475KO8NNNC"
-    c_bat.lcsc_id = "C19666"
-    c_bat.value = 4.7uF +/- 10%
-
-    c_ldo_in.mpn = "CL10A475KO8NNNC"
-    c_ldo_in.lcsc_id = "C19666"
-    c_ldo_in.value = 4.7uF +/- 10%
-
-    c_ldo_out.mpn = "CL10A105KB8NNNC"
-    c_ldo_out.lcsc_id = "C15849"
-    c_ldo_out.value = 1uF +/- 10%
-
-    # Battery + power switch
     j2.minus ~ gnd
     j2.plus ~ k1.com
     k1.a ~ vbat_raw
 
-    # MCP73831 charging rail (100 mA for 250 mAh thin LiPo: I_chg = 1000V / R_prog)
-    vbus ~ u3.vdd
-    gnd ~ u3.vss
-    u3.vbat ~ vbat_raw
-    u3.prog ~ r_prog.p1
-    r_prog.p2 ~ gnd
-
-    # Tri-state STAT pin (active-low charging / high-Z standby) terminated with charge LED to VBUS
-    vbus ~ r_chg.p1
-    r_chg.p2 ~ d_chg.anode
-    d_chg.cathode ~ u3.stat
-
-    vbat_raw ~ c_bat.p1
-    c_bat.p2 ~ gnd
-
-    # Automatic USB / Battery power path into 3.3V LDO
-    vbus ~ d_pwr.anode
-    d_pwr.cathode ~ vsys
-
-    vbus ~ q1.gate
-    q1.gate ~ r_gate.p1
-    r_gate.p2 ~ gnd
-    vbat_raw ~ q1.drain
-    q1.source ~ vsys
-
-    vsys ~ c_ldo_in.p1
-    c_ldo_in.p2 ~ gnd
-
-    # AP2112K-3.3 LDO
-    vsys ~ u4.vin
-    vsys ~ u4.en
-    gnd ~ u4.gnd
-    u4.vout ~ vdd_3v3
-
-    vdd_3v3 ~ c_ldo_out.p1
-    c_ldo_out.p2 ~ gnd
-
-    # Physical-unit assertions: charge current <= 0.5C & charge LED current safe
-    i_chg = 1000V / r_prog.value
-    assert i_chg within 90mA to 115mA
-
-    # KT-0603R Basic 0603 LED: typ Vf = 2.0V -> 2.6..3.4 mA through 1k @ 4.75..5.25V
-    v_usb = 5.0V +/- 5%
-    v_chg_led_f = 2.0V +/- 5%
-    i_chg_led = (v_usb - v_chg_led_f) / r_chg.value
-    assert i_chg_led within 2mA to 5mA
-
-module BatteryVoltageSense:
-    """1.0M / 2.0M Basic-part ultra-low-quiescent battery divider into nRF52840 SAADC (AIN0 / P0.02)."""
-    signal vbat
-    signal adc_out
-    signal gnd
-
-    r_top = new Resistor0603
-    r_bot = new Resistor0603
-    c_filt = new Capacitor0603
-
-    r_top.mpn = "0603WAF1004T5E"
-    r_top.lcsc_id = "C22935"
-    r_top.value = 1000kohm +/- 1%
-
-    r_bot.mpn = "0603WAF2004T5E"
-    r_bot.lcsc_id = "C22976"
-    r_bot.value = 2000kohm +/- 1%
-
-    c_filt.mpn = "CC0603KRX7R9BB104"
-    c_filt.lcsc_id = "C14663"
-    c_filt.value = 100nF +/- 10%
-
-    vbat ~ r_top.p1
-    r_top.p2 ~ adc_out
-    adc_out ~ r_bot.p1
-    r_bot.p2 ~ gnd
-    adc_out ~ c_filt.p1
-    c_filt.p2 ~ gnd
-
-    # Physical-unit assertions: max ADC voltage <= 3.1V @ 4.2V LiPo & quiescent drain <= 2uA
-    v_lipo_max = 4.2V
-    v_adc_max = v_lipo_max * r_bot.value / (r_top.value + r_bot.value)
-    i_quiescent = v_lipo_max / (r_top.value + r_bot.value)
-    assert v_adc_max <= 3.1V
-    assert i_quiescent <= 2uA
-
 module LogoLEDIndicator:
-    """GPIO-switched status/logo LED (P1.00) with 100 ohm resistor (turns off in BLE sleep)."""
-    signal ctrl_gpio
+    """Logo LED driven by spare 74HC595 #2 output Q10 (U3.Q2) via 330 ohm Basic resistor (3.94 mA <= 6 mA limit)."""
+    signal ctrl_in
     signal gnd
 
     r1 = new Resistor0603
     d68 = new LogoLED
 
-    r1.mpn = "0603WAF1000T5E"
-    r1.lcsc_id = "C22775"
-    r1.value = 100ohm +/- 1%
+    r1.mpn = "0603WAF3300T5E"
+    r1.lcsc_id = "C23138"
+    r1.value = 330ohm +/- 1%
 
-    ctrl_gpio ~ r1.p1
+    ctrl_in ~ r1.p1
     r1.p2 ~ d68.anode
     d68.cathode ~ gnd
 
-    v_gpio = 3.3V +/- 2%
+    v_hc595 = 3.3V +/- 3%
     v_led_f = 2.0V +/- 5%
-    i_led = (v_gpio - v_led_f) / r1.value
-    assert i_led within 8mA to 18mA
-
-module ResetCircuit:
-    """External 10k pull-up + 100nF RC filter + tactile switch for nRF52840 P0.18/nRESET (Sec 5)."""
-    signal vdd
-    signal reset_n
-    signal gnd
-
-    sw68 = new ResetSwitchSMD
-    r_rst = new Resistor0603
-    c_rst = new Capacitor0603
-
-    # Reuses existing BOM part numbers (C25804 10k, C14663 100nF) for BOM consolidation (Sec 8)
-    r_rst.mpn = "0603WAF1002T5E"
-    r_rst.lcsc_id = "C25804"
-    r_rst.value = 10kohm +/- 1%
-
-    c_rst.mpn = "CC0603KRX7R9BB104"
-    c_rst.lcsc_id = "C14663"
-    c_rst.value = 100nF +/- 10%
-
-    vdd ~ r_rst.p1
-    r_rst.p2 ~ reset_n
-    reset_n ~ c_rst.p1
-    c_rst.p2 ~ gnd
-    reset_n ~ sw68.p1
-    sw68.p2 ~ gnd
+    i_led = (v_hc595 - v_led_f) / r1.value
+    assert i_led within 2.5mA to 5.5mA
 
 module PowerTestPoints:
-    """SMD test pads on all primary power rails, VBAT ADC, and dual GND clips (Sec 7)."""
+    """5 SMD test pads on VBUS (5V), VDD (3V3), VBAT (BAT+), and dual GND clips (Sec 7)."""
     signal vbus
-    signal vsys
-    signal vbat_raw
     signal vdd
-    signal vbat_adc
+    signal vbat_raw
     signal gnd
 
     tp_vbus = new TestPointSMD
-    tp_vsys = new TestPointSMD
-    tp_vbat = new TestPointSMD
     tp_vdd = new TestPointSMD
-    tp_adc = new TestPointSMD
+    tp_vbat = new TestPointSMD
     tp_gnd1 = new TestPointSMD
     tp_gnd2 = new TestPointSMD
 
     vbus ~ tp_vbus.pad
-    vsys ~ tp_vsys.pad
-    vbat_raw ~ tp_vbat.pad
     vdd ~ tp_vdd.pad
-    vbat_adc ~ tp_adc.pad
+    vbat_raw ~ tp_vbat.pad
     gnd ~ tp_gnd1.pad
     gnd ~ tp_gnd2.pad

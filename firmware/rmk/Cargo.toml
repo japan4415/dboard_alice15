@@ -1,0 +1,25 @@
+# AUTO-GENERATED FROM spec/dboard_alice15.verified.json — customize freely for RMK hacking!
+[package]
+name = "dboard-alice15-rmk"
+version = "0.4.0"
+edition = "2021"
+description = "RMK (Rust / Embassy / Vial) firmware for dboard_alice15 ver.4 (Seeed XIAO nRF52840 + 2x 74HC595D)"
+
+[dependencies]
+# Hc595Matrix requires RMK >= 0.8 (pure-Rust nrf-sdc / trouble-host BLE stack)
+rmk = { git = "https://github.com/HaoboGu/rmk", default-features = false, features = ["nrf52840_ble", "adafruit_bl", "async_matrix", "storage", "vial", "defmt"] }
+embassy-executor = { version = "0.7", features = ["arch-cortex-m", "executor-thread", "defmt"] }
+embassy-nrf = { version = "0.3", features = ["nrf52840", "time-driver-rtc1", "gpiote", "unstable-pac", "nfc-pins-as-gpio", "time"] }
+embassy-time = { version = "0.4", features = ["tick-hz-32_768"] }
+embedded-hal-async = "1.0"
+cortex-m = "0.7"
+cortex-m-rt = "0.7"
+defmt = "0.3"
+defmt-rtt = "0.4"
+panic-probe = { version = "0.3", features = ["print-defmt"] }
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+debug = true

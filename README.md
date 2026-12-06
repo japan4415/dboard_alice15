@@ -1,43 +1,42 @@
 # dboard_alice15
 
-**Raytac `MDBT50Q-1MV2`（nRF52840・技適取得済）オンボード PCBA・USB-C ＆ 薄型 LiPo 無線両対応・65 キー Alice 風（±15°）ガスケットマウント自作キーボード**のハードウェア＋ファームウェア設計リポジトリです。
+**`Seeed Studio XIAO nRF52840`（技適 `211-220207`・端面スルーホール直付け／JLCPCB 即納在庫両対応）＋ `74HC595D` × 2（Basic）＋ RMK（Rust / Embassy / Vial）＋ 65 キー Alice 風（±15°）MJF 3D プリントガスケットマウント自作キーボード**のハードウェア＋ファームウェア設計リポジトリです。
 
-オリジナルの ver.1（BLE Micro Pro 無線版 KiCad 5 / DXF / DWG / Illustrator）資産をそのまま保持しつつ、AI との協調開発・JLCPCB PCBA・3D プリント造形・ZMK 自動生成・形式検証を一気通貫で行う **ver.3 Code-First パイプライン（Lean 4 × atopile × ZMK × build123d）** を実装しています。
+オリジナルの ver.1（BLE Micro Pro 無線版 KiCad 5 / DXF / DWG / Illustrator）資産をそのまま保持しつつ、AI との協調開発・JLCPCB 片面 Economic PCBA・JLC3DP MJF 造形・JLCCNC アルミプレート・RMK 自動生成・形式検証を一気通貫で行う **ver.4 Code-First パイプライン（Lean 4 × atopile × RMK × build123d）** を実装しています。
 
 ---
 
-## ハードウェア仕様（ver.3：MDBT50Q-1MV2 PCBA・ZMK・3D プリントガスケット）
+## ハードウェア仕様（ver.4：XIAO nRF52840・2× 74HC595D・RMK・MJF 肉抜きガスケット）
 
 | 項目 | 仕様 |
 |---|---|
 | **キー数・レイアウト** | 65 キー（中央左右各 18 キーを **±15°** 傾斜、外側 29 キーは `0°` 水平、2U 以上スタビライザー搭載 5 キー） |
-| **マイコン（PCBA 直載せ）** | **Raytac `MDBT50Q-1MV2`**（nRF52840、技適取得済 `018-180280`、61 パッド LGA、高さ `2.05 mm`、LCSC `C5118826`） |
-| **キーマトリクス** | **10 行 × 8 列**（`row0`–`row9`, `col0`–`col7`、`1N4148W` SOD-123 ダイオード × 65） |
-| **電源・充電回路** | USB-C（`TYPE-C-31-M-12` + `USBLC6-2SC6` ESD 保護 + **500 mA PTC ヒューズ `SMD0805P050TF`**）+ `MCP73831` 1S LiPo 充電（100 mA / 0.4C + **充電状態 LED**）+ `AO3401A`/`SS14` 自動電源切替 + `AP2112K-3.3` LDO + `MSK12C02` 左側面電源 SW + 薄型 LiPo（`381634` 250 mAh） |
-| **センシング・デバッグ** | 1.0 MΩ / 2.0 MΩ Basic バッテリー ADC 分圧（`P0.02/AIN0`、待機消費 `1.4 µA`）、GPIO 制御ロゴ LED（`P1.00`, 100 Ω）、天面アクセスリセット SW（`P0.18` + **10 kΩ / 100 nF RC フィルタ**）、SWD 4 ピンパッド、**主要レール・GND テストポイント × 7** |
-| **PCBA 製造最適化** | 全ハンダ実装 SMD 部品を **`.top` 片面統一**（`MDBT50Q-1MV2` `C5118826` プリオーダー込みで JLCPCB 片面 Economic PCBA フル実装対応・Extended 8 種） |
-| **ファームウェア** | **ZMK + ZMK Studio**（USB / BLE 自動切替、ディープスリープ、技適準拠 `0 dBm`、`firmware/zmk/` へ自動生成） |
-| **マウント方式・ケース** | **ガスケットマウント**（別体 1.5 mm アルミ/FR4 プレートの 9 タブを 3.0 → 2.0 mm 圧縮 PORON で挟持）＋一体造形 3D プリント上下シェル（**チルト 5°・底面ウェッジ肉抜き＋補強リブ・MJF PA12 造形枠 `≤ 370 mm` 対応**、M3 ヒートセットインサート × 10） |
-| **完成外形（机上 5° 設置時）** | `369.82 × 138.60 × 32.89 mm`（トップケース厚わずか `7.50 mm`・MJF PA12 / SLA 両対応） |
+| **マイコン** | **`Seeed Studio XIAO nRF52840`**（技適 `211-220207`、2.54 mm 端面スルーホール、USB-C / ESD / BQ25101 LiPo 充電 / 3.3V LDO / リセット SW / UF2 ブートローダー全内蔵）<br>秋月電子（1,780 円）の手はんだも、JLCPCB 即納在庫（`C17209540`, `\$10.77`, Economic OK）の丸投げ PCBA も同一基板で両対応 |
+| **キーマトリクス** | **8 行 × 10 列**（`row0`–`row7` → XIAO `D0..D7` 入力、`col0`–`col9` ← JLCPCB Basic **`74HC595D` (`C5947`) × 2** SPI 駆動、`1N4148W` SOD-123 × 65、完全 NKRO） |
+| **電源・LED・テスト** | XIAO 内蔵 USB-C / 充電 / 3.3V 電源 ＋ 親基板に左側面物理電源 SW（`MSK12C02`）・バッテリー JST-PH（`XY-S2B-PH-SM4-TB`）・薄型 1S LiPo（`381634` 250 mAh）・**`74HC595` 余り出力 `Q10` 駆動ロゴ LED**（330 Ω Basic, `3.94 mA`）・SMD テストポイント × 5 |
+| **PCBA 製造最適化** | 全ハンダ実装 SMD 部品を **`.top` 片面統一**（Basic 6 種＋Extended 2〜3 種のみ、全品 JLCPCB 実在庫・Min 1・Economic PCBA 対応） |
+| **ファームウェア** | **RMK（Rust / Embassy / Vial）**（`board = "XIAO BLE"`, `Hc595Matrix`, USB/BLE 両対応、`firmware/rmk/` へ自動生成、自分で Rust を自由にカスタマイズ可能）※同一基板で ZMK `595` ドライバも動作可能 |
+| **マウント方式・ケース** | **ガスケットマウント**（別体 1.5 mm アルミ 5052 プレートの 9 タブを 3.0 → 2.0 mm 圧縮 PORON で挟持）＋一体造形 MJF 3D プリント上下シェル（**チルト 5°・外周 2.5 mm シェル徹底肉抜き＋補強リブ・MJF `≤ 370 mm` 対応**、M3 ヒートセットインサート × 10） |
+| **完成外形（机上 5° 設置時）** | `369.82 × 138.60 × 32.89 mm`（トップ厚 `7.50 mm`、合計体積 `246.6 cm³`・JLC3DP MJF DFM 警告 0） |
 
 ---
 
 ## Code-First 6 ステージ検証パイプライン
 
 ```text
-formal/ (Lean 4)            仕様定義（SSOT）＋ 18 個の幾何/RF/電気定理 ＋ 13 個の回路レビュー定理（Sec 2-9）
+formal/ (Lean 4)            仕様定義（SSOT）＋ 18 個の幾何/RF/電気定理 ＋ 12 個の回路レビュー定理（Sec 2-9）
    │  lake build && lake exe export-spec
    ▼
 spec/dboard_alice15.verified.json   証明書付きマスターデータ（直接編集禁止）
    ├──────────────────────────────────┬────────────────────────────┐
    ▼                                  ▼                            ▼
-ecad/ (atopile)                  firmware/ (ZMK)              mcad/ (build123d / OCCT)
- ・167 部品 PCBA BOM              ・nRF52840 ボード (.dts)      ・印刷姿勢上下 STL/STEP
- ・5 物理アサーション              ・ZMK Studio ±15° レイアウト  ・別体 1.5 mm プレート DXF/SVG
- ・KiCad ネットリスト (106 ネット) ・65 キー BLE キーマップ      ・33 項目の 3D B-Rep 干渉検査
+ecad/ (atopile)                  firmware/ (RMK)              mcad/ (build123d / OCCT)
+ ・145 部品片面 PCBA BOM          ・Rust/Embassy Hc595Matrix   ・MJF 肉抜き上下 STL/STEP
+ ・74HC595 LED 電流アサーション    ・keyboard.toml / vial.json  ・別体 1.5 mm アルミプレート DXF
+ ・KiCad ネットリスト出力          ・65 キー BLE/USB + Vial     ・34 項目の 3D B-Rep 干渉検査
    │
    ▼  lake exe verify-netlist
-formal/NetlistErc.lean      実 KiCad ネットリストに対する 14 ルール ERC 検証（Sec 2-10）
+formal/NetlistErc.lean      実 KiCad ネットリストに対する 12 ルール ERC 検証（Sec 2-10）
 ```
 
 ---
@@ -55,8 +54,8 @@ uv pip install --python .venv/bin/python -r requirements.txt
 
 成功すると以下が出力されます：
 - `spec/dboard_alice15.verified.json` — Lean 4 証明済みマスターデータ
-- `ecad/build/default.net`, `ecad/build/default.csv` — KiCad ネットリスト（106 ネット）・167 部品 PCBA BOM（Lean 4 ERC 14 ルール検証済）
-- `firmware/zmk/` — ZMK 独自ボード定義（`dboard_alice15_v3`）・ZMK Studio 物理レイアウト・キーマップ
+- `ecad/build/default.net`, `ecad/build/default.csv` — KiCad ネットリスト・145 部品片面 Economic PCBA BOM（Lean 4 ERC 12 ルール検証済）
+- `firmware/rmk/` — RMK（Rust / Embassy / Vial）プロジェクト（`Cargo.toml`, `keyboard.toml`, `vial.json`, `src/main.rs`）
 - `mcad/outputs/`（Git 管理外）— `bottom_case_print.stl`, `top_case_print.stl`, `switch_plate.{dxf,svg,step,stl}`, `full_assembly.{step,stl,glb}`
 
 ---
@@ -67,9 +66,9 @@ uv pip install --python .venv/bin/python -r requirements.txt
 |---|---|
 | `formal/` | **Lean 4** プロジェクト（SSOT・幾何/RF Keep-out/回路レビュー Sec 2-9 形式証明・実ネットリスト ERC 検証器 `NetlistErc.lean`・JSON エクスポータ） |
 | `spec/` | Lean 4 が証明通過後にのみ出力する検証済みマスター JSON |
-| `ecad/` | **atopile** JLCPCB PCBA 回路プロジェクト（`.ato` 定義・仕様同期スクリプト） |
-| `firmware/` | **ZMK + ZMK Studio** ボード定義・キーマップ自動生成スクリプトおよび生成物（`firmware/zmk/`） |
-| `mcad/` | **build123d** パラメトリック CAD 生成スクリプト・29 項目 3D 干渉検査 |
+| `ecad/` | **atopile** JLCPCB 片面 Economic PCBA 回路プロジェクト（`.ato` 定義・仕様同期スクリプト） |
+| `firmware/` | **RMK（Rust / Vial）** プロジェクト自動生成スクリプトおよび生成物（`firmware/rmk/`） |
+| `mcad/` | **build123d** パラメトリック CAD 生成スクリプト・34 項目 3D 干渉検査 |
 | `scripts/` | 一括検証スクリプト（`verify_all.sh`） |
 | `docs/` | 設計アーキテクチャ・開発ガイド |
 | `AGENTS.md` | AI コーディングエージェント向けの編集ルール・検証手順 |

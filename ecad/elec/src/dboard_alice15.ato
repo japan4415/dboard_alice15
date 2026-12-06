@@ -1,70 +1,51 @@
-# Top-level atopile design for dboard_alice15 ver.3 (onboard MDBT50Q-1MV2 PCBA + ZMK)
-from "components.ato" import USBTypeCFrontEnd, PowerAndLiPoCharger, BatteryVoltageSense, LogoLEDIndicator, ResetCircuit, PowerTestPoints, SWDPads4P, Capacitor0603
+# Top-level atopile design for dboard_alice15 ver.4 (Seeed Studio XIAO nRF52840 + 2x 74HC595D + RMK)
+from "components.ato" import ShiftRegisterColDriver, BatteryPowerSwitch, LogoLEDIndicator, PowerTestPoints, Capacitor0603
 from "matrix_generated.ato" import VerifiedKeyMatrix, VerifiedMcuWiring
 
 module DboardAlice15:
     """
-    dboard_alice15 ver.3 — 65-key +-15 deg Alice USB-C + BLE wireless mechanical keyboard (JLCPCB PCBA)
-    MCU:         Raytac MDBT50Q-1MV2 (nRF52840, TELEC certified, 61-pad SMD)
-    Protection:  USBLC6-2SC6 ESD/TVS + 500 mA PTC fuse + AO3401A/SS14 power path
-    Power:       MCP73831 1S LiPo charger (100 mA + STAT LED) + AP2112K-3.3 LDO
-    Reset/Debug: 10k + 100nF RC reset circuit + SWD 4P pads + 7 power/ADC test points
-    Firmware:    ZMK + ZMK Studio (auto-generated in firmware/zmk/)
+    dboard_alice15 ver.4 — 65-key +-15 deg Alice USB-C + BLE wireless mechanical keyboard (Single-Side Economic PCBA)
+    MCU:       Seeed Studio XIAO nRF52840 (TELEC 211-220207, castellated hand-solder OR JLCPCB C17209540 in-stock PCBA)
+    Matrix:    8 rows (XIAO D0..D7) x 10 cols (2x Basic 74HC595D C5947) + spare Q10 Logo LED (330R Basic)
+    Power:     XIAO onboard USB-C / ESD / BQ25101 LiPo charger / 3.3V LDO + external MSK12C02 cut-off switch
+    Firmware:  RMK (Rust / Embassy / Vial) with Hc595Matrix (auto-generated in firmware/rmk/)
     """
     mcu = new VerifiedMcuWiring
     matrix = new VerifiedKeyMatrix
-    usb = new USBTypeCFrontEnd
-    pwr = new PowerAndLiPoCharger
-    vbat_sense = new BatteryVoltageSense
+    shifter = new ShiftRegisterColDriver
+    pwr = new BatteryPowerSwitch
     led = new LogoLEDIndicator
-    rst = new ResetCircuit
     tps = new PowerTestPoints
-    swd = new SWDPads4P
-    c_mcu_vdd = new Capacitor0603
-    c_mcu_vdd.mpn = "CC0603KRX7R9BB104"
-    c_mcu_vdd.lcsc_id = "C14663"
-    c_mcu_vdd.value = 100nF +/- 10%
+
+    c_vdd_bulk = new Capacitor0603
+    c_vdd_bulk.mpn = "CL10A105KB8NNNC"
+    c_vdd_bulk.lcsc_id = "C15849"
+    c_vdd_bulk.value = 1uF +/- 10%
 
     # Common GND rail
-    usb.gnd ~ mcu.gnd
+    shifter.gnd ~ mcu.gnd
     pwr.gnd ~ mcu.gnd
-    vbat_sense.gnd ~ mcu.gnd
     led.gnd ~ mcu.gnd
-    rst.gnd ~ mcu.gnd
     tps.gnd ~ mcu.gnd
-    swd.gnd ~ mcu.gnd
 
-    # USB-C (post-500mA PTC fused VBUS) -> Charger + nRF52840 USB peripheral
-    usb.vbus ~ pwr.vbus
-    usb.vbus ~ mcu.vbus
-    usb.dp ~ mcu.usb_dp
-    usb.dm ~ mcu.usb_dm
-
-    # 3.3V regulated supply + local 100nF RF decoupling right at MDBT50Q VDD/VDDH
-    pwr.vdd_3v3 ~ mcu.vdd
-    pwr.vdd_3v3 ~ rst.vdd
-    pwr.vdd_3v3 ~ swd.vdd
-    pwr.vdd_3v3 ~ c_mcu_vdd.p1
-    c_mcu_vdd.p2 ~ mcu.gnd
-
-    # Battery ADC sense
-    pwr.vbat_raw ~ vbat_sense.vbat
-    vbat_sense.adc_out ~ mcu.vbat_adc
-
-    # Test points on every power rail + VBAT ADC + 2x GND
-    usb.vbus ~ tps.vbus
-    pwr.vsys ~ tps.vsys
+    # Power rails (3V3 VDD from XIAO onboard LDO, 5V VBUS, BAT+ through cut-off switch)
+    mcu.vdd ~ shifter.vdd
+    mcu.vdd ~ tps.vdd
+    mcu.vdd ~ c_vdd_bulk.p1
+    c_vdd_bulk.p2 ~ mcu.gnd
+    mcu.vbus ~ tps.vbus
+    pwr.vbat_raw ~ mcu.vbat_raw
     pwr.vbat_raw ~ tps.vbat_raw
-    pwr.vdd_3v3 ~ tps.vdd
-    vbat_sense.adc_out ~ tps.vbat_adc
 
-    # GPIO-switched Status / Logo LED + Reset RC circuit + SWD debug pads
-    mcu.led_ctrl ~ led.ctrl_gpio
-    rst.reset_n ~ mcu.reset
-    swd.swdio ~ mcu.swdio
-    swd.swdclk ~ mcu.swdclk
+    # Hardware SPI (D8=SCK, D9=LATCH, D10=MOSI) -> 2x 74HC595D daisy-chain
+    mcu.spi_sck ~ shifter.spi_sck
+    mcu.spi_latch ~ shifter.spi_latch
+    mcu.spi_mosi ~ shifter.spi_mosi
 
-    # 10x8 key matrix
+    # Spare 74HC595 #2 output Q10 -> Logo LED (330 ohm Basic, 3.94 mA)
+    shifter.led_q10 ~ led.ctrl_in
+
+    # 8x10 key matrix (8 rows -> XIAO D0..D7 inputs, 10 cols <- 2x 74HC595D outputs)
     mcu.row0 ~ matrix.row0
     mcu.row1 ~ matrix.row1
     mcu.row2 ~ matrix.row2
@@ -73,14 +54,14 @@ module DboardAlice15:
     mcu.row5 ~ matrix.row5
     mcu.row6 ~ matrix.row6
     mcu.row7 ~ matrix.row7
-    mcu.row8 ~ matrix.row8
-    mcu.row9 ~ matrix.row9
 
-    mcu.col0 ~ matrix.col0
-    mcu.col1 ~ matrix.col1
-    mcu.col2 ~ matrix.col2
-    mcu.col3 ~ matrix.col3
-    mcu.col4 ~ matrix.col4
-    mcu.col5 ~ matrix.col5
-    mcu.col6 ~ matrix.col6
-    mcu.col7 ~ matrix.col7
+    shifter.col0 ~ matrix.col0
+    shifter.col1 ~ matrix.col1
+    shifter.col2 ~ matrix.col2
+    shifter.col3 ~ matrix.col3
+    shifter.col4 ~ matrix.col4
+    shifter.col5 ~ matrix.col5
+    shifter.col6 ~ matrix.col6
+    shifter.col7 ~ matrix.col7
+    shifter.col8 ~ matrix.col8
+    shifter.col9 ~ matrix.col9

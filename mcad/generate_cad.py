@@ -221,10 +221,10 @@ def main() -> None:
                             Rectangle(STAB_SLOT_W_MM, STAB_SLOT_H_MM, mode=Mode.SUBTRACT)
                     Rectangle(STAB_OFFSET_MM * 2.0, 6.0, mode=Mode.SUBTRACT)
 
-        # Open top-left corner notch removing ALL metal/FR4 plate above MDBT50Q BLE antenna keepout,
-        # USB-C, power switch, reset switch SW68, and top-side JST-PH battery connector J2.
-        # Upper zone (y >= 89.5, x <= -16.5) clears U1/J1/U2/K1/PMU/SW68;
-        # lower-right pocket (y in [89.5, 110.0], x <= -7.0) clears top-side J2 (-13.5, 98.0) below SW60.
+        # Open top-left corner notch removing ALL metal/FR4 plate above XIAO nRF52840 BLE antenna keepout,
+        # XIAO USB-C, power switch K1, 2x 74HC595D (U2/U3), and top-side JST-PH battery connector J2.
+        # Upper zone (y >= 89.5, x <= -16.5) clears U1 (XIAO);
+        # lower-right pocket (y in [89.5, 110.0], x <= -2.0) clears K1, U2, U3, and J2 (-8.5, 96.5) below SW60.
         notch_x_min = x_min - 2.0
         notch_x_max = -16.5
         notch_y_min = 89.5
@@ -233,7 +233,7 @@ def main() -> None:
             Location(((notch_x_min + notch_x_max) / 2.0, (notch_y_min + notch_y_max) / 2.0), 0)
         ):
             Rectangle(notch_x_max - notch_x_min, notch_y_max - notch_y_min, mode=Mode.SUBTRACT)
-        j2_nx_min, j2_nx_max = -18.5, -7.0
+        j2_nx_min, j2_nx_max = -18.5, -2.0
         j2_ny_min, j2_ny_max = 89.5, 110.0
         with Locations(
             Location(((j2_nx_min + j2_nx_max) / 2.0, (j2_ny_min + j2_ny_max) / 2.0), 0)
@@ -306,8 +306,8 @@ def main() -> None:
         for sx, sy in screws:
             with Locations(Location((sx, sy), 0)):
                 Circle(4.5, mode=Mode.SUBTRACT)
-        # Keep USB-C & left power switch cutout surrounds solid
-        with Locations(Location((comps["J1"]["x_mm"], y_max - wall_margin / 2.0), 0)):
+        # Keep USB-C (onboard XIAO U1 rear edge) & left power switch cutout surrounds solid
+        with Locations(Location((comps["U1"]["x_mm"], y_max - wall_margin / 2.0), 0)):
             Rectangle(usb_w + 5.0, wall_margin + 2.0, mode=Mode.SUBTRACT)
         with Locations(Location((x_min + wall_margin / 2.0, comps["K1"]["y_mm"]), 0)):
             Rectangle(wall_margin + 2.0, pwr_w + 5.0, mode=Mode.SUBTRACT)
@@ -334,7 +334,7 @@ def main() -> None:
         for sx, sy in screws:
             with Locations(Location((sx, sy), 0)):
                 Circle(4.5, mode=Mode.SUBTRACT)
-        with Locations(Location((comps["J1"]["x_mm"], y_max - wall_margin / 2.0), 0)):
+        with Locations(Location((comps["U1"]["x_mm"], y_max - wall_margin / 2.0), 0)):
             Rectangle(usb_w + 5.0, wall_margin + 2.0, mode=Mode.SUBTRACT)
         with Locations(Location((x_min + wall_margin / 2.0, comps["K1"]["y_mm"]), 0)):
             Rectangle(wall_margin + 2.0, pwr_w + 5.0, mode=Mode.SUBTRACT)
@@ -356,16 +356,17 @@ def main() -> None:
             extrude(amount=gasket_comp + 1.0)
         bottom_solid = bottom_solid - gp.part
 
-    # Rear USB-C port cutout (aligned with J1 at x = -26.0, z = z_pcb_top .. z_pcb_top + 8.0 = 15.6 mm)
-    j1 = comps["J1"]
-    usb_z_bot = z_pcb_top - 0.4   # 7.2 mm (accommodates USB-C overmold + downward gasket flex)
+    # Rear USB-C port cutout (aligned with XIAO nRF52840 U1 onboard USB-C at x = -27.0,
+    # true USB-C centerline = z_pcb_top + 3.0 = 10.6 mm; cutout Z = [5.6, 13.6] -> clears 6.4mm plug even at -1.5mm flex!)
+    u1 = comps["U1"]
+    usb_z_bot = z_pcb_top - 2.0   # 5.6 mm .. 13.6 mm (clears rest 7.4..13.8 and flexed 5.9..12.3 mm!)
     with BuildPart() as p_usb_cut:
-        with BuildSketch(Location((j1["x_mm"], y_max - wall_margin / 2.0, usb_z_bot))):
+        with BuildSketch(Location((u1["x_mm"], y_max - wall_margin / 2.0, usb_z_bot))):
             Rectangle(usb_w, wall_margin + 6.0)
-        extrude(amount=usb_h)
+        extrude(amount=usb_h + 1.0)   # 9.0 mm tall (5.6 .. 14.6 mm) -> clears both rest and -1.5 mm flexed plug!
     bottom_solid = bottom_solid - p_usb_cut.part
 
-    # Left-edge Power Slide Switch (K1: MSK12C02 at y = 115.0) actuator cutout
+    # Left-edge Power Slide Switch (K1: MSK12C02 at y = 97.0) actuator cutout
     k1 = comps["K1"]
     pwr_z_bot = z_pcb_top - 0.5   # 7.1 mm .. 12.1 mm
     with BuildPart() as p_pwr_cut:
@@ -373,9 +374,6 @@ def main() -> None:
             Rectangle(wall_margin + 6.0, pwr_w)
         extrude(amount=pwr_h)
     bottom_solid = bottom_solid - p_pwr_cut.part
-
-    # Note: Reset Switch SW68 is now on PCB .top (single-side Economic PCBA), accessed via top deck pinhole.
-    sw68 = comps["SW68"]
 
     # 10 M3 through-holes + bottom counterbores + 45 deg FDM support-free transition cones
     cb_top_z = 4.0
@@ -409,11 +407,9 @@ def main() -> None:
             cap_h = 18.0 + 2.0 * KEYCAP_BEZEL_MARGIN_MM
             with Locations(Location((k["x_mm"], k["y_mm"]), k["angle_deg"])):
                 Rectangle(cap_w, cap_h, mode=Mode.SUBTRACT)
-        # Logo LED diffuser window (Ø6.0 mm) & Reset Switch SW68 pinhole (Ø2.5 mm) through left electronics deck
+        # Logo LED diffuser window (Ø6.0 mm) through left electronics deck (XIAO has onboard reset button)
         with Locations(Location((d68["x_mm"], d68["y_mm"]), 0)):
             Circle(3.0, mode=Mode.SUBTRACT)
-        with Locations(Location((sw68["x_mm"], sw68["y_mm"]), 0)):
-            Circle(1.25, mode=Mode.SUBTRACT)
 
     fitted_top_deck_face = max(sk_top_deck_raw.faces(), key=lambda f: f.area)
 
@@ -435,7 +431,7 @@ def main() -> None:
             p_shift = (tab_protrusion + GASKET_POCKET_CLEARANCE_MM - 1.0) / 2.0
             with Locations(Location((px + p_shift * nx, py + p_shift * ny), ang)):
                 Rectangle(tab_width + 2.0 * GASKET_POCKET_CLEARANCE_MM + 4.0, p_depth + 2.0, mode=Mode.ADD)
-        with Locations(Location((comps["J1"]["x_mm"], y_max - wall_margin / 2.0), 0)):
+        with Locations(Location((u1["x_mm"], y_max - wall_margin / 2.0), 0)):
             Rectangle(usb_w + 5.0, wall_margin + 2.0, mode=Mode.ADD)
         with Locations(Location((x_min + wall_margin / 2.0, comps["K1"]["y_mm"]), 0)):
             Rectangle(wall_margin + 2.0, pwr_w + 5.0, mode=Mode.ADD)
@@ -523,19 +519,26 @@ def main() -> None:
     keycaps_shifted_compound = Compound(children=keycap_margin_solids)
     flexed_pins_compound = Compound(children=pin_solids_flexed)
 
-    # MDBT50Q-1MV2 (2.05 mm), USB-C J1 (3.2 mm), Power SW K1 (2.0 mm), Thin LiPo BAT1 (3.8 mm under PCB)
-    u1 = comps["U1"]
+    # Seeed Studio XIAO nRF52840 (5.0 mm tall), 2x 74HC595D (1.75 mm), Power SW K1 (2.0 mm), JST-PH J2 (5.6 mm)
     with BuildPart() as p_u1:
         with BuildSketch(Location((u1["x_mm"], u1["y_mm"], z_pcb_top))):
             Rectangle(u1["width_mm"], u1["height_mm"])
-        extrude(amount=2.05)
+        extrude(amount=5.0)
     u1_solid = p_u1.part
 
-    with BuildPart() as p_j1:
-        with BuildSketch(Location((j1["x_mm"], j1["y_mm"], z_pcb_top))):
-            Rectangle(j1["width_mm"], j1["height_mm"])
-        extrude(amount=3.2)
-    j1_solid = p_j1.part
+    u2 = comps["U2"]
+    with BuildPart() as p_u2:
+        with BuildSketch(Location((u2["x_mm"], u2["y_mm"], z_pcb_top))):
+            Rectangle(u2["width_mm"], u2["height_mm"])
+        extrude(amount=1.75)
+    u2_solid = p_u2.part
+
+    u3 = comps["U3"]
+    with BuildPart() as p_u3:
+        with BuildSketch(Location((u3["x_mm"], u3["y_mm"], z_pcb_top))):
+            Rectangle(u3["width_mm"], u3["height_mm"])
+        extrude(amount=1.75)
+    u3_solid = p_u3.part
 
     with BuildPart() as p_k1:
         with BuildSketch(Location((k1["x_mm"], k1["y_mm"], z_pcb_top))):
@@ -543,19 +546,13 @@ def main() -> None:
         extrude(amount=2.0)
     k1_solid = p_k1.part
 
-    # Top-side JST-PH 2P battery connector J2 (5.6 mm tall) & Reset tactile switch SW68 (1.5 mm tall)
+    # Top-side JST-PH 2P battery connector J2 (5.6 mm tall)
     j2 = comps["J2"]
     with BuildPart() as p_j2:
         with BuildSketch(Location((j2["x_mm"], j2["y_mm"], z_pcb_top))):
             Rectangle(j2["width_mm"], j2["height_mm"])
         extrude(amount=5.6)
     j2_solid = p_j2.part
-
-    with BuildPart() as p_sw68:
-        with BuildSketch(Location((sw68["x_mm"], sw68["y_mm"], z_pcb_top))):
-            Rectangle(sw68["width_mm"], sw68["height_mm"])
-        extrude(amount=1.5)
-    sw68_solid = p_sw68.part
 
     bat1 = comps["BAT1"]
     lipo_h = cs["lipo_thickness"]
@@ -578,12 +575,20 @@ def main() -> None:
         extrude(amount=z_elec_ceiling - z_floor_0 - 1.0)
     rf_keepout_column = p_rf_col.part
 
-    # USB-C plug & K1 actuator access clearance envelopes
+    # USB-C plug clearance envelopes anchored to true XIAO USB-C centerline (z_pcb_top + 3.0 = 10.6 mm)
+    # Checked at BOTH rest (7.4..13.8 mm) AND max downward gasket flex (-1.5 mm -> 5.9..12.3 mm)!
+    usb_center_z = z_pcb_top + 3.0
     with BuildPart() as p_usb_plug:
-        with BuildSketch(Location((j1["x_mm"], y_max - wall_margin / 2.0, usb_z_bot + 0.8))):
+        with BuildSketch(Location((u1["x_mm"], y_max - wall_margin / 2.0, usb_center_z - 3.2))):
             Rectangle(12.0, wall_margin + 8.0)
         extrude(amount=6.4)
     usb_plug_clearance = p_usb_plug.part
+
+    with BuildPart() as p_usb_plug_flex:
+        with BuildSketch(Location((u1["x_mm"], y_max - wall_margin / 2.0, usb_center_z - 3.2 - max_flex))):
+            Rectangle(12.0, wall_margin + 8.0)
+        extrude(amount=6.4)
+    usb_plug_flexed = p_usb_plug_flex.part
 
     with BuildPart() as p_pwr_access:
         with BuildSketch(Location((x_min + wall_margin / 2.0, k1["y_mm"], pwr_z_bot + 0.5))):
@@ -592,9 +597,9 @@ def main() -> None:
     pwr_sw_access = p_pwr_access.part
 
     # ------------------------------------------------------------------
-    # 6. Tier-2 OpenCASCADE 3D B-Rep Boolean Interference Verification (26 checks!)
+    # 6. Tier-2 OpenCASCADE 3D B-Rep Boolean Interference Verification (34 checks!)
     # ------------------------------------------------------------------
-    print("[build123d] Running Tier-2 3D B-Rep boolean interference checks (v3 MDBT50Q + LiPo + ZMK)...")
+    print("[build123d] Running Tier-2 3D B-Rep boolean interference checks (v4 XIAO nRF52840 + 2x 74HC595D + RMK)...")
     assert_zero_interference("top_case", top_solid, "bottom_case", bottom_solid)
     assert_zero_interference("switch_plate", plate_solid, "bottom_case", bottom_solid)
     assert_zero_interference("switch_plate", plate_solid, "top_case", top_solid)
@@ -612,19 +617,22 @@ def main() -> None:
     assert_zero_interference("65_switches", switches_compound, "top_case", top_solid)
     assert_zero_interference("65_keycaps", keycaps_compound, "top_case", top_solid)
     assert_zero_interference("65_keycaps_plus_0.5mm", keycaps_shifted_compound, "top_case", top_solid)
-    assert_zero_interference("mdbt50q_U1", u1_solid, "switch_plate", plate_solid)
-    assert_zero_interference("mdbt50q_U1", u1_solid, "top_case", top_solid)
-    assert_zero_interference("usb_c_J1", j1_solid, "top_case", top_solid)
+    assert_zero_interference("xiao_U1", u1_solid, "switch_plate", plate_solid)
+    assert_zero_interference("xiao_U1", u1_solid, "top_case", top_solid)
+    assert_zero_interference("hc595_U2", u2_solid, "switch_plate", plate_solid)
+    assert_zero_interference("hc595_U2", u2_solid, "top_case", top_solid)
+    assert_zero_interference("hc595_U3", u3_solid, "switch_plate", plate_solid)
+    assert_zero_interference("hc595_U3", u3_solid, "top_case", top_solid)
     assert_zero_interference("pwr_sw_K1", k1_solid, "top_case", top_solid)
     assert_zero_interference("jst_ph_J2", j2_solid, "switch_plate", plate_solid)
     assert_zero_interference("jst_ph_J2", j2_solid, "top_case", top_solid)
-    assert_zero_interference("reset_sw_SW68", sw68_solid, "switch_plate", plate_solid)
-    assert_zero_interference("reset_sw_SW68", sw68_solid, "top_case", top_solid)
     assert_zero_interference("rf_antenna_keepout_3d", rf_keepout_column, "switch_plate", plate_solid)
     assert_zero_interference("rf_antenna_keepout_3d", rf_keepout_column, "lipo_BAT1", bat1_solid)
     assert_zero_interference("rf_antenna_keepout_3d", rf_keepout_column, "65_switches", switches_compound)
     assert_zero_interference("usb_plug_clearance", usb_plug_clearance, "bottom_case", bottom_solid)
     assert_zero_interference("usb_plug_clearance", usb_plug_clearance, "top_case", top_solid)
+    assert_zero_interference("usb_plug_flexed", usb_plug_flexed, "bottom_case", bottom_solid)
+    assert_zero_interference("usb_plug_flexed", usb_plug_flexed, "top_case", top_solid)
     assert_zero_interference("pwr_sw_access", pwr_sw_access, "bottom_case", bottom_solid)
     assert_zero_interference("pwr_sw_access", pwr_sw_access, "top_case", top_solid)
     assert_zero_interference("pwr_sw_access", pwr_sw_access, "m3_inserts", m3_inserts_compound)
@@ -642,7 +650,9 @@ def main() -> None:
             bat1_solid,
             pcb_solid,
             u1_solid,
-            j1_solid,
+            u2_solid,
+            u3_solid,
+            j2_solid,
             k1_solid,
             switches_compound,
             plate_solid,
@@ -671,7 +681,7 @@ def main() -> None:
     bb_bot = bottom_print.bounding_box()
     bb_top = top_print.bounding_box()
     print(
-        f"[build123d] Exported v3 slim print-ready CAD to {OUT_DIR.relative_to(ROOT)}/\n"
+        f"[build123d] Exported v4 MJF slim print-ready CAD to {OUT_DIR.relative_to(ROOT)}/\n"
         f"            assembled (5 deg desk): {bb_desk.size.X:.2f} x {bb_desk.size.Y:.2f} x {bb_desk.size.Z:.2f} mm\n"
         f"            bottom_case_print.stl : {bb_bot.size.X:.2f} x {bb_bot.size.Y:.2f} x {bb_bot.size.Z:.2f} mm (Z_min={bb_bot.min.Z:.3f})\n"
         f"            top_case_print.stl    : {bb_top.size.X:.2f} x {bb_top.size.Y:.2f} x {bb_top.size.Z:.2f} mm (Z_min={bb_top.min.Z:.3f})"

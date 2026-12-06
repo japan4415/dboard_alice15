@@ -56,9 +56,9 @@ def renderVerifiedJson (_cert : VerifiedDesign) : String :=
   let rf := bleAntennaKeepOut
   s!"\{
   \"project\": \"dboard_alice15\",
-  \"version\": \"3.0-mdbt50q-pcba-zmk-gasket\",
-  \"mcu\": \"Raytac MDBT50Q-1MV2 (nRF52840, TELEC certified)\",
-  \"firmware_target\": \"ZMK + ZMK Studio\",
+  \"version\": \"4.0-xiao-nrf52840-hc595-rmk-mjf\",
+  \"mcu\": \"Seeed Studio XIAO nRF52840 (TELEC 211-220207) + 2x 74HC595D\",
+  \"firmware_target\": \"RMK (Rust / Embassy / Vial) + Hc595Matrix\",
   \"coordinate_system\": \"Y-up, CCW positive angle, mm\",
   \"verified_by\": \"Lean 4 formal proofs (DboardAlice15.Proofs.verifiedDboardAlice15)\",
   \"proven_invariants\": \{
@@ -75,9 +75,9 @@ def renderVerifiedJson (_cert : VerifiedDesign) : String :=
     \"rf_antenna_keepout_clear_of_components_mm\": 2.0,
     \"rf_antenna_keepout_clear_of_switches_mm\": 10.0,
     \"gasket_case_spec_valid\": true,
-    \"matrix_10x8_injective\": true,
-    \"mdbt50q_61pad_unique\": true,
-    \"lipo_adc_led_electrical_safe\": true
+    \"matrix_8x10_hc595_injective\": true,
+    \"xiao_16pad_unique\": true,
+    \"lipo_74hc595_led_electrical_safe\": true
   },
   \"rf_keepout_mm\": \{
     \"name\": \"{rf.name}\",

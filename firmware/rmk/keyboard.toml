@@ -1,0 +1,55 @@
+# AUTO-GENERATED FROM spec/dboard_alice15.verified.json
+# Hardware: Seeed Studio XIAO nRF52840 (TELEC 211-220207) + 2x 74HC595D (8x10 Hc595Matrix + Q10 Logo LED)
+# Note: Hc595Matrix is instantiated via Rust API in src/main.rs:
+#   Rows (8)  = P0_02, P0_03, P0_28, P0_29, P0_04, P0_05, P1_11, P1_12 (XIAO D0..D7)
+#   SPI SCK   = P1_13 (XIAO D8)
+#   SPI LATCH = P1_14 (XIAO D9 / RCLK)
+#   SPI MOSI  = P1_15 (XIAO D10 / DS)
+#   Logo LED  = 74HC595 #2 Q2 (bit 10, preserved across scans via LogoLedSpiDevice in src/main.rs)
+
+[keyboard]
+board = "XIAO BLE"
+name = "dboard_alice15 v4"
+product_name = "dboard_alice15 (XIAO nRF52840)"
+vendor_id = 0x4442
+product_id = 0x4115
+manufacturer = "dboard"
+usb_enable = true
+
+[layout]
+rows = 8
+cols = 10
+layers = 2
+
+[ble]
+enabled = true
+# TELEC 211-220207 compliant TX power (0 dBm <= +4 dBm)
+
+[storage]
+enabled = true
+
+[[keymap.layer]]
+name = "base"
+keys = """
+    Kc6           T             G             B             Space         Space         B             H             Y             Kc7         
+    Kc5           R             F             V             No            No            N             J             U             Kc8         
+    Kc4           E             D             C             MO(1)         RAlt          M             K             I             Kc9         
+    Kc3           W             S             X             No            No            Comma         L             O             Kc0         
+    Kc2           No            No            No            No            No            Dot           Semicolon     P             Minus       
+    Kc1           Q             A             Z             LAlt          Left          Slash         Quote         LeftBracket   Equal       
+    Grave         Tab           LCtrl         LShift        LGui          Down          RShift        No            RightBracket  No          
+    Escape        No            No            No            No            Right         MO(1)         Enter         Backslash     Backspace   
+"""
+
+[[keymap.layer]]
+name = "fn"
+keys = """
+    F7            __            __            __            __            __            __            Left          __            F8          
+    F6            __            __            __            __            __            __            Down          __            F9          
+    F5            __            __            __            __            __            __            Up            Up            F10         
+    F4            __            __            __            __            __            __            Right         __            F11         
+    F3            __            __            __            __            __            __            PageUp        PrintScreen   F12         
+    F2            __            __            __            __            Left          Up            PageDown      Home          Delete      
+    F1            __            CapsLock      __            __            Down          __            __            End           __          
+    Grave         __            __            __            __            Bootloader    __            __            __            Delete      
+"""
