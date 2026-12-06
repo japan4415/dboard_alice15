@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate atopile 65-key matrix & Raytac MDBT50Q-1MV2 wiring from Lean-verified spec JSON."""
+"""Generate atopile 65-key 8x10 matrix & Seeed Studio XIAO nRF52840 wiring from Lean-verified spec JSON."""
 import json
 from pathlib import Path
 
@@ -8,37 +8,22 @@ SPEC_PATH = ROOT / "spec" / "dboard_alice15.verified.json"
 OUT_PATH = ROOT / "ecad" / "elec" / "src" / "matrix_generated.ato"
 
 PAD_TO_SIGNAL = {
-    1: "gnd_1",
-    2: "gnd_2",
-    11: "p0_02_ain0",
-    15: "gnd_15",
-    20: "p0_04",
-    21: "p0_05",
-    22: "p0_06",
-    23: "p0_07",
-    24: "p0_08",
-    25: "p1_08",
-    26: "p1_09",
-    27: "p0_11",
-    28: "vdd",
-    30: "vddh",
-    31: "vbus",
-    34: "usb_dm",
-    35: "usb_dp",
-    36: "p0_14",
-    37: "p0_13",
-    38: "p0_16",
-    39: "p0_15",
-    40: "p0_18_nrst",
-    41: "p0_17",
-    42: "p0_19",
-    43: "p0_21",
-    44: "p0_20",
-    45: "p0_23",
-    46: "p0_22",
-    47: "p1_00",
-    51: "swdio",
-    53: "swdclk",
+    1: "d0_p0_02",
+    2: "d1_p0_03",
+    3: "d2_p0_28",
+    4: "d3_p0_29",
+    5: "d4_p0_04",
+    6: "d5_p0_05",
+    7: "d6_p1_11",
+    8: "d7_p1_12",
+    9: "d8_p1_13",
+    10: "d9_p1_14",
+    11: "d10_p1_15",
+    12: "v3v3",
+    13: "gnd",
+    14: "v5v",
+    15: "bat_pos",
+    16: "bat_neg",
 }
 
 
@@ -50,15 +35,15 @@ def main() -> None:
     lines = [
         "# AUTO-GENERATED FROM spec/dboard_alice15.verified.json",
         "# Do not edit manually; update formal/DboardAlice15/Spec.lean and re-verify with Lean 4.",
-        'from "components.ato" import KeyCell, MDBT50Q_1MV2',
+        'from "components.ato" import KeyCell, XIAO_nRF52840',
         "",
         "module VerifiedKeyMatrix:",
-        '    """65-key 10x8 switch matrix verified by Lean 4 (injective, bounds-checked)."""',
+        '    """65-key 8x10 switch matrix verified by Lean 4 (col2row, RMK Hc595Matrix native)."""',
     ]
 
-    for r in range(10):
+    for r in range(8):
         lines.append(f"    signal row{r}")
-    for c in range(8):
+    for c in range(10):
         lines.append(f"    signal col{c}")
     lines.append("")
 
@@ -74,23 +59,18 @@ def main() -> None:
 
     lines += [
         "module VerifiedMcuWiring:",
-        '    """Raytac MDBT50Q-1MV2 (nRF52840, 61-pad) bindings verified by Lean 4."""',
-        "    u1 = new MDBT50Q_1MV2",
+        '    """Seeed Studio XIAO nRF52840 (14 castellated + 2 BAT pads) bindings verified by Lean 4."""',
+        "    u1 = new XIAO_nRF52840",
         "    signal gnd",
         "    signal vdd",
         "    signal vbus",
-        "    signal usb_dp",
-        "    signal usb_dm",
-        "    signal vbat_adc",
-        "    signal reset",
-        "    signal led_ctrl",
-        "    signal swdio",
-        "    signal swdclk",
+        "    signal vbat_raw",
+        "    signal spi_sck",
+        "    signal spi_latch",
+        "    signal spi_mosi",
     ]
-    for r in range(10):
+    for r in range(8):
         lines.append(f"    signal row{r}")
-    for c in range(8):
-        lines.append(f"    signal col{c}")
     lines.append("")
 
     for b in mcu_pins:
@@ -100,7 +80,7 @@ def main() -> None:
         lines.append(f"    {net} ~ u1.{sig}")
 
     OUT_PATH.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"[ecad] Generated {OUT_PATH.relative_to(ROOT)} ({len(keys)} keys, {len(mcu_pins)} MDBT50Q pads)")
+    print(f"[ecad] Generated {OUT_PATH.relative_to(ROOT)} ({len(keys)} keys, {len(mcu_pins)} XIAO pads)")
 
 
 if __name__ == "__main__":

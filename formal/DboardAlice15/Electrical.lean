@@ -9,8 +9,8 @@ structure KeySpec where
   widthQtrU : Int      -- keycap width in 0.25U increments (e.g., 4 = 1U, 11 = 2.75U)
   center    : Pt       -- µm, Y-up CAD coordinates
   angle     : KeyAngle
-  row       : Nat      -- 0..9
-  col       : Nat      -- 0..7
+  row       : Nat      -- 0..7 (8 XIAO GPIO inputs)
+  col       : Nat      -- 0..9 (10 74HC595 shift-register outputs)
   deriving Repr, DecidableEq
 
 /-- Non-key electronic component with body bounding box, PCB side, and LCSC part ID. -/
@@ -25,33 +25,33 @@ structure ComponentSpec where
   side     : BoardSide
   deriving Repr, DecidableEq
 
-/-- MDBT50Q-1MV2 (nRF52840, 61-pad) pin binding with explicit Zephyr/ZMK GPIO port & pin. -/
+/-- Seeed Studio XIAO nRF52840 (14 castellated pins + 2 underside BAT pads = 16 pads) pin binding. -/
 structure McuPinBinding where
   netName  : String
-  padNum   : Nat       -- MDBT50Q-1MV2 physical pad number (1..61)
-  nrfName  : String    -- e.g., "P0.04", "P1.08", "VBUS", "SWDIO"
-  zmkPort  : String    -- "gpio0", "gpio1", or "" for non-GPIO power/USB/SWD pads
+  padNum   : Nat       -- XIAO nRF52840 physical pad number (1..14 edge, 15=BAT+, 16=BAT-)
+  nrfName  : String    -- e.g., "P0.02", "P1.13", "3V3", "BAT+"
+  zmkPort  : String    -- "gpio0", "gpio1", or "" for non-GPIO power/BAT pads
   zmkPin   : Nat       -- 0..31 within gpio0/gpio1 (0 if non-GPIO)
   deriving Repr, DecidableEq
 
-/-- Electrical parameters for ver.3 MDBT50Q-1MV2 (3.3V nRF52840 + 1S LiPo + USB-C). -/
+/-- Electrical parameters for ver.4 Seeed Studio XIAO nRF52840 + 2x 74HC595D + RMK. -/
 structure ElectricalSpec where
-  matrixRows          : Nat
-  matrixCols          : Nat
-  mcuPadCount         : Nat  -- 61 pads on Raytac MDBT50Q-1MV2
-  vddMv               : Int  -- 3300 mV regulated VDD
-  vddMinMv            : Int  -- 1700 mV nRF52840 normal mode minimum
-  vddMaxMv            : Int  -- 3600 mV nRF52840 absolute normal mode max
+  matrixRows          : Nat  -- 8 rows (XIAO D0..D7 GPIO inputs)
+  matrixCols          : Nat  -- 10 cols (2x 74HC595D shift-register outputs)
+  mcuPadCount         : Nat  -- 16 pads on Seeed Studio XIAO nRF52840 (14 edge + BAT+/BAT-)
+  vddMv               : Int  -- 3300 mV XIAO onboard regulated 3.3V
+  vddMinMv            : Int  -- 2000 mV 74HC595 minimum operating voltage (>= nRF52840 1.7V)
+  vddMaxMv            : Int  -- 3600 mV nRF52840 normal mode max (<= 74HC595 6.0V)
   lipoFullMv          : Int  -- 4200 mV 1S LiPo fully charged
-  lipoChargeMa        : Int  -- 100 mA safe charge rate for 200-300 mAh thin LiPo (<= 0.5C)
+  lipoChargeMa        : Int  -- 100 mA XIAO onboard BQ25101 high-current mode (<= 0.5C)
   lipoCapacityMah     : Int  -- 250 mAh thin LiPo (381634 / 301535)
-  vbatDivTopKohm      : Int  -- 806 kΩ upper battery sense resistor
-  vbatDivBotKohm      : Int  -- 2000 kΩ (2.0 MΩ) lower battery sense resistor
+  vbatDivTopKohm      : Int  -- 1000 kΩ XIAO onboard battery sense upper resistor
+  vbatDivBotKohm      : Int  -- 510 kΩ XIAO onboard battery sense lower resistor (P0.31/AIN7)
   adcMaxMv            : Int  -- 3300 mV nRF52840 SAADC input ceiling (<= VDD)
-  ledVfMv             : Int  -- 2000 mV status/logo LED forward voltage
-  ledResistorDeciOhm  : Int  -- 1000 = 100.0 Ω (13.0 mA @ 3.3V; GPIO-switched for BLE sleep)
-  ledMinMa            : Int  -- 5 mA
-  ledMaxMa            : Int  -- 20 mA (within nRF52840 high-drive GPIO capability)
+  ledVfMv             : Int  -- 2000 mV KT-0603R Logo LED forward voltage
+  ledResistorDeciOhm  : Int  -- 3300 = 330.0 Ω (3.94 mA @ 3.3V, safe for 74HC595 Q10 <= 6 mA)
+  ledMinMa            : Int  -- 2 mA
+  ledMaxMa            : Int  -- 6 mA (within 74HC595 recommended per-pin current at 3.3V)
   deriving Repr, DecidableEq
 
 /-- Whether a key requires a 2U Cherry MX PCB-mount stabilizer (width ≥ 2.0U). -/
@@ -93,14 +93,14 @@ def mcuPinBindingsValid (padCount : Nat) (bindings : List McuPinBinding) : Bool 
   allPairs (bindings.filter (fun b => b.zmkPort != "")) (fun a b =>
     decide (a.zmkPort ≠ b.zmkPort ∨ a.zmkPin ≠ b.zmkPin))
 
-/-- Parametric electrical safety invariant for ver.3 MDBT50Q-1MV2 + 1S LiPo + USB-C:
-    1. Regulated VDD strictly inside nRF52840 normal operating range [1.7V, 3.6V]
+/-- Parametric electrical safety invariant for ver.4 Seeed Studio XIAO nRF52840 + 2x 74HC595D:
+    1. Regulated VDD strictly inside shared nRF52840 + 74HC595 operating range [2.0V, 3.6V]
     2. LiPo charge current ≤ 0.5C (2 * chargeMa ≤ capacityMah) for safe charging of thin 250 mAh cell
-    3. Battery ADC voltage divider output at 4.2V full LiPo stays strictly ≤ 3.1V (< VDD 3.3V):
+    3. Onboard XIAO battery ADC voltage divider output at 4.2V full LiPo stays strictly ≤ 3.1V:
          lipoFullMv * R_bot ≤ 3100 * (R_top + R_bot)
-    4. GPIO-switched LED current at 3.3V stays within [ledMinMa, ledMaxMa]. -/
+    4. 74HC595 Q10-driven Logo LED current at 3.3V stays within [ledMinMa, ledMaxMa] ([2, 6] mA). -/
 def ElectricalSpec.isSafe (e : ElectricalSpec) : Prop :=
-  e.mcuPadCount = 61 ∧
+  e.mcuPadCount = 16 ∧
   e.vddMinMv ≤ e.vddMv ∧ e.vddMv ≤ e.vddMaxMv ∧
   e.lipoChargeMa > 0 ∧
   2 * e.lipoChargeMa ≤ e.lipoCapacityMah ∧

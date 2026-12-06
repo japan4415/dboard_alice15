@@ -96,18 +96,18 @@ uv pip install --python .venv/bin/python -r requirements.txt
 
 ---
 
-## 4.5 ZMK ファームウェアのローカルビルド（Docker 推奨）
+## 4.5 RMK ファームウェア（Rust / Embassy / Vial）のビルドと書き込み
 
-`firmware/zmk/` は `./scripts/verify_all.sh` で自動生成されます。ローカルで `.uf2` をビルドする場合は、公式の ZMK Docker イメージで `west build` を実行できます：
+`firmware/rmk/` は `./scripts/verify_all.sh` で自動生成されます。Rust ツールチェイン（`thumbv7em-none-eabihf`）でビルドし、Adafruit UF2 形式へ変換して `Seeed Studio XIAO nRF52840` へドラッグ＆ドロップ書き込みできます（出荷時 UF2 ブートローダー搭載のため SWD ライター不要）：
 
 ```bash
-# 例：ZMK コンテナ内でボードパスを指定してビルド
-west build -s zmk/app -b dboard_alice15_v3 -- \
-  -DZMK_CONFIG=/work/firmware/zmk/config \
-  -DBOARD_ROOT=/work/firmware/zmk
+cd firmware/rmk
+rustup target add thumbv7em-none-eabihf
+cargo build --release
+# 生成された ELF を cargo-make / elf2uf2 等で .uf2 へ変換し、XIAO のリセット 2 回押しで出現するドライブへコピー
 ```
 
-初回ブートローダー書き込み（出荷時に UF2 未書込の場合）は、基板裏面の SWD 4 ピンパッド（`J3`: 3V3 / SWDIO / SWDCLK / GND）へ ST-Link や J-Link を接続して Adafruit nRF52840 UF2 ブートローダーを書き込みます。
+`firmware/rmk/src/main.rs` 内の `Hc595Matrix` や `LOGO_LED_BIT`（bit 10 = `74HC595` #2 `Q2`）を直接編集して、カスタム LED 演出・マクロ・BLE プロファイル等を自由にハックできます。
 
 ## 5. Git 運用・ローカル検証方針・PR チェックリスト
 

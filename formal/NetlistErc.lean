@@ -1,9 +1,10 @@
 import DboardAlice15
 
 /-!
-Pure Lean 4 KiCad S-expression netlist parser & Section-10 ERC verifier.
+Pure Lean 4 KiCad S-expression netlist parser & Section-10 ERC verifier for ver.4
+(`Seeed Studio XIAO nRF52840` + `2x 74HC595D` + `Q10` Logo LED + `RMK` 8x10 matrix).
 Reads the actual compiled `ecad/build/default.net` produced by `atopile` and checks
-14 circuit-graph invariants covering Schemalyzer Checklist Sections 2–10.
+12 circuit-graph invariants covering Schemalyzer Checklist Sections 2–10.
 -/
 
 namespace NetlistErc
@@ -101,7 +102,7 @@ structure CompEntry where
   ref       : String
   footprint : String
   part      : String
-  atoPath   : String   -- suffix after "::", e.g., "mcu.u1", "usb.f1", "rst.r_rst"
+  atoPath   : String   -- suffix after "::", e.g., "mcu.u1", "shifter.u2", "led.r1"
   deriving Repr
 
 structure NetNode where
@@ -150,36 +151,40 @@ def extractNetlist (root : SExpr) : Option Netlist :=
     some { comps := comps, nets := nets }
   | _ => none
 
-/-- Look up component designator (`U1`, `U132`, ...) by hierarchical atopile path (`mcu.u1`, `usb.f1`, ...). -/
 def refOf (nl : Netlist) (atoPath : String) : Option String :=
   (nl.comps.find? (fun c => c.atoPath == atoPath)).map (·.ref)
 
-/-- Find the net name to which `(atoPath, pin)` is connected. -/
 def netOfPin (nl : Netlist) (atoPath pin : String) : Option String := do
   let r ← refOf nl atoPath
   let n ← nl.nets.find? (fun net => net.nodes.any (fun nd => nd.ref == r && nd.pin == pin))
   pure n.name
 
-/-- Check that `(atoPath, pin)` is connected to exact net `expectedNet`. -/
 def pinOnNet (nl : Netlist) (atoPath pin expectedNet : String) : Bool :=
   netOfPin nl atoPath pin == some expectedNet
 
-/-- Check that `(atoPath1, pin1)` and `(atoPath2, pin2)` share the exact same net. -/
 def pinsConnected (nl : Netlist) (p1 pin1 p2 pin2 : String) : Bool :=
   match netOfPin nl p1 pin1, netOfPin nl p2 pin2 with
   | some n1, some n2 => n1 == n2
   | _, _ => false
 
-/-- Check that a 2-pin component connects `netA` and `netB` (in either pin order). -/
 def twoPinBetween (nl : Netlist) (atoPath netA netB : String) : Bool :=
   (pinOnNet nl atoPath "1" netA && pinOnNet nl atoPath "2" netB) ||
   (pinOnNet nl atoPath "1" netB && pinOnNet nl atoPath "2" netA)
 
-/-- Intentional single-pin NC net allowlist (SPDT power switch OFF throw `pwr.k1` pin 3 = "b"). -/
+/-- Intentional single-pin NC net allowlist:
+    1) SPDT power switch OFF throw (`pwr.k1` pin 3)
+    2) Unused CMOS OUTPUT pins on 2nd 74HC595 (`shifter.u3` Q3..Q7 = pins 3,4,5,6,7 and Q7S = pin 9). -/
 def isAllowedSinglePinNet (nl : Netlist) (n : NetEntry) : Bool :=
-  match refOf nl "pwr.k1", n.nodes with
-  | some k1Ref, [nd] => nd.ref == k1Ref && nd.pin == "3"
-  | _, _ => false
+  match n.nodes with
+  | [nd] =>
+    let isK1Off := match refOf nl "pwr.k1" with
+      | some r => nd.ref == r && nd.pin == "3"
+      | none   => false
+    let isU3UnusedOut := match refOf nl "shifter.u3" with
+      | some r => nd.ref == r && ["3", "4", "5", "6", "7", "9"].contains nd.pin
+      | none   => false
+    isK1Off || isU3UnusedOut
+  | _ => false
 
 def runCheck (label : String) (ok : Bool) (detail : String := "") : IO Bool := do
   if ok then
@@ -198,131 +203,99 @@ def runAllErc (nl : Netlist) : IO Bool := do
   let noDupNets := DboardAlice15.allPairs netNames (fun a b => decide (a ≠ b))
   allOk := (← runCheck "Sec 10 | ERC-1: No unnamed or duplicate net names" (noUnnamed && noDupNets)) && allOk
 
-  -- ERC-2 (Sec 10): No unintended floating (single-pin) nets
+  -- ERC-2 (Sec 10): No unintended floating nets (only SPDT OFF throw & unused 74HC595 #2 outputs allowed NC)
   let badFloat := nl.nets.filter (fun n => n.nodes.length < 2 && !isAllowedSinglePinNet nl n)
-  allOk := (← runCheck "Sec 10 | ERC-2: Zero unintended floating nets (only SPDT OFF pin allowed NC)"
+  allOk := (← runCheck "Sec 10 | ERC-2: Zero unintended floating nets (only SPDT OFF & unused 74HC595 outputs NC)"
     badFloat.isEmpty (String.intercalate ", " (badFloat.map (·.name)))) && allOk
 
-  -- ERC-3 (Sec 2): All 6 power/GND rails exist & are pairwise distinct across representative pins (zero rail shorts!)
-  let powerRails := ["gnd", "vbus_raw", "vbus", "vsys", "vbat_raw", "vdd"]
+  -- ERC-3 (Sec 2): All 4 power/GND rails exist & are pairwise distinct (zero rail shorts!)
+  let powerRails := ["gnd", "vdd", "vbus", "vbat_raw"]
   let railsExist := powerRails.all (fun r => nl.nets.any (·.name == r))
   let railReps : List (Option String) :=
-    [ netOfPin nl "mcu.u1" "1"      -- gnd
-    , netOfPin nl "usb.j1" "A4"     -- vbus_raw
-    , netOfPin nl "pwr.u3" "4"      -- vbus
-    , netOfPin nl "pwr.u4" "1"      -- vsys
-    , netOfPin nl "pwr.u3" "3"      -- vbat_raw
-    , netOfPin nl "pwr.u4" "5"      -- vdd
+    [ netOfPin nl "mcu.u1" "13"     -- gnd
+    , netOfPin nl "mcu.u1" "12"     -- vdd (3V3)
+    , netOfPin nl "mcu.u1" "14"     -- vbus (5V)
+    , netOfPin nl "mcu.u1" "15"     -- vbat_raw (BAT+)
     ]
   let allRailsDistinct :=
     railReps.all Option.isSome &&
     DboardAlice15.allPairs railReps (fun a b => decide (a ≠ b))
-  allOk := (← runCheck "Sec 2  | ERC-3: Zero power-rail shorts across all 6 rails (gnd/vbus_raw/vbus/vsys/vbat_raw/vdd)"
+  allOk := (← runCheck "Sec 2  | ERC-3: Zero power-rail shorts across gnd/vdd/vbus/vbat_raw"
     (railsExist && allRailsDistinct)) && allOk
 
-  -- ERC-4 (Sec 2 & 6): 500 mA PTC fuse strictly in series between USB-C VBUS and downstream VBUS
-  let ptcOk :=
-    pinOnNet nl "usb.j1" "A4" "vbus_raw" &&
-    pinOnNet nl "usb.j1" "B4" "vbus_raw" &&
-    pinOnNet nl "usb.f1" "1" "vbus_raw" &&
-    pinOnNet nl "usb.f1" "2" "vbus" &&
-    pinOnNet nl "pwr.u3" "4" "vbus" &&
-    pinOnNet nl "mcu.u1" "31" "vbus"
-  allOk := (← runCheck "Sec 2/6| ERC-4: 500 mA PTC fuse (usb.f1) in series between USB-C and VBUS" ptcOk) && allOk
+  -- ERC-4 (Sec 2/5): XIAO nRF52840 power/GND/VBUS/BAT+/BAT- pins connected
+  let xiaoPowerOk :=
+    pinOnNet nl "mcu.u1" "12" "vdd" &&
+    pinOnNet nl "mcu.u1" "13" "gnd" &&
+    pinOnNet nl "mcu.u1" "14" "vbus" &&
+    pinOnNet nl "mcu.u1" "15" "vbat_raw" &&
+    pinOnNet nl "mcu.u1" "16" "gnd"
+  allOk := (← runCheck "Sec 2/5| ERC-4: XIAO nRF52840 3V3/GND/5V/BAT+/BAT- pins connected" xiaoPowerOk) && allOk
 
-  -- ERC-5 (Sec 2 & 4): Every active IC has ALL power/GND/EN/PROG pins wired properly
-  let icPowerOk :=
-    pinOnNet nl "mcu.u1" "1" "gnd" && pinOnNet nl "mcu.u1" "2" "gnd" && pinOnNet nl "mcu.u1" "15" "gnd" &&
-    pinOnNet nl "mcu.u1" "28" "vdd" && pinOnNet nl "mcu.u1" "30" "vdd" && pinOnNet nl "mcu.u1" "31" "vbus" &&
-    pinOnNet nl "usb.u2" "2" "gnd" && pinOnNet nl "usb.u2" "5" "vbus_raw" &&
-    pinOnNet nl "pwr.u3" "2" "gnd" && pinOnNet nl "pwr.u3" "4" "vbus" && pinOnNet nl "pwr.u3" "3" "vbat_raw" &&
-    pinsConnected nl "pwr.u3" "5" "pwr.r_prog" "1" && pinOnNet nl "pwr.r_prog" "2" "gnd" &&
-    pinOnNet nl "pwr.u4" "2" "gnd" && pinOnNet nl "pwr.u4" "1" "vsys" && pinOnNet nl "pwr.u4" "3" "vsys" && pinOnNet nl "pwr.u4" "5" "vdd"
-  allOk := (← runCheck "Sec 2/4| ERC-5: All IC power/GND/EN/PROG pins (MDBT50Q, USBLC6, MCP73831, AP2112K) connected" icPowerOk) && allOk
-
-  -- ERC-6 (Sec 3 & 6 & 9): USB D+/D- polarity through USBLC6 ESD + distinct CC1/CC2 5.1k pull-downs + GND/shield
-  let usbOk :=
-    pinsConnected nl "usb.j1" "A6" "usb.u2" "1" &&
-    pinsConnected nl "usb.j1" "B6" "usb.u2" "1" &&
-    pinsConnected nl "usb.u2" "6" "mcu.u1" "35" &&
-    pinsConnected nl "usb.j1" "A7" "usb.u2" "3" &&
-    pinsConnected nl "usb.j1" "B7" "usb.u2" "3" &&
-    pinsConnected nl "usb.u2" "4" "mcu.u1" "34" &&
-    (netOfPin nl "mcu.u1" "35" != netOfPin nl "mcu.u1" "34") &&
-    pinsConnected nl "usb.j1" "A5" "usb.r_cc1" "1" && pinOnNet nl "usb.r_cc1" "2" "gnd" &&
-    pinsConnected nl "usb.j1" "B5" "usb.r_cc2" "1" && pinOnNet nl "usb.r_cc2" "2" "gnd" &&
-    (netOfPin nl "usb.j1" "A5" != netOfPin nl "usb.j1" "B5") &&
-    pinOnNet nl "usb.j1" "A1" "gnd" && pinOnNet nl "usb.j1" "B1" "gnd" && pinOnNet nl "usb.j1" "S1" "gnd"
-  allOk := (← runCheck "Sec 3/6| ERC-6: USB D+/D- polarity through ESD, independent CC1/CC2 5.1k pull-downs, GND/shield" usbOk) && allOk
-
-  -- ERC-7 (Sec 2 & 4): Battery JST + SPDT power switch + AO3401A P-FET reverse-blocking orientation + SS14 power path
-  let ppathOk :=
+  -- ERC-5 (Sec 2/6): Battery JST-PH (pwr.j2) -> SPDT slide switch (pwr.k1) -> vbat_raw/gnd
+  let batSwOk :=
     pinOnNet nl "pwr.j2" "2" "gnd" &&
     pinsConnected nl "pwr.j2" "1" "pwr.k1" "2" &&
-    pinOnNet nl "pwr.k1" "1" "vbat_raw" &&
-    pinOnNet nl "pwr.q1" "1" "vbus" &&
-    pinOnNet nl "pwr.q1" "3" "vbat_raw" &&
-    pinOnNet nl "pwr.q1" "2" "vsys" &&
-    twoPinBetween nl "pwr.r_gate" "vbus" "gnd" &&
-    pinOnNet nl "pwr.d_pwr" "2" "vbus" &&
-    pinOnNet nl "pwr.d_pwr" "1" "vsys"
-  allOk := (← runCheck "Sec 2/4| ERC-7: Battery JST/SPDT switch, AO3401A P-FET reverse-blocking & SS14 power path" ppathOk) && allOk
+    pinOnNet nl "pwr.k1" "1" "vbat_raw"
+  allOk := (← runCheck "Sec 2/6| ERC-5: Battery JST-PH -> MSK12C02 cut-off switch -> XIAO BAT+/BAT-" batSwOk) && allOk
 
-  -- ERC-8 (Sec 3 & 7): Tri-state MCP73831 STAT charge LED + GPIO-switched Logo LED polarity verified
+  -- ERC-6 (Sec 2/5): Both 74HC595D shift registers have VCC=vdd, GND=gnd, MR=vdd, OE=gnd
+  let hcPowerOk :=
+    pinOnNet nl "shifter.u2" "16" "vdd" && pinOnNet nl "shifter.u2" "8" "gnd" &&
+    pinOnNet nl "shifter.u2" "10" "vdd" && pinOnNet nl "shifter.u2" "13" "gnd" &&
+    pinOnNet nl "shifter.u3" "16" "vdd" && pinOnNet nl "shifter.u3" "8" "gnd" &&
+    pinOnNet nl "shifter.u3" "10" "vdd" && pinOnNet nl "shifter.u3" "13" "gnd"
+  allOk := (← runCheck "Sec 2/5| ERC-6: Both 74HC595D VCC/GND/MR(HIGH)/OE(LOW) pins verified" hcPowerOk) && allOk
+
+  -- ERC-7 (Sec 3/5): Hardware SPI daisy-chain (D8=SCK, D9=LATCH, D10=MOSI -> U2 -> Q7S -> U3)
+  let spiOk :=
+    pinOnNet nl "mcu.u1" "9" "spi_sck" &&
+    pinOnNet nl "shifter.u2" "11" "spi_sck" && pinOnNet nl "shifter.u3" "11" "spi_sck" &&
+    pinOnNet nl "mcu.u1" "10" "spi_latch" &&
+    pinOnNet nl "shifter.u2" "12" "spi_latch" && pinOnNet nl "shifter.u3" "12" "spi_latch" &&
+    pinOnNet nl "mcu.u1" "11" "spi_mosi" &&
+    pinOnNet nl "shifter.u2" "14" "spi_mosi" &&
+    pinsConnected nl "shifter.u2" "9" "shifter.u3" "14"
+  allOk := (← runCheck "Sec 3/5| ERC-7: Hardware SPI daisy-chain (D8=SCK, D9=LATCH, D10=MOSI -> U2 -> U3)" spiOk) && allOk
+
+  -- ERC-8 (Sec 5/10): All 10 matrix column outputs from 74HC595D pair (U2 Q0..Q7 -> col0..7, U3 Q0..Q1 -> col8..9)
+  let colsOk :=
+    pinOnNet nl "shifter.u2" "15" "col0" &&
+    pinOnNet nl "shifter.u2" "1"  "col1" &&
+    pinOnNet nl "shifter.u2" "2"  "col2" &&
+    pinOnNet nl "shifter.u2" "3"  "col3" &&
+    pinOnNet nl "shifter.u2" "4"  "col4" &&
+    pinOnNet nl "shifter.u2" "5"  "col5" &&
+    pinOnNet nl "shifter.u2" "6"  "col6" &&
+    pinOnNet nl "shifter.u2" "7"  "col7" &&
+    pinOnNet nl "shifter.u3" "15" "col8" &&
+    pinOnNet nl "shifter.u3" "1"  "col9"
+  allOk := (← runCheck "Sec 5/10| ERC-8: All 10 matrix column outputs (U2 Q0..Q7, U3 Q0..Q1) wired" colsOk) && allOk
+
+  -- ERC-9 (Sec 3/7): Spare 74HC595 #2 output Q2 (bit 10) drives Logo LED via 330 Ohm (anode->cathode->GND)
   let ledOk :=
-    pinOnNet nl "pwr.r_chg" "1" "vbus" &&
-    pinsConnected nl "pwr.r_chg" "2" "pwr.d_chg" "2" &&
-    pinsConnected nl "pwr.d_chg" "1" "pwr.u3" "1" &&
-    pinsConnected nl "mcu.u1" "47" "led.r1" "1" &&
+    pinsConnected nl "shifter.u3" "2" "led.r1" "1" &&
     pinsConnected nl "led.r1" "2" "led.d68" "2" &&
     pinOnNet nl "led.d68" "1" "gnd"
-  allOk := (← runCheck "Sec 3/7| ERC-8: Tri-state MCP73831.STAT charge LED & GPIO Logo LED polarity verified" ledOk) && allOk
+  allOk := (← runCheck "Sec 3/7| ERC-9: Spare 74HC595 Q10 drives Logo LED (330R + KT-0603R) polarity verified" ledOk) && allOk
 
-  -- ERC-9 (Sec 5): External 10 kOhm pull-up + 100 nF RC filter + switch on P0.18/nRESET
-  let rstOk :=
-    pinOnNet nl "mcu.u1" "40" "reset_n" &&
-    twoPinBetween nl "rst.r_rst" "vdd" "reset_n" &&
-    twoPinBetween nl "rst.c_rst" "reset_n" "gnd" &&
-    twoPinBetween nl "rst.sw68" "reset_n" "gnd"
-  allOk := (← runCheck "Sec 5  | ERC-9: Reset pin (P0.18) 10k pull-up + 100nF RC filter + SW68 verified" rstOk) && allOk
-
-  -- ERC-10 (Sec 5 & 7): SWD 4-pin debug header powered & wired
-  let swdOk :=
-    pinOnNet nl "swd" "1" "vdd" &&
-    pinsConnected nl "swd" "2" "mcu.u1" "51" &&
-    pinsConnected nl "swd" "3" "mcu.u1" "53" &&
-    pinOnNet nl "swd" "4" "gnd"
-  allOk := (← runCheck "Sec 5/7| ERC-10: SWD 4-pin debug header (VDD/SWDIO/SWDCLK/GND) verified" swdOk) && allOk
-
-  -- ERC-11 (Sec 2 & 3): Battery ADC divider + RC anti-alias filter into P0.02/AIN0
-  let adcOk :=
-    pinOnNet nl "mcu.u1" "11" "vbat_adc" &&
-    twoPinBetween nl "vbat_sense.r_top" "vbat_raw" "vbat_adc" &&
-    twoPinBetween nl "vbat_sense.r_bot" "vbat_adc" "gnd" &&
-    twoPinBetween nl "vbat_sense.c_filt" "vbat_adc" "gnd"
-  allOk := (← runCheck "Sec 2/3| ERC-11: Battery ADC divider (1.0M/2.0M Basic) + 100nF anti-alias filter -> AIN0" adcOk) && allOk
-
-  -- ERC-12 (Sec 2): Local ceramic decoupling/bulk capacitors on every power rail
+  -- ERC-10 (Sec 2): Local 100nF ceramic decoupling on both 74HC595D + 1uF bulk cap on 3V3
   let decapOk :=
-    twoPinBetween nl "usb.c_vbus" "vbus" "gnd" &&
-    twoPinBetween nl "pwr.c_bat" "vbat_raw" "gnd" &&
-    twoPinBetween nl "pwr.c_ldo_in" "vsys" "gnd" &&
-    twoPinBetween nl "pwr.c_ldo_out" "vdd" "gnd" &&
-    twoPinBetween nl "c_mcu_vdd" "vdd" "gnd"
-  allOk := (← runCheck "Sec 2  | ERC-12: Decoupling & bulk capacitors verified on all 4 power rails" decapOk) && allOk
+    twoPinBetween nl "shifter.c_u2" "vdd" "gnd" &&
+    twoPinBetween nl "shifter.c_u3" "vdd" "gnd" &&
+    twoPinBetween nl "c_vdd_bulk" "vdd" "gnd"
+  allOk := (← runCheck "Sec 2  | ERC-10: 100nF decoupling on U2/U3 & 1uF bulk cap on 3V3 verified" decapOk) && allOk
 
-  -- ERC-13 (Sec 7): All 7 test points wired to VBUS/VSYS/VBAT/VDD/VBAT_ADC and 2x GND
+  -- ERC-11 (Sec 7): All 5 SMD test points (VBUS, VDD, VBAT, GND x2) connected
   let tpOk :=
     pinOnNet nl "tps.tp_vbus" "1" "vbus" &&
-    pinOnNet nl "tps.tp_vsys" "1" "vsys" &&
-    pinOnNet nl "tps.tp_vbat" "1" "vbat_raw" &&
     pinOnNet nl "tps.tp_vdd" "1" "vdd" &&
-    pinOnNet nl "tps.tp_adc" "1" "vbat_adc" &&
+    pinOnNet nl "tps.tp_vbat" "1" "vbat_raw" &&
     pinOnNet nl "tps.tp_gnd1" "1" "gnd" &&
     pinOnNet nl "tps.tp_gnd2" "1" "gnd"
-  allOk := (← runCheck "Sec 7  | ERC-13: All 7 power/ADC/dual-GND test points connected" tpOk) && allOk
+  allOk := (← runCheck "Sec 7  | ERC-11: All 5 SMD power/dual-GND test points connected" tpOk) && allOk
 
-  -- ERC-14 (Sec 8 & 10): Full 65-key matrix (col -> SW -> D -> row), 18 MCU SSOT pins, 16 passive SSOT sync & 167 BOM footprints
+  -- ERC-12 (Sec 8/10): All 65 switch-diode matrix paths (8x10 col2row), 8 XIAO row SSOT pins, 4 R/C SSOT sync & BOM
   let matrixOk := DboardAlice15.allKeys.all fun k =>
     let base := s!"matrix.k_{k.ref.toLower}"
     let colNet := s!"col{k.col}"
@@ -330,8 +303,8 @@ def runAllErc (nl : Netlist) : IO Bool := do
     pinOnNet nl s!"{base}.sw" "1" colNet &&
     pinsConnected nl s!"{base}.sw" "2" s!"{base}.d" "2" &&
     pinOnNet nl s!"{base}.d" "1" rowNet
-  let mcuMatrixOk := DboardAlice15.mcuPinBindings.all fun b =>
-    if b.netName.startsWith "row" || b.netName.startsWith "col" then
+  let mcuRowOk := DboardAlice15.mcuPinBindings.all fun b =>
+    if b.netName.startsWith "row" then
       pinOnNet nl "mcu.u1" (toString b.padNum) b.netName
     else
       true
@@ -341,8 +314,8 @@ def runAllErc (nl : Netlist) : IO Bool := do
     (nl.comps.filter (fun c => c.footprint == "Resistor_SMD:R_0603_1608Metric")).length == DboardAlice15.allResistors.length &&
     (nl.comps.filter (fun c => c.footprint == "Capacitor_SMD:C_0603_1608Metric")).length == DboardAlice15.allCapacitors.length
   let bomOk := nl.comps.all (fun c => c.footprint != "" && c.part != "")
-  allOk := (← runCheck s!"Sec 8/10| ERC-14: All 65 matrix paths, 18 MCU pins, 16 SSOT R/C sync & {nl.comps.length} BOM footprints valid"
-    (matrixOk && mcuMatrixOk && ssotPassivesOk && bomOk)) && allOk
+  allOk := (← runCheck s!"Sec 8/10| ERC-12: All 65 matrix paths, 8 XIAO row pins, 4 SSOT R/C sync & {nl.comps.length} BOM footprints valid"
+    (matrixOk && mcuRowOk && ssotPassivesOk && bomOk)) && allOk
 
   pure allOk
 
@@ -369,7 +342,7 @@ def main (args : List String) : IO UInt32 := do
       IO.println s!"[Lean 4 ERC] Verifying {netPath} ({nl.comps.length} components, {nl.nets.length} nets)..."
       let ok ← NetlistErc.runAllErc nl
       if ok then
-        IO.println "[Lean 4 ERC] ALL 14 REAL-NETLIST ERC RULES PASSED (Sections 2–10 verified)!"
+        IO.println "[Lean 4 ERC] ALL 12 REAL-NETLIST ERC RULES PASSED (Sections 2–10 verified)!"
         pure 0
       else
         IO.eprintln "[Lean 4 ERC] ONE OR MORE ERC CHECKS FAILED!"
