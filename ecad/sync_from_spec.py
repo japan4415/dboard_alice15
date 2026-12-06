@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate atopile 65-key matrix & MCU pinout module from Lean-verified spec JSON."""
+"""Generate atopile 65-key matrix & wired 24-pin Pro Micro wiring from Lean-verified spec JSON."""
 import json
 from pathlib import Path
 
@@ -32,8 +32,6 @@ PIN_TO_SIGNAL = {
     22: "rst",
     23: "gnd_23",
     24: "raw",
-    25: "gnd_25",
-    26: "bat",
 }
 
 
@@ -45,7 +43,7 @@ def main() -> None:
     lines = [
         "# AUTO-GENERATED FROM spec/dboard_alice15.verified.json",
         "# Do not edit manually; update formal/DboardAlice15/Spec.lean and re-verify with Lean 4.",
-        'from "components.ato" import KeyCell, BLEMicroPro',
+        'from "components.ato" import KeyCell, ProMicro24Pin',
         "",
         "module VerifiedKeyMatrix:",
         '    """65-key 10x8 switch matrix verified by Lean 4 (injective, bounds-checked)."""',
@@ -69,11 +67,10 @@ def main() -> None:
 
     lines += [
         "module VerifiedMcuWiring:",
-        '    """BLE Micro Pro pin bindings verified by Lean 4 (unique, in 1..26)."""',
-        "    u1 = new BLEMicroPro",
+        '    """Wired 24-pin Pro Micro pin bindings verified by Lean 4 (unique, in 1..24)."""',
+        "    u1 = new ProMicro24Pin",
         "    signal gnd",
         "    signal vcc",
-        "    signal bat",
         "    signal reset",
     ]
     for r in range(10):
