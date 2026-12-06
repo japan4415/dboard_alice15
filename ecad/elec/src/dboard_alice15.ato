@@ -1,5 +1,5 @@
 # Top-level atopile design for dboard_alice15 ver.3 (onboard MDBT50Q-1MV2 PCBA + ZMK)
-from "components.ato" import USBTypeCFrontEnd, PowerAndLiPoCharger, BatteryVoltageSense, LogoLEDIndicator, ResetSwitchSMD, SWDPads4P
+from "components.ato" import USBTypeCFrontEnd, PowerAndLiPoCharger, BatteryVoltageSense, LogoLEDIndicator, ResetSwitchSMD, SWDPads4P, Capacitor0603
 from "matrix_generated.ato" import VerifiedKeyMatrix, VerifiedMcuWiring
 
 module DboardAlice15:
@@ -18,6 +18,10 @@ module DboardAlice15:
     led = new LogoLEDIndicator
     reset_sw = new ResetSwitchSMD
     swd = new SWDPads4P
+    c_mcu_vdd = new Capacitor0603
+    c_mcu_vdd.mpn = "CL10B104KB8NNNC"
+    c_mcu_vdd.lcsc_id = "C14663"
+    c_mcu_vdd.value = 100nF +/- 10%
 
     # Common rails
     usb.gnd ~ mcu.gnd
@@ -33,9 +37,11 @@ module DboardAlice15:
     usb.dp ~ mcu.usb_dp
     usb.dm ~ mcu.usb_dm
 
-    # 3.3V regulated supply
+    # 3.3V regulated supply + local 100nF RF decoupling right at MDBT50Q VDD/VDDH
     pwr.vdd_3v3 ~ mcu.vdd
     pwr.vdd_3v3 ~ swd.vdd
+    pwr.vdd_3v3 ~ c_mcu_vdd.p1
+    c_mcu_vdd.p2 ~ mcu.gnd
 
     # Battery ADC sense
     pwr.vbat_raw ~ vbat_sense.vbat

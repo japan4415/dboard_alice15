@@ -149,7 +149,7 @@ def main() -> None:
         rx_cu = round(cx_cu)
         ry_cu = round(cy_cu)
         phys_lines.append(
-            f"            <&key_physical_attrs {w_cu:3d} {h_cu:3d} {x_cu:4d} {y_cu:3d} ({rot_cdeg:5d}) {rx_cu:4d} {ry_cu:3d}>"
+            f"            <&key_physical_attrs {w_cu:3d} {h_cu:3d} {x_cu:4d} {y_cu:3d} ({rot_cdeg}) {rx_cu:4d} {ry_cu:3d}>"
         )
 
     BOARD_DIR.mkdir(parents=True, exist_ok=True)
@@ -241,7 +241,7 @@ def main() -> None:
     status = "okay";
 }};
 
-&usbd {{
+zephyr_udc0: &usbd {{
     status = "okay";
 }};
 
@@ -303,6 +303,9 @@ endif
         """CONFIG_SOC_SERIES_NRF52X=y
 CONFIG_SOC_NRF52840_QIAA=y
 CONFIG_BOARD_DBOARD_ALICE15_V3=y
+
+# Enable P0.18 hardware nRESET (SW68 bottom reset button & double-tap UF2 bootloader)
+CONFIG_GPIO_AS_PINRESET=y
 
 # Enable DCDC for ultra-low BLE power consumption
 CONFIG_BOARD_ENABLE_DCDC=y
