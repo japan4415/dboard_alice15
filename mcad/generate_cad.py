@@ -356,13 +356,14 @@ def main() -> None:
             extrude(amount=gasket_comp + 1.0)
         bottom_solid = bottom_solid - gp.part
 
-    # Rear USB-C port cutout (aligned with XIAO nRF52840 U1 onboard USB-C at x = -27.0)
+    # Rear USB-C port cutout (aligned with XIAO nRF52840 U1 onboard USB-C at x = -27.0,
+    # true USB-C centerline = z_pcb_top + 3.0 = 10.6 mm; cutout Z = [5.6, 13.6] -> clears 6.4mm plug even at -1.5mm flex!)
     u1 = comps["U1"]
-    usb_z_bot = z_pcb_top + 0.6   # 8.2 mm (XIAO 1.6mm board + USB-C shell up to ~12.6mm; cutout 8.2..16.2mm)
+    usb_z_bot = z_pcb_top - 2.0   # 5.6 mm .. 13.6 mm (clears rest 7.4..13.8 and flexed 5.9..12.3 mm!)
     with BuildPart() as p_usb_cut:
         with BuildSketch(Location((u1["x_mm"], y_max - wall_margin / 2.0, usb_z_bot))):
             Rectangle(usb_w, wall_margin + 6.0)
-        extrude(amount=usb_h)
+        extrude(amount=usb_h + 1.0)   # 9.0 mm tall (5.6 .. 14.6 mm) -> clears both rest and -1.5 mm flexed plug!
     bottom_solid = bottom_solid - p_usb_cut.part
 
     # Left-edge Power Slide Switch (K1: MSK12C02 at y = 97.0) actuator cutout
@@ -574,12 +575,20 @@ def main() -> None:
         extrude(amount=z_elec_ceiling - z_floor_0 - 1.0)
     rf_keepout_column = p_rf_col.part
 
-    # USB-C plug & K1 actuator access clearance envelopes
+    # USB-C plug clearance envelopes anchored to true XIAO USB-C centerline (z_pcb_top + 3.0 = 10.6 mm)
+    # Checked at BOTH rest (7.4..13.8 mm) AND max downward gasket flex (-1.5 mm -> 5.9..12.3 mm)!
+    usb_center_z = z_pcb_top + 3.0
     with BuildPart() as p_usb_plug:
-        with BuildSketch(Location((u1["x_mm"], y_max - wall_margin / 2.0, usb_z_bot + 0.8))):
+        with BuildSketch(Location((u1["x_mm"], y_max - wall_margin / 2.0, usb_center_z - 3.2))):
             Rectangle(12.0, wall_margin + 8.0)
         extrude(amount=6.4)
     usb_plug_clearance = p_usb_plug.part
+
+    with BuildPart() as p_usb_plug_flex:
+        with BuildSketch(Location((u1["x_mm"], y_max - wall_margin / 2.0, usb_center_z - 3.2 - max_flex))):
+            Rectangle(12.0, wall_margin + 8.0)
+        extrude(amount=6.4)
+    usb_plug_flexed = p_usb_plug_flex.part
 
     with BuildPart() as p_pwr_access:
         with BuildSketch(Location((x_min + wall_margin / 2.0, k1["y_mm"], pwr_z_bot + 0.5))):
@@ -622,6 +631,8 @@ def main() -> None:
     assert_zero_interference("rf_antenna_keepout_3d", rf_keepout_column, "65_switches", switches_compound)
     assert_zero_interference("usb_plug_clearance", usb_plug_clearance, "bottom_case", bottom_solid)
     assert_zero_interference("usb_plug_clearance", usb_plug_clearance, "top_case", top_solid)
+    assert_zero_interference("usb_plug_flexed", usb_plug_flexed, "bottom_case", bottom_solid)
+    assert_zero_interference("usb_plug_flexed", usb_plug_flexed, "top_case", top_solid)
     assert_zero_interference("pwr_sw_access", pwr_sw_access, "bottom_case", bottom_solid)
     assert_zero_interference("pwr_sw_access", pwr_sw_access, "top_case", top_solid)
     assert_zero_interference("pwr_sw_access", pwr_sw_access, "m3_inserts", m3_inserts_compound)
@@ -670,7 +681,7 @@ def main() -> None:
     bb_bot = bottom_print.bounding_box()
     bb_top = top_print.bounding_box()
     print(
-        f"[build123d] Exported v3 slim print-ready CAD to {OUT_DIR.relative_to(ROOT)}/\n"
+        f"[build123d] Exported v4 MJF slim print-ready CAD to {OUT_DIR.relative_to(ROOT)}/\n"
         f"            assembled (5 deg desk): {bb_desk.size.X:.2f} x {bb_desk.size.Y:.2f} x {bb_desk.size.Z:.2f} mm\n"
         f"            bottom_case_print.stl : {bb_bot.size.X:.2f} x {bb_bot.size.Y:.2f} x {bb_bot.size.Z:.2f} mm (Z_min={bb_bot.min.Z:.3f})\n"
         f"            top_case_print.stl    : {bb_top.size.X:.2f} x {bb_top.size.Y:.2f} x {bb_top.size.Z:.2f} mm (Z_min={bb_top.min.Z:.3f})"

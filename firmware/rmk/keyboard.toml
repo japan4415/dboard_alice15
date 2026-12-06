@@ -1,5 +1,11 @@
 # AUTO-GENERATED FROM spec/dboard_alice15.verified.json
 # Hardware: Seeed Studio XIAO nRF52840 (TELEC 211-220207) + 2x 74HC595D (8x10 Hc595Matrix + Q10 Logo LED)
+# Note: Hc595Matrix is instantiated via Rust API in src/main.rs:
+#   Rows (8)  = P0_02, P0_03, P0_28, P0_29, P0_04, P0_05, P1_11, P1_12 (XIAO D0..D7)
+#   SPI SCK   = P1_13 (XIAO D8)
+#   SPI LATCH = P1_14 (XIAO D9 / RCLK)
+#   SPI MOSI  = P1_15 (XIAO D10 / DS)
+#   Logo LED  = 74HC595 #2 Q2 (bit 10, preserved across scans via LogoLedSpiDevice in src/main.rs)
 
 [keyboard]
 board = "XIAO BLE"
@@ -14,15 +20,6 @@ usb_enable = true
 rows = 8
 cols = 10
 layers = 2
-
-[matrix]
-# Driven by custom 2x 74HC595D Hc595Matrix in src/main.rs:
-#   SPI SCK   = P1_13 (XIAO D8)
-#   SPI LATCH = P1_14 (XIAO D9 / RCLK)
-#   SPI MOSI  = P1_15 (XIAO D10 / DS)
-#   Logo LED  = 74HC595 #2 Q2 (bit 10)
-row_pins = ["P0_02", "P0_03", "P0_28", "P0_29", "P0_04", "P0_05", "P1_11", "P1_12"]
-col2row = true
 
 [ble]
 enabled = true

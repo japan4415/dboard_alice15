@@ -49,7 +49,7 @@ uv pip install --python .venv/bin/python -r requirements.txt
 ### ケース B：回路ブロック・定格・部品を追加・変更する
 1. 汎用コンポーネントやサブ回路は `ecad/elec/src/components.ato`、トップレベル接続は `ecad/elec/src/dboard_alice15.ato` を編集します。
 2. 電圧・電流・分圧などの電気的制約は `atopile` の `assert` として明示し、システム全体の定格・ディレーティング・保護回路仕様は `formal/DboardAlice15/SchematicChecklist.lean`、実ネットリストの接続 ERC ルールは `formal/NetlistErc.lean` にも反映します。
-3. `./scripts/verify_all.sh` でアサーション・BOM・ネットリスト生成および Lean 4 の 14 ルール実ネットリスト ERC 通過を確認します。
+3. `./scripts/verify_all.sh` でアサーション・BOM・ネットリスト生成および Lean 4 の 12 ルール実ネットリスト ERC 通過を確認します。
 
 ### ケース C：ケース構造・プレート形状・ネジ穴配置を変更する
 1. `mcad/generate_cad.py` のパラメータ（`WALL_MARGIN_MM`, `CORNER_FILLET_MM`, `compute_mounting_holes` 等）や形状生成ロジックを編集します。
@@ -69,10 +69,10 @@ uv pip install --python .venv/bin/python -r requirements.txt
 | `plate_cutouts_separated_by_4_3mm` | プレート上のスイッチ・スタビライザー穴間リブが 4.30 mm 未満。プレート強度不足の恐れあり |
 | `plate_cutouts_inside_board_by_2_4mm` | スイッチ・スタビライザー穴が基板外枠に近すぎる（2.40 mm 未満）か外にはみ出している |
 | `same_side_components_non_overlapping` | 基板の同じ面（`top`/`bottom`）にある電子部品同士が干渉している |
-| `antenna_keepout_clear_of_components` / `switches` | BLE アンテナ Keep-out 領域（`5.5 × 14.5 mm`）に部品・LiPo・スイッチが接近しすぎている |
+| `antenna_keepout_clear_of_components` / `switches` | BLE アンテナ Keep-out 領域（`10.0 × 4.0 mm`）に部品・LiPo・スイッチが接近しすぎている |
 | `gasket_case_spec_valid` | ガスケット圧縮率・床厚・薄型 LiPo／ハンダピンたわみ余裕・天井余裕・M3 インサート肉厚のいずれかが破綻 |
-| `matrix_cells_unique` / `mcu_pins_valid_and_unique` | 同じ `(row, col)` や同じ `MDBT50Q-1MV2` パッド／ZMK GPIO が重複割当されている |
-| `electrical_ratings_safe` | VDD 範囲・LiPo 0.5C 充電上限・ADC 分圧上限（≤ 3.1V）・LED 電流範囲（5〜20 mA）のいずれかが破綻 |
+| `matrix_cells_unique` / `mcu_pins_valid_and_unique` | 同じ `(row, col)` や同じ `XIAO nRF52840` パッド／GPIO が重複割当されている |
+| `electrical_ratings_safe` | VDD 範囲・LiPo 0.5C 充電上限・ADC 分圧上限（≤ 3.1V）・`74HC595` LED 電流範囲（2〜6 mA）のいずれかが破綻 |
 
 ### build123d の 3D 干渉チェックが失敗した場合
 `3D INTERFERENCE DETECTED: <partA> intersects <partB> by <vol> mm^3!` が表示されます。

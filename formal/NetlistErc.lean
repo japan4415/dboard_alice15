@@ -232,12 +232,12 @@ def runAllErc (nl : Netlist) : IO Bool := do
     pinOnNet nl "mcu.u1" "16" "gnd"
   allOk := (← runCheck "Sec 2/5| ERC-4: XIAO nRF52840 3V3/GND/5V/BAT+/BAT- pins connected" xiaoPowerOk) && allOk
 
-  -- ERC-5 (Sec 2/6): Battery JST-PH (pwr.j2) -> SPDT slide switch (pwr.k1) -> vbat_raw/gnd
+  -- ERC-5 (Sec 2/6): Battery JST-PH (Seeed/Adafruit/Akizuki polarity: Pin 1=GND, Pin 2=VBAT+) -> SPDT switch -> XIAO BAT+
   let batSwOk :=
-    pinOnNet nl "pwr.j2" "2" "gnd" &&
-    pinsConnected nl "pwr.j2" "1" "pwr.k1" "2" &&
+    pinOnNet nl "pwr.j2" "1" "gnd" &&
+    pinsConnected nl "pwr.j2" "2" "pwr.k1" "2" &&
     pinOnNet nl "pwr.k1" "1" "vbat_raw"
-  allOk := (← runCheck "Sec 2/6| ERC-5: Battery JST-PH -> MSK12C02 cut-off switch -> XIAO BAT+/BAT-" batSwOk) && allOk
+  allOk := (← runCheck "Sec 2/6| ERC-5: Battery JST-PH (Pin1=GND, Pin2=VBAT+) -> MSK12C02 cut-off -> XIAO BAT+" batSwOk) && allOk
 
   -- ERC-6 (Sec 2/5): Both 74HC595D shift registers have VCC=vdd, GND=gnd, MR=vdd, OE=gnd
   let hcPowerOk :=

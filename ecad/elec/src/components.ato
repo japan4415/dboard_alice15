@@ -52,8 +52,9 @@ component JST_PH_2P:
     footprint = "Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal"
     mpn = "XY-S2B-PH-SM4-TB"
     lcsc_id = "C54582899"  # SMD right-angle 2.0mm PH, Min Qty 1, Economic PCBA OK
-    signal plus ~ pin 1
-    signal minus ~ pin 2
+    # Seeed Studio / Adafruit / Switch Science / Akizuki 1S LiPo convention: Pin 1 = GND (black), Pin 2 = VBAT+ (red)
+    signal minus ~ pin 1
+    signal plus ~ pin 2
 
 component SlideSwitchMSK12C02:
     footprint = "Button_Switch_SMD:SW_SPDT_PCM12"
