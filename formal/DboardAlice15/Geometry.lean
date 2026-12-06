@@ -99,8 +99,7 @@ def separatedOnAxis (a b : OBB) (nx ny minGapUm : Int) : Bool :=
     let gap := max (bMin - aMax) (aMin - bMax)
     decide (gap > 0 ∧ gap * gap ≥ minGapUm * minGapUm * l2)
 
-/-- Separating Axis Theorem (SAT) for two OBBs using their 4 unique edge normals.
-    If true, the Euclidean distance between `a` and `b` is strictly ≥ `minGapUm`. -/
+/-- Separating Axis Theorem (SAT) for two OBBs using their 4 unique edge normals. -/
 def obbSeparatedBy (a b : OBB) (minGapUm : Int) : Bool :=
   let axes : List (Int × Int) :=
     [ (-(a.p1.y - a.p0.y), a.p1.x - a.p0.x),
@@ -152,29 +151,43 @@ def ptInsideConvexWithMargin (verts : List Pt) (minMarginUm : Int) (pt : Pt) : B
 def obbInsideConvexWithMargin (verts : List Pt) (minMarginUm : Int) (b : OBB) : Bool :=
   b.corners.all (ptInsideConvexWithMargin verts minMarginUm)
 
-/-- Parametric Z-axis & wall specification for a 3D-printed gasket-mount enclosure (µm). -/
+/-- RF Antenna Keep-Out Zone (no copper, no switches, no LiPo battery, no other components). -/
+structure KeepOutZone where
+  name     : String
+  center   : Pt
+  widthUm  : Int
+  heightUm : Int
+  deriving Repr, DecidableEq
+
+def KeepOutZone.toOBB (z : KeepOutZone) : OBB :=
+  obbFromCenter z.center z.widthUm z.heightUm .deg0
+
+/-- Parametric Z-axis & wall specification for ver.3 ultra-slim 3D-printed gasket-mount PCBA case (µm). -/
 structure GasketCaseSpec where
-  typingTiltDeg          : Int  -- 5 deg ergonomic wedge tilt
-  bottomFloorMinUm       : Int  -- minimum 3D-printed bottom shell thickness at front edge (3000 µm)
-  underPcbCavityUm       : Int  -- cavity below PCB for solder pins + gasket flex travel (6000 µm)
-  pcbThicknessUm         : Int  -- standard 1.6 mm PCB (1600 µm)
-  switchPlateGapUm       : Int  -- MX switch housing gap PCB top -> plate bottom (3500 µm)
-  topPlateUm             : Int  -- separate FR4/Alu/Acrylic switch plate thickness (1500 µm)
-  topBezelAbovePlateUm   : Int  -- top case height above plate top (7500 µm)
-  electronicsDeckUm      : Int  -- top cover deck thickness over Pro Micro bay (2000 µm)
-  gasketUncompressedUm   : Int  -- PORON / silicone foam strip free height (3000 µm)
-  gasketCompressedUm     : Int  -- compressed gasket height inside pocket (2000 µm)
-  gasketMaxTravelUm      : Int  -- worst-case dynamic downward flex travel (1500 µm)
-  solderPinDepthUm       : Int  -- through-hole switch pin protrusion below PCB (3300 µm)
-  proMicroHeightUm       : Int  -- wired Pro Micro + header height above PCB (8500 µm)
-  wallMarginUm           : Int  -- case outer wall offset from boardOutline (11000 µm)
-  pcbClearanceUm         : Int  -- radial clearance between PCB/plate and rigid inner wall (1000 µm)
-  gasketTabProtrusionUm  : Int  -- gasket tab extension beyond boardOutline (6000 µm)
-  gasketTabWidthUm       : Int  -- gasket tab width along edge (18000 µm)
-  m3InsertHoleDiaUm      : Int  -- heat-set M3 brass insert hole diameter (4200 µm)
-  m3InsertRadiusFromBoardUm : Int -- radial offset of M3 insert center from boardOutline (5500 µm)
-  usbCutoutWidthUm       : Int  -- rear USB-C port slot width (14000 µm)
-  usbCutoutHeightUm      : Int  -- rear USB-C port slot height (9000 µm)
+  typingTiltDeg             : Int  -- 5 deg ergonomic wedge tilt
+  bottomFloorMinUm          : Int  -- minimum 3D-printed bottom shell thickness at front edge (3000 µm)
+  underPcbCavityUm          : Int  -- cavity below PCB for thin LiPo (3.8 mm) / solder pins + 1.5 mm flex (6000 µm)
+  pcbThicknessUm            : Int  -- standard 1.6 mm PCB (1600 µm)
+  switchPlateGapUm          : Int  -- MX switch housing gap PCB top -> plate bottom (3500 µm)
+  topPlateUm                : Int  -- separate FR4/Alu/Acrylic switch plate thickness (1500 µm)
+  topBezelAbovePlateUm      : Int  -- slim top case height above plate top (6000 µm)
+  electronicsDeckUm         : Int  -- top cover deck thickness over MDBT50Q electronics bay (2000 µm)
+  gasketUncompressedUm      : Int  -- PORON / silicone foam strip free height (3000 µm)
+  gasketCompressedUm        : Int  -- compressed gasket height inside pocket (2000 µm)
+  gasketMaxTravelUm         : Int  -- worst-case dynamic downward flex travel (1500 µm)
+  solderPinDepthUm          : Int  -- through-hole switch pin protrusion below PCB (3300 µm)
+  lipoThicknessUm           : Int  -- thin LiPo cell (381634 / 301535) thickness under PCB (3800 µm)
+  onboardMaxTopHeightUm     : Int  -- tallest top-side PCBA component (USB-C 3.2 mm > MDBT50Q 2.05 mm) (3200 µm)
+  wallMarginUm              : Int  -- case outer wall offset from boardOutline (11000 µm)
+  pcbClearanceUm            : Int  -- radial clearance between PCB/plate and rigid inner wall (1000 µm)
+  gasketTabProtrusionUm     : Int  -- gasket tab extension beyond boardOutline (6000 µm)
+  gasketTabWidthUm          : Int  -- gasket tab width along edge (18000 µm)
+  m3InsertHoleDiaUm         : Int  -- heat-set M3 brass insert hole diameter (4200 µm)
+  m3InsertRadiusFromBoardUm : Int  -- radial offset of M3 insert center from boardOutline (5500 µm)
+  usbCutoutWidthUm          : Int  -- rear USB-C port slot width (14000 µm)
+  usbCutoutHeightUm         : Int  -- rear USB-C port slot height (8000 µm)
+  pwrSwCutoutWidthUm        : Int  -- left-edge power slide switch actuator slot width (9000 µm)
+  pwrSwCutoutHeightUm       : Int  -- left-edge power slide switch actuator slot height (5000 µm)
   deriving Repr, DecidableEq
 
 /-- Board-local case height (perpendicular to typing plane, excluding rear tilt wedge). -/
@@ -182,16 +195,7 @@ def GasketCaseSpec.boardLocalHeightUm (z : GasketCaseSpec) : Int :=
   z.bottomFloorMinUm + z.underPcbCavityUm + z.pcbThicknessUm +
   z.switchPlateGapUm + z.topPlateUm + z.topBezelAbovePlateUm
 
-/-- Formal validity predicate for a 3D-printed gasket-mount wired Pro Micro case:
-    1. Positive thicknesses and 3D-printable minimum floor (≥ 2.5 mm)
-    2. Exact Cherry MX 5.0 mm plate+gap seating (1.5 mm separate plate + 3.5 mm gap)
-    3. Under-PCB cavity accommodates solder pins + dynamic gasket flex + ≥ 1.0 mm safety margin
-    4. Gasket compression strictly within 20%–50% (compressed < uncompressed, 2*compressed ≥ uncompressed)
-    5. Bottom gasket ledge stays ≥ 1.0 mm above PCB top (so PCB floats cleanly on switches)
-    6. Top case electronics bay ceiling (under 2.0 mm deck) clears Pro Micro by ≥ 2.0 mm
-    7. Outer wall outside gasket tab is ≥ 4.0 mm thick (strong FDM outer shell)
-    8. M3 heat-set insert hole has ≥ 2.0 mm solid plastic wall on both inner and outer sides
-    9. Typing tilt angle within ergonomic range [0°, 8°]. -/
+/-- Formal validity predicate for ver.3 onboard MDBT50Q-1MV2 gasket-mount 3D-printed case. -/
 def GasketCaseSpec.isValid (z : GasketCaseSpec) : Prop :=
   z.typingTiltDeg ≥ 0 ∧ z.typingTiltDeg ≤ 8 ∧
   z.bottomFloorMinUm ≥ 2500 ∧
@@ -199,26 +203,29 @@ def GasketCaseSpec.isValid (z : GasketCaseSpec) : Prop :=
   z.topPlateUm = 1500 ∧
   z.switchPlateGapUm + z.topPlateUm = 5000 ∧
   z.underPcbCavityUm ≥ z.solderPinDepthUm + z.gasketMaxTravelUm + 1000 ∧
+  z.underPcbCavityUm ≥ z.lipoThicknessUm + z.gasketMaxTravelUm + 500 ∧
   z.gasketCompressedUm > 0 ∧
   z.gasketCompressedUm < z.gasketUncompressedUm ∧
   2 * z.gasketCompressedUm ≥ z.gasketUncompressedUm ∧
   z.switchPlateGapUm ≥ z.gasketCompressedUm + 1000 ∧
-  z.topBezelAbovePlateUm ≥ z.gasketCompressedUm + 4000 ∧
-  z.switchPlateGapUm + z.topPlateUm + z.topBezelAbovePlateUm - z.electronicsDeckUm ≥ z.proMicroHeightUm + 2000 ∧
+  z.topBezelAbovePlateUm ≥ z.gasketCompressedUm + 3500 ∧
+  z.switchPlateGapUm + z.topPlateUm + z.topBezelAbovePlateUm - z.electronicsDeckUm ≥ z.onboardMaxTopHeightUm + 3000 ∧
   z.pcbClearanceUm ≥ 800 ∧
   z.gasketTabProtrusionUm ≥ z.pcbClearanceUm + 4000 ∧
   z.wallMarginUm - z.gasketTabProtrusionUm ≥ 4000 ∧
   (z.m3InsertRadiusFromBoardUm - z.pcbClearanceUm) * 2 ≥ z.m3InsertHoleDiaUm + 4000 ∧
   (z.wallMarginUm - z.m3InsertRadiusFromBoardUm) * 2 ≥ z.m3InsertHoleDiaUm + 4000 ∧
   z.usbCutoutWidthUm ≥ 12000 ∧
-  z.usbCutoutHeightUm ≥ 8000
+  z.usbCutoutHeightUm ≥ 7500 ∧
+  z.pwrSwCutoutWidthUm ≥ 8000 ∧
+  z.pwrSwCutoutHeightUm ≥ 4000
 
-/-- Parametric theorem: Any valid 3D-printed gasket case has board-local height strictly
-    exceeding floor + solder pins + dynamic flex + PCB + Pro Micro + deck + 3.0 mm total clearance. -/
+/-- Parametric theorem: Any valid ver.3 gasket case guarantees total height exceeds
+    floor + thin LiPo + max flex + PCB + onboard electronics + deck + 3.5 mm combined clearance. -/
 theorem valid_gasket_stackup_safe (z : GasketCaseSpec) (h : z.isValid) :
     z.boardLocalHeightUm ≥
-      z.bottomFloorMinUm + z.solderPinDepthUm + z.gasketMaxTravelUm +
-      z.pcbThicknessUm + z.proMicroHeightUm + z.electronicsDeckUm + 3000 := by
+      z.bottomFloorMinUm + z.lipoThicknessUm + z.gasketMaxTravelUm +
+      z.pcbThicknessUm + z.onboardMaxTopHeightUm + z.electronicsDeckUm + 3500 := by
   unfold GasketCaseSpec.isValid at h
   unfold GasketCaseSpec.boardLocalHeightUm
   omega

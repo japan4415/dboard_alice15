@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate atopile 65-key matrix & wired 24-pin Pro Micro wiring from Lean-verified spec JSON."""
+"""Generate atopile 65-key matrix & Raytac MDBT50Q-1MV2 wiring from Lean-verified spec JSON."""
 import json
 from pathlib import Path
 
@@ -7,31 +7,38 @@ ROOT = Path(__file__).resolve().parent.parent
 SPEC_PATH = ROOT / "spec" / "dboard_alice15.verified.json"
 OUT_PATH = ROOT / "ecad" / "elec" / "src" / "matrix_generated.ato"
 
-PIN_TO_SIGNAL = {
-    1: "tx0_d3",
-    2: "rx1_d2",
-    3: "gnd_3",
-    4: "gnd_4",
-    5: "d1_sda",
-    6: "d0_scl",
-    7: "d4",
-    8: "c6",
-    9: "d7",
-    10: "e6",
-    11: "b4",
-    12: "b5",
-    13: "b6",
-    14: "b2",
-    15: "b3",
-    16: "b1",
-    17: "f7_a0",
-    18: "f6_a1",
-    19: "f5_a2",
-    20: "f4_a3",
-    21: "vcc",
-    22: "rst",
-    23: "gnd_23",
-    24: "raw",
+PAD_TO_SIGNAL = {
+    1: "gnd_1",
+    2: "gnd_2",
+    11: "p0_02_ain0",
+    15: "gnd_15",
+    20: "p0_04",
+    21: "p0_05",
+    22: "p0_06",
+    23: "p0_07",
+    24: "p0_08",
+    25: "p1_08",
+    26: "p1_09",
+    27: "p0_11",
+    28: "vdd",
+    30: "vddh",
+    31: "vbus",
+    34: "usb_dm",
+    35: "usb_dp",
+    36: "p0_14",
+    37: "p0_13",
+    38: "p0_16",
+    39: "p0_15",
+    40: "p0_18_nrst",
+    41: "p0_17",
+    42: "p0_19",
+    43: "p0_21",
+    44: "p0_20",
+    45: "p0_23",
+    46: "p0_22",
+    47: "p1_00",
+    51: "swdio",
+    53: "swdclk",
 }
 
 
@@ -43,7 +50,7 @@ def main() -> None:
     lines = [
         "# AUTO-GENERATED FROM spec/dboard_alice15.verified.json",
         "# Do not edit manually; update formal/DboardAlice15/Spec.lean and re-verify with Lean 4.",
-        'from "components.ato" import KeyCell, ProMicro24Pin',
+        'from "components.ato" import KeyCell, MDBT50Q_1MV2',
         "",
         "module VerifiedKeyMatrix:",
         '    """65-key 10x8 switch matrix verified by Lean 4 (injective, bounds-checked)."""',
@@ -67,11 +74,18 @@ def main() -> None:
 
     lines += [
         "module VerifiedMcuWiring:",
-        '    """Wired 24-pin Pro Micro pin bindings verified by Lean 4 (unique, in 1..24)."""',
-        "    u1 = new ProMicro24Pin",
+        '    """Raytac MDBT50Q-1MV2 (nRF52840, 61-pad) bindings verified by Lean 4."""',
+        "    u1 = new MDBT50Q_1MV2",
         "    signal gnd",
-        "    signal vcc",
+        "    signal vdd",
+        "    signal vbus",
+        "    signal usb_dp",
+        "    signal usb_dm",
+        "    signal vbat_adc",
         "    signal reset",
+        "    signal led_ctrl",
+        "    signal swdio",
+        "    signal swdclk",
     ]
     for r in range(10):
         lines.append(f"    signal row{r}")
@@ -81,12 +95,12 @@ def main() -> None:
 
     for b in mcu_pins:
         net = b["net"].lower()
-        pin = b["pin"]
-        sig = PIN_TO_SIGNAL[pin]
+        pad = b["pad"]
+        sig = PAD_TO_SIGNAL[pad]
         lines.append(f"    {net} ~ u1.{sig}")
 
     OUT_PATH.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"[ecad] Generated {OUT_PATH.relative_to(ROOT)} ({len(keys)} keys, {len(mcu_pins)} MCU pins)")
+    print(f"[ecad] Generated {OUT_PATH.relative_to(ROOT)} ({len(keys)} keys, {len(mcu_pins)} MDBT50Q pads)")
 
 
 if __name__ == "__main__":

@@ -1,33 +1,127 @@
-# Reusable hardware components and circuit blocks for dboard_alice15 ver.2 (wired Pro Micro)
+# JLCPCB PCBA hardware components & verified subcircuits for dboard_alice15 ver.3
+# MCU: Raytac MDBT50Q-1MV2 (nRF52840, TELEC certified)
 
-component ProMicro24Pin:
-    footprint = "discord_original:ProMicro"
-    mpn = "PRO-MICRO-USBC-24P"
-    # Standard 24-pin wired Pro Micro (compatible with ATmega32U4 5V and RP2040 3.3V)
-    signal tx0_d3 ~ pin 1
-    signal rx1_d2 ~ pin 2
-    signal gnd_3 ~ pin 3
-    signal gnd_4 ~ pin 4
-    signal d1_sda ~ pin 5
-    signal d0_scl ~ pin 6
-    signal d4 ~ pin 7
-    signal c6 ~ pin 8
-    signal d7 ~ pin 9
-    signal e6 ~ pin 10
-    signal b4 ~ pin 11
-    signal b5 ~ pin 12
-    signal b6 ~ pin 13
-    signal b2 ~ pin 14
-    signal b3 ~ pin 15
-    signal b1 ~ pin 16
-    signal f7_a0 ~ pin 17
-    signal f6_a1 ~ pin 18
-    signal f5_a2 ~ pin 19
-    signal f4_a3 ~ pin 20
-    signal vcc ~ pin 21
-    signal rst ~ pin 22
-    signal gnd_23 ~ pin 23
-    signal raw ~ pin 24
+component MDBT50Q_1MV2:
+    footprint = "RF_Module:Raytac_MDBT50Q-1MV2"
+    mpn = "MDBT50Q-1MV2"
+    lcsc_id = "C5118824"
+    # Official 61-pad Raytac MDBT50Q-1MV2 pinout (used signals)
+    signal gnd_1 ~ pin 1
+    signal gnd_2 ~ pin 2
+    signal p0_02_ain0 ~ pin 11
+    signal gnd_15 ~ pin 15
+    signal p0_04 ~ pin 20
+    signal p0_05 ~ pin 21
+    signal p0_06 ~ pin 22
+    signal p0_07 ~ pin 23
+    signal p0_08 ~ pin 24
+    signal p1_08 ~ pin 25
+    signal p1_09 ~ pin 26
+    signal p0_11 ~ pin 27
+    signal vdd ~ pin 28
+    signal vddh ~ pin 30
+    signal vbus ~ pin 31
+    signal usb_dm ~ pin 34
+    signal usb_dp ~ pin 35
+    signal p0_14 ~ pin 36
+    signal p0_13 ~ pin 37
+    signal p0_16 ~ pin 38
+    signal p0_15 ~ pin 39
+    signal p0_18_nrst ~ pin 40
+    signal p0_17 ~ pin 41
+    signal p0_19 ~ pin 42
+    signal p0_21 ~ pin 43
+    signal p0_20 ~ pin 44
+    signal p0_23 ~ pin 45
+    signal p0_22 ~ pin 46
+    signal p1_00 ~ pin 47
+    signal swdio ~ pin 51
+    signal swdclk ~ pin 53
+
+component USBTypeC16P:
+    footprint = "Connector_USB:USB_C_Receptacle_HRO_TYPE-C-31-M-12"
+    mpn = "TYPE-C-31-M-12"
+    lcsc_id = "C165948"
+    signal gnd ~ pin A1
+    signal vbus ~ pin A4
+    signal cc1 ~ pin A5
+    signal dp1 ~ pin A6
+    signal dm1 ~ pin A7
+    signal dm2 ~ pin B7
+    signal dp2 ~ pin B6
+    signal cc2 ~ pin B5
+    signal vbus_b ~ pin B4
+    signal gnd_b ~ pin B1
+    signal shield ~ pin S1
+
+component USBLC6_2SC6:
+    footprint = "Package_TO_SOT_SMD:SOT-23-6"
+    mpn = "USBLC6-2SC6"
+    lcsc_id = "C7519"
+    signal io1_a ~ pin 1
+    signal gnd ~ pin 2
+    signal io2_a ~ pin 3
+    signal io2_b ~ pin 4
+    signal vbus ~ pin 5
+    signal io1_b ~ pin 6
+
+component MCP73831:
+    footprint = "Package_TO_SOT_SMD:SOT-23-5"
+    mpn = "MCP73831T-2ACI/OT"
+    lcsc_id = "C424093"
+    signal stat ~ pin 1
+    signal vss ~ pin 2
+    signal vbat ~ pin 3
+    signal vdd ~ pin 4
+    signal prog ~ pin 5
+
+component AP2112K_3V3:
+    footprint = "Package_TO_SOT_SMD:SOT-23-5"
+    mpn = "AP2112K-3.3TRG1"
+    lcsc_id = "C51118"
+    signal vin ~ pin 1
+    signal gnd ~ pin 2
+    signal en ~ pin 3
+    signal vout ~ pin 5
+
+component AO3401A:
+    footprint = "Package_TO_SOT_SMD:SOT-23"
+    mpn = "AO3401A"
+    lcsc_id = "C15127"
+    signal gate ~ pin 1
+    signal source ~ pin 2
+    signal drain ~ pin 3
+
+component SchottkySS14:
+    footprint = "Diode_SMD:D_SMA"
+    mpn = "SS14"
+    lcsc_id = "C2480"
+    signal cathode ~ pin 1
+    signal anode ~ pin 2
+
+component JST_PH_2P:
+    footprint = "Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal"
+    mpn = "S2B-PH-SM4-TB"
+    lcsc_id = "C131337"
+    signal plus ~ pin 1
+    signal minus ~ pin 2
+
+component SlideSwitchMSK12C02:
+    footprint = "Button_Switch_SMD:SW_SPDT_PCM12"
+    mpn = "MSK12C02"
+    lcsc_id = "C431540"
+    signal a ~ pin 1
+    signal com ~ pin 2
+    signal b ~ pin 3
+
+component SWDPads4P:
+    footprint = "Connector_PinHeader_2.54mm:PinHeader_1x04_P2.54mm_Vertical"
+    mpn = "SWD-4P-PADS"
+    lcsc_id = "SWD-4P"
+    signal vdd ~ pin 1
+    signal swdio ~ pin 2
+    signal swdclk ~ pin 3
+    signal gnd ~ pin 4
 
 component SwitchMXAlps:
     footprint = "discord_original:Switch_MX_Alps_1U"
@@ -35,62 +129,241 @@ component SwitchMXAlps:
     signal p1 ~ pin 1
     signal p2 ~ pin 2
 
-component Diode1206:
-    footprint = "Diode_SMD:D_1206_3216Metric_Pad1.42x1.75mm_HandSolder"
-    mpn = "1N4148W-1206"
+component Diode1N4148W:
+    footprint = "Diode_SMD:D_SOD-123"
+    mpn = "1N4148W"
+    lcsc_id = "C81598"
     signal cathode ~ pin 1
     signal anode ~ pin 2
 
-component ResetSwitch:
-    footprint = "discord_original:Reset_Switch_from_Ali"
-    mpn = "TACT-RESET"
+component ResetSwitchSMD:
+    footprint = "Button_Switch_SMD:SW_SPST_TL3342"
+    mpn = "TS-1187A-B-A-B"
+    lcsc_id = "C318884"
     signal p1 ~ pin 1
     signal p2 ~ pin 2
 
 component LogoLED:
-    footprint = "dboard_logo:logo_LED_v1"
-    mpn = "LED-LOGO-V1"
+    footprint = "LED_SMD:LED_0603_1608Metric"
+    mpn = "KT-0603R"
+    lcsc_id = "C2286"
     signal cathode ~ pin 1
     signal anode ~ pin 2
 
-component Resistor150R:
-    footprint = "Resistor_SMD:R_1206_3216Metric_Pad1.42x1.75mm_HandSolder"
-    mpn = "R1206-150R"
-    value = 150ohm +/- 1%
+component Resistor0603:
+    footprint = "Resistor_SMD:R_0603_1608Metric"
+    mpn = ""
+    lcsc_id = ""
+    value: resistance
+    signal p1 ~ pin 1
+    signal p2 ~ pin 2
+
+component Capacitor0603:
+    footprint = "Capacitor_SMD:C_0603_1608Metric"
+    mpn = ""
+    lcsc_id = ""
+    value: capacitance
     signal p1 ~ pin 1
     signal p2 ~ pin 2
 
 module KeyCell:
-    """Single switch + anti-ghosting diode (col -> switch -> diode -> row)."""
+    """Single switch + anti-ghosting 1N4148W diode (col -> switch -> diode -> row)."""
     signal col
     signal row
 
     sw = new SwitchMXAlps
-    d = new Diode1206
+    d = new Diode1N4148W
 
     col ~ sw.p1
     sw.p2 ~ d.anode
     d.cathode ~ row
 
-module LogoLEDIndicator:
-    """Power indicator logo LED (D68) with 150 ohm resistor (safe on both 3.3V and 5.0V Pro Micro)."""
-    signal vcc
+module USBTypeCFrontEnd:
+    """USB-C 16-pin receptacle with 5.1k CC pull-downs and USBLC6-2SC6 ESD protection."""
+    signal vbus
+    signal gnd
+    signal dp
+    signal dm
+
+    j1 = new USBTypeC16P
+    u2 = new USBLC6_2SC6
+    r_cc1 = new Resistor0603
+    r_cc2 = new Resistor0603
+    c_vbus = new Capacitor0603
+
+    r_cc1.mpn = "0603WAF5101T5E"
+    r_cc1.lcsc_id = "C23186"
+    r_cc1.value = 5.1kohm +/- 1%
+
+    r_cc2.mpn = "0603WAF5101T5E"
+    r_cc2.lcsc_id = "C23186"
+    r_cc2.value = 5.1kohm +/- 1%
+
+    c_vbus.mpn = "CL10A106KP8NNNC"
+    c_vbus.lcsc_id = "C15850"
+    c_vbus.value = 10uF +/- 10%
+
+    j1.vbus ~ vbus
+    j1.vbus_b ~ vbus
+    j1.gnd ~ gnd
+    j1.gnd_b ~ gnd
+    j1.shield ~ gnd
+
+    j1.cc1 ~ r_cc1.p1
+    r_cc1.p2 ~ gnd
+    j1.cc2 ~ r_cc2.p1
+    r_cc2.p2 ~ gnd
+
+    # ESD protection on D+ / D-
+    j1.dp1 ~ u2.io1_a
+    j1.dp2 ~ u2.io1_a
+    u2.io1_b ~ dp
+
+    j1.dm1 ~ u2.io2_a
+    j1.dm2 ~ u2.io2_a
+    u2.io2_b ~ dm
+
+    u2.vbus ~ vbus
+    u2.gnd ~ gnd
+
+    vbus ~ c_vbus.p1
+    c_vbus.p2 ~ gnd
+
+module PowerAndLiPoCharger:
+    """1S LiPo charger (MCP73831 @ 100 mA) + P-MOSFET USB/Battery power path + 3.3V LDO."""
+    signal vbus
+    signal vbat_raw
+    signal vdd_3v3
     signal gnd
 
-    r1 = new Resistor150R
+    j2 = new JST_PH_2P
+    k1 = new SlideSwitchMSK12C02
+    u3 = new MCP73831
+    u4 = new AP2112K_3V3
+    q1 = new AO3401A
+    d_pwr = new SchottkySS14
+
+    r_prog = new Resistor0603
+    r_gate = new Resistor0603
+    c_bat = new Capacitor0603
+    c_ldo_in = new Capacitor0603
+    c_ldo_out = new Capacitor0603
+
+    r_prog.mpn = "0603WAF1002T5E"
+    r_prog.lcsc_id = "C25804"
+    r_prog.value = 10kohm +/- 1%
+
+    r_gate.mpn = "0603WAF1003T5E"
+    r_gate.lcsc_id = "C25803"
+    r_gate.value = 100kohm +/- 1%
+
+    c_bat.mpn = "CL10A475KQ8NNNC"
+    c_bat.lcsc_id = "C19666"
+    c_bat.value = 4.7uF +/- 10%
+
+    c_ldo_in.mpn = "CL10A475KQ8NNNC"
+    c_ldo_in.lcsc_id = "C19666"
+    c_ldo_in.value = 4.7uF +/- 10%
+
+    c_ldo_out.mpn = "CL10A105KB8NNNC"
+    c_ldo_out.lcsc_id = "C15849"
+    c_ldo_out.value = 1uF +/- 10%
+
+    # Battery + power switch
+    j2.minus ~ gnd
+    j2.plus ~ k1.com
+    k1.a ~ vbat_raw
+
+    # MCP73831 charging rail (100 mA for 250 mAh thin LiPo: I_chg = 1000V / R_prog)
+    vbus ~ u3.vdd
+    gnd ~ u3.vss
+    u3.vbat ~ vbat_raw
+    u3.prog ~ r_prog.p1
+    r_prog.p2 ~ gnd
+
+    vbat_raw ~ c_bat.p1
+    c_bat.p2 ~ gnd
+
+    # Automatic USB / Battery power path into 3.3V LDO
+    signal vsys
+    vbus ~ d_pwr.anode
+    d_pwr.cathode ~ vsys
+
+    vbus ~ q1.gate
+    q1.gate ~ r_gate.p1
+    r_gate.p2 ~ gnd
+    vbat_raw ~ q1.drain
+    q1.source ~ vsys
+
+    vsys ~ c_ldo_in.p1
+    c_ldo_in.p2 ~ gnd
+
+    # AP2112K-3.3 LDO
+    vsys ~ u4.vin
+    vsys ~ u4.en
+    gnd ~ u4.gnd
+    u4.vout ~ vdd_3v3
+
+    vdd_3v3 ~ c_ldo_out.p1
+    c_ldo_out.p2 ~ gnd
+
+    # Physical-unit assertion: MCP73831 charge current <= 0.5C (125 mA) for 250 mAh LiPo
+    i_chg = 1000V / r_prog.value
+    assert i_chg within 90mA to 115mA
+
+module BatteryVoltageSense:
+    """806k / 2.0M ultra-low-quiescent battery divider into nRF52840 SAADC (AIN0 / P0.02)."""
+    signal vbat
+    signal adc_out
+    signal gnd
+
+    r_top = new Resistor0603
+    r_bot = new Resistor0603
+    c_filt = new Capacitor0603
+
+    r_top.mpn = "0603WAF8063T5E"
+    r_top.lcsc_id = "C106224"
+    r_top.value = 806kohm +/- 1%
+
+    r_bot.mpn = "0603WAF2004T5E"
+    r_bot.lcsc_id = "C22976"
+    r_bot.value = 2000kohm +/- 1%
+
+    c_filt.mpn = "CL10B104KB8NNNC"
+    c_filt.lcsc_id = "C14663"
+    c_filt.value = 100nF +/- 10%
+
+    vbat ~ r_top.p1
+    r_top.p2 ~ adc_out
+    adc_out ~ r_bot.p1
+    r_bot.p2 ~ gnd
+    adc_out ~ c_filt.p1
+    c_filt.p2 ~ gnd
+
+    # Physical-unit assertions: max ADC voltage <= 3.1V @ 4.2V LiPo & quiescent drain <= 2uA
+    v_lipo_max = 4.2V
+    v_adc_max = v_lipo_max * r_bot.value / (r_top.value + r_bot.value)
+    i_quiescent = v_lipo_max / (r_top.value + r_bot.value)
+    assert v_adc_max <= 3.1V
+    assert i_quiescent <= 2uA
+
+module LogoLEDIndicator:
+    """GPIO-switched status/logo LED (P1.00) with 100 ohm resistor (turns off in BLE sleep)."""
+    signal ctrl_gpio
+    signal gnd
+
+    r1 = new Resistor0603
     d68 = new LogoLED
 
-    vcc ~ r1.p2
-    r1.p1 ~ d68.anode
+    r1.mpn = "0603WAF1000T5E"
+    r1.lcsc_id = "C17902"
+    r1.value = 100ohm +/- 1%
+
+    ctrl_gpio ~ r1.p1
+    r1.p2 ~ d68.anode
     d68.cathode ~ gnd
 
-    # Dual-rail physical-unit LED current verification
+    v_gpio = 3.3V +/- 2%
     v_led_f = 2.0V +/- 5%
-    v_3v3 = 3.3V +/- 2%
-    v_5v0 = 5.0V +/- 2%
-
-    i_led_3v3 = (v_3v3 - v_led_f) / r1.value
-    i_led_5v0 = (v_5v0 - v_led_f) / r1.value
-
-    assert i_led_3v3 within 5mA to 25mA
-    assert i_led_5v0 within 5mA to 25mA
+    i_led = (v_gpio - v_led_f) / r1.value
+    assert i_led within 8mA to 18mA

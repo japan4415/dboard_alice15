@@ -1,6 +1,6 @@
 # AUTO-GENERATED FROM spec/dboard_alice15.verified.json
 # Do not edit manually; update formal/DboardAlice15/Spec.lean and re-verify with Lean 4.
-from "components.ato" import KeyCell, ProMicro24Pin
+from "components.ato" import KeyCell, MDBT50Q_1MV2
 
 module VerifiedKeyMatrix:
     """65-key 10x8 switch matrix verified by Lean 4 (injective, bounds-checked)."""
@@ -285,11 +285,18 @@ module VerifiedKeyMatrix:
     k_sw67.row ~ row9
 
 module VerifiedMcuWiring:
-    """Wired 24-pin Pro Micro pin bindings verified by Lean 4 (unique, in 1..24)."""
-    u1 = new ProMicro24Pin
+    """Raytac MDBT50Q-1MV2 (nRF52840, 61-pad) bindings verified by Lean 4."""
+    u1 = new MDBT50Q_1MV2
     signal gnd
-    signal vcc
+    signal vdd
+    signal vbus
+    signal usb_dp
+    signal usb_dm
+    signal vbat_adc
     signal reset
+    signal led_ctrl
+    signal swdio
+    signal swdclk
     signal row0
     signal row1
     signal row2
@@ -309,26 +316,34 @@ module VerifiedMcuWiring:
     signal col6
     signal col7
 
-    row4 ~ u1.tx0_d3
-    row5 ~ u1.rx1_d2
-    gnd ~ u1.gnd_3
-    gnd ~ u1.gnd_4
-    row6 ~ u1.d1_sda
-    row3 ~ u1.d0_scl
-    row2 ~ u1.d4
-    col7 ~ u1.c6
-    col6 ~ u1.d7
-    col5 ~ u1.e6
-    col4 ~ u1.b4
-    col3 ~ u1.b5
-    col0 ~ u1.b6
-    col1 ~ u1.b2
-    col2 ~ u1.b3
-    row7 ~ u1.b1
-    row1 ~ u1.f7_a0
-    row8 ~ u1.f6_a1
-    row0 ~ u1.f5_a2
-    row9 ~ u1.f4_a3
-    vcc ~ u1.vcc
-    reset ~ u1.rst
-    gnd ~ u1.gnd_23
+    gnd ~ u1.gnd_1
+    gnd ~ u1.gnd_2
+    vbat_adc ~ u1.p0_02_ain0
+    gnd ~ u1.gnd_15
+    row0 ~ u1.p0_04
+    row1 ~ u1.p0_05
+    row2 ~ u1.p0_06
+    row3 ~ u1.p0_07
+    row4 ~ u1.p0_08
+    row5 ~ u1.p1_08
+    row6 ~ u1.p1_09
+    row7 ~ u1.p0_11
+    vdd ~ u1.vdd
+    vdd ~ u1.vddh
+    vbus ~ u1.vbus
+    usb_dm ~ u1.usb_dm
+    usb_dp ~ u1.usb_dp
+    row8 ~ u1.p0_14
+    row9 ~ u1.p0_13
+    col0 ~ u1.p0_16
+    col1 ~ u1.p0_15
+    reset ~ u1.p0_18_nrst
+    col2 ~ u1.p0_17
+    col3 ~ u1.p0_19
+    col4 ~ u1.p0_21
+    col5 ~ u1.p0_20
+    col6 ~ u1.p0_23
+    col7 ~ u1.p0_22
+    led_ctrl ~ u1.p1_00
+    swdio ~ u1.swdio
+    swdclk ~ u1.swdclk

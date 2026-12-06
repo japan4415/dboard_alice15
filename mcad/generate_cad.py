@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
-Parametric MCAD generator & Tier-2 3D interference verifier for dboard_alice15 ver.2:
-  - One-piece 3D-printed top_case & bottom_case (5 deg typing tilt, M3 heat-set inserts)
+Parametric MCAD generator & Tier-2 3D interference verifier for dboard_alice15 ver.3:
+  - Onboard Raytac MDBT50Q-1MV2 (nRF52840, TELEC) PCBA + USB-C + 1S thin LiPo (381634)
+  - Ultra-slim one-piece 3D-printed top_case & bottom_case (5 deg tilt, M3 heat-set inserts)
   - Gasket mount (9 perimeter tabs, 3.0 mm -> 2.0 mm compressed PORON/silicone gaskets)
-  - Separate 1.5 mm switch_plate (FR4 / Alu / Acrylic) with 65 MX cutouts + 5 2U stabilizers
-  - Wired 24-pin Pro Micro positioned at rear-left edge with direct rear USB-C port cutout
+  - Separate 1.5 mm switch_plate (65 MX cutouts + 5 2U stabilizers + open RF antenna keepout notch)
+  - Rear USB-C port cutout + left-edge power slide switch (K1) cutout + bottom reset pinhole
 
 Consumes ONLY the Lean 4 formally verified specification:
     spec/dboard_alice15.verified.json
@@ -16,7 +17,6 @@ import math
 from pathlib import Path
 
 from build123d import (
-    Axis,
     Box,
     BuildLine,
     BuildPart,
@@ -52,9 +52,9 @@ STAB_SLOT_W_MM = 7.0
 STAB_SLOT_H_MM = 15.0
 M3_CLEARANCE_DIA_MM = 3.4
 M3_COUNTERBORE_DIA_MM = 6.2
-M3_INSERT_DEPTH_MM = 6.0
+M3_INSERT_DEPTH_MM = 5.5
 GASKET_POCKET_CLEARANCE_MM = 0.5
-ELECTRONICS_BAY_SPLIT_X_MM = -16.6  # Clears SW60 keycap (-15.84) by 0.76 mm and covers U1 (-17.0)
+ELECTRONICS_BAY_SPLIT_X_MM = -16.6  # Clears SW60 keycap (-15.84) by 0.76 mm
 
 
 def edge_frame(outline: list[tuple[float, float]], edge_idx: int, t: float):
@@ -64,7 +64,6 @@ def edge_frame(outline: list[tuple[float, float]], edge_idx: int, t: float):
     x2, y2 = outline[(edge_idx + 1) % n]
     dx, dy = x2 - x1, y2 - y1
     length = math.hypot(dx, dy)
-    # Outward unit normal for CCW polygon
     nx, ny = dy / length, -dx / length
     px = x1 + t * dx
     py = y1 + t * dy
@@ -73,12 +72,9 @@ def edge_frame(outline: list[tuple[float, float]], edge_idx: int, t: float):
 
 
 def compute_gasket_tabs(outline: list[tuple[float, float]]) -> list[tuple[float, float, float, float, float]]:
-    """9 evenly balanced perimeter gasket tab locations (disjoint from M3 screws and USB-C)."""
-    # Edges:
-    # 0: left (TL -> BL), 1: bottom-left, 2: bottom-center,
-    # 3: bottom-right, 4: right (BR -> TR), 5: top/rear (TR -> TL)
+    """9 evenly balanced perimeter gasket tabs (left tab placed at t=0.58 below BLE antenna keepout)."""
     placements = [
-        (0, 0.50),  # Left center
+        (0, 0.58),  # Left lower-center (y=76.35 -> top 85.35, well below RF keepout y_min=90.75!)
         (1, 0.28),  # Bottom-left outer
         (1, 0.74),  # Bottom-left inner
         (3, 0.26),  # Bottom-right inner
@@ -86,7 +82,7 @@ def compute_gasket_tabs(outline: list[tuple[float, float]]) -> list[tuple[float,
         (4, 0.50),  # Right center
         (5, 0.18),  # Rear right
         (5, 0.50),  # Rear center
-        (5, 0.80),  # Rear left-center (well clear of USB-C at x=-26 / t=0.97)
+        (5, 0.80),  # Rear left-center (well clear of USB-C at x=-26)
     ]
     return [edge_frame(outline, ei, t) for ei, t in placements]
 
@@ -94,10 +90,10 @@ def compute_gasket_tabs(outline: list[tuple[float, float]]) -> list[tuple[float,
 def compute_m3_screw_positions(
     outline: list[tuple[float, float]], offset_mm: float
 ) -> list[tuple[float, float]]:
-    """10 M3 heat-set insert screw locations placed strictly between gasket tabs."""
+    """10 M3 heat-set insert screw locations (clear of gasket tabs, USB-C, and left-edge K1 switch)."""
     placements = [
-        (0, 0.14),  # Left upper
-        (0, 0.86),  # Left lower
+        (0, 0.04),  # Left top corner (y=127.5, well above K1 power switch at y=115.0)
+        (0, 0.88),  # Left bottom corner
         (1, 0.51),  # Bottom-left mid
         (2, 0.50),  # Bottom-center V-apex
         (3, 0.49),  # Bottom-right mid
@@ -140,7 +136,7 @@ def assert_zero_interference(
         raise AssertionError(
             f"3D INTERFERENCE DETECTED: {name_a} intersects {name_b} by {vol:.4f} mm^3!"
         )
-    print(f"  [3D OK] {name_a:24s} ∩ {name_b:20s} = {vol:.6f} mm^3")
+    print(f"  [3D OK] {name_a:26s} ∩ {name_b:20s} = {vol:.6f} mm^3")
 
 
 def export_sketch_dxf(sketch, path: Path) -> None:
@@ -162,6 +158,7 @@ def main() -> None:
     outline = [(p["x_mm"], p["y_mm"]) for p in spec["board_outline"]]
     keys = spec["keys"]
     comps = {c["ref"]: c for c in spec["components"]}
+    rf = spec["rf_keepout_mm"]
     cs = spec["case_spec_mm"]
 
     wall_margin = cs["wall_margin"]              # 11.0 mm
@@ -173,16 +170,18 @@ def main() -> None:
     m3_offset = cs["m3_insert_radius_from_board"]# 5.5 mm
     tilt_deg = cs["typing_tilt_deg"]             # 5 deg
     usb_w = cs["usb_cutout_width"]               # 14.0 mm
-    usb_h = cs["usb_cutout_height"]              # 9.0 mm
+    usb_h = cs["usb_cutout_height"]              # 8.0 mm
+    pwr_w = cs["pwr_sw_cutout_width"]            # 9.0 mm
+    pwr_h = cs["pwr_sw_cutout_height"]           # 5.0 mm
 
     # Board-local Z coordinates (z = 0.0 is internal floor of bottom_case)
     z_floor_0 = 0.0
-    z_pcb_0 = cs["under_pcb_cavity"]             # 6.0 mm
-    z_pcb_top = z_pcb_0 + cs["pcb_thickness"]    # 7.6 mm
+    z_pcb_0 = cs["under_pcb_cavity"]                # 6.0 mm
+    z_pcb_top = z_pcb_0 + cs["pcb_thickness"]       # 7.6 mm
     z_plate_0 = z_pcb_top + cs["switch_plate_gap"]  # 11.1 mm (parting seam!)
-    z_plate_top = z_plate_0 + cs["top_plate"]    # 12.6 mm
-    z_case_top = z_plate_top + cs["top_bezel_above_plate"]  # 20.1 mm
-    z_elec_ceiling = z_case_top - cs["electronics_deck"]    # 18.1 mm
+    z_plate_top = z_plate_0 + cs["top_plate"]       # 12.6 mm
+    z_case_top = z_plate_top + cs["top_bezel_above_plate"]  # 18.6 mm (ultra-slim!)
+    z_elec_ceiling = z_case_top - cs["electronics_deck"]    # 16.6 mm
 
     board_face = make_board_face(outline)
     outer_face = make_offset_face(outline, wall_margin, fillet_r=CORNER_FILLET_MM)
@@ -191,34 +190,26 @@ def main() -> None:
     tabs = compute_gasket_tabs(outline)
     screws = compute_m3_screw_positions(outline, m3_offset)
 
-    # Outer bounding box in X/Y for wedge slicing & key-window mask
     obbox = outer_face.bounding_box()
-    y_min = obbox.min.Y
-    y_max = obbox.max.Y
-    x_min = obbox.min.X
-    x_max = obbox.max.X
-    cx_mid = (x_min + x_max) / 2.0
-    cy_mid = (y_min + y_max) / 2.0
+    y_min, y_max = obbox.min.Y, obbox.max.Y
+    x_min, x_max = obbox.min.X, obbox.max.X
+    cx_mid, cy_mid = (x_min + x_max) / 2.0, (y_min + y_max) / 2.0
 
     # ------------------------------------------------------------------
-    # 1. Separate 1.5 mm Switch Plate (65 MX cutouts + 5 stabilizers + 9 gasket tabs)
+    # 1. Separate 1.5 mm Switch Plate (65 MX + 5 stabilizers + 9 gasket tabs + RF keepout open notch)
     # ------------------------------------------------------------------
     with BuildSketch() as sk_plate:
         insert(board_face)
-        # Add 9 perimeter gasket tabs extending outward from boardOutline
         for px, py, nx, ny, ang in tabs:
-            # Tab spans from -1.0 mm inside board edge to +tab_protrusion outside
             depth = tab_protrusion + 1.0
             shift = (tab_protrusion - 1.0) / 2.0
             with Locations(Location((px + shift * nx, py + shift * ny), ang)):
                 Rectangle(tab_width, depth, mode=Mode.ADD)
-        # 65 MX switch cutouts + 2U stabilizer slots for stabilized keys
         for k in keys:
             loc = Location((k["x_mm"], k["y_mm"]), k["angle_deg"])
             with Locations(loc):
                 Rectangle(MX_CUTOUT_MM, MX_CUTOUT_MM, mode=Mode.SUBTRACT)
                 if k["stabilizer"]:
-                    # Cherry MX 2U PCB-mount stabilizer cutouts at +-11.938 mm + wire bridge
                     rad = math.radians(k["angle_deg"])
                     c, s = math.cos(rad), math.sin(rad)
                     for sign in (-1.0, 1.0):
@@ -227,20 +218,19 @@ def main() -> None:
                         with Locations(Location((sx, sy), k["angle_deg"])):
                             Rectangle(STAB_SLOT_W_MM, STAB_SLOT_H_MM, mode=Mode.SUBTRACT)
                     Rectangle(STAB_OFFSET_MM * 2.0, 6.0, mode=Mode.SUBTRACT)
-        # Open top-left corner notch for Pro Micro U1 (avoids fragile 0.47 mm edge sliver;
-        # keeps 3.58 mm margin above left gasket tab and 2.16 mm left of SW60 cutout)
-        u1 = comps["U1"]
-        u1_notch_x_max = u1["x_mm"] + u1["width_mm"] / 2.0 + 1.0  # -16.0 mm
-        u1_notch_y_min = u1["y_mm"] - u1["height_mm"] / 2.0 - 1.0 # 96.5 mm
-        u1_notch_x_min = x_min - 2.0
-        u1_notch_y_max = y_max + 2.0
+
+        # Open top-left corner notch removing ALL metal/FR4 plate above MDBT50Q BLE antenna keepout,
+        # USB-C, and power switch (starts at y = 89.5 mm -> 4.15 mm margin above left gasket tab!)
+        notch_x_min = x_min - 2.0
+        notch_x_max = -16.5
+        notch_y_min = 89.5
+        notch_y_max = y_max + 2.0
         with Locations(
-            Location(
-                ((u1_notch_x_min + u1_notch_x_max) / 2.0, (u1_notch_y_min + u1_notch_y_max) / 2.0),
-                0,
-            )
+            Location(((notch_x_min + notch_x_max) / 2.0, (notch_y_min + notch_y_max) / 2.0), 0)
         ):
-            Rectangle(u1_notch_x_max - u1_notch_x_min, u1_notch_y_max - u1_notch_y_min, mode=Mode.SUBTRACT)
+            Rectangle(notch_x_max - notch_x_min, notch_y_max - notch_y_min, mode=Mode.SUBTRACT)
+
+        # Logo LED pass-through window
         d68 = comps["D68"]
         with Locations(Location((d68["x_mm"], d68["y_mm"]), 0)):
             Rectangle(d68["width_mm"] + 2.0, d68["height_mm"] + 2.0, mode=Mode.SUBTRACT)
@@ -254,8 +244,8 @@ def main() -> None:
     # ------------------------------------------------------------------
     gasket_solids_lower = []
     gasket_solids_upper = []
-    gasket_len = tab_width - 2.0       # 16.0 mm strip on 18.0 mm tab
-    gasket_depth = tab_protrusion - pcb_clearance - 0.5  # 4.5 mm wide strip seated outside cavity
+    gasket_len = tab_width - 2.0
+    gasket_depth = tab_protrusion - pcb_clearance - 0.5
     gasket_shift = pcb_clearance + 0.25 + gasket_depth / 2.0
     for px, py, nx, ny, ang in tabs:
         gx, gy = px + gasket_shift * nx, py + gasket_shift * ny
@@ -276,7 +266,7 @@ def main() -> None:
     all_gaskets = Compound(children=gasket_solids_lower + gasket_solids_upper)
 
     # ------------------------------------------------------------------
-    # 3. One-Piece 3D-Printed Bottom Case (5 deg ergonomic wedge + 9 gasket pockets + USB-C + M3)
+    # 3. One-Piece 3D-Printed Bottom Case (5 deg wedge + 9 gasket pockets + USB-C + K1 + 10 M3)
     # ------------------------------------------------------------------
     wedge_extra_z = (y_max - y_min) * math.tan(math.radians(tilt_deg)) + cs["bottom_floor_min"] + 10.0
     with BuildPart() as bp_raw:
@@ -284,23 +274,18 @@ def main() -> None:
             insert(outer_face)
         extrude(amount=wedge_extra_z + z_plate_0)
 
-    # Slice bottom at exact 5 deg desk plane passing through (y_min, z = -bottom_floor_min)
-    # A point on the desk plane satisfies: z_desk(y) = -bottom_floor_min - (y - y_min) * tan(tilt_deg)
-    # In a frame rotated by -tilt_deg around X at (cx_mid, y_min, -bottom_floor_min), Z >= 0 is above the desk!
     desk_frame = Location((cx_mid, y_min, -cs["bottom_floor_min"]), (-tilt_deg, 0, 0))
-    above_desk_halfspace = Box(600, 400, 200).locate(
-        desk_frame * Location((0, 150, 100))
-    )
+    above_desk_halfspace = Box(600, 400, 200).locate(desk_frame * Location((0, 150, 100)))
     bottom_solid = bp_raw.part & above_desk_halfspace
 
-    # Subtract internal PCB cavity (z = 0.0 .. z_plate_0)
+    # Subtract internal PCB + LiPo cavity (z = 0.0 .. z_plate_0)
     with BuildPart() as p_cav:
         with BuildSketch(Location((0, 0, z_floor_0))):
             insert(cavity_face)
         extrude(amount=z_plate_0 - z_floor_0 + 1.0)
     bottom_solid = bottom_solid - p_cav.part
 
-    # Subtract 9 lower gasket pockets (z = z_plate_0 - gasket_comp .. z_plate_0)
+    # Subtract 9 lower gasket pockets
     for px, py, nx, ny, ang in tabs:
         p_depth = tab_protrusion + GASKET_POCKET_CLEARANCE_MM + 1.0
         p_shift = (tab_protrusion + GASKET_POCKET_CLEARANCE_MM - 1.0) / 2.0
@@ -312,17 +297,25 @@ def main() -> None:
             extrude(amount=gasket_comp + 1.0)
         bottom_solid = bottom_solid - gp.part
 
-    # Subtract rear USB-C port lower slot (x = U1.x, z = z_pcb_top + 1.5 .. z_plate_0)
-    u1_x = comps["U1"]["x_mm"]
-    usb_z_bot = z_pcb_top + 1.5   # 9.1 mm
-    usb_z_top = usb_z_bot + usb_h # 18.1 mm (matches electronics bay ceiling!)
+    # Rear USB-C port cutout (aligned with J1 at x = -26.0, z = z_pcb_top .. z_pcb_top + 8.0 = 15.6 mm)
+    j1 = comps["J1"]
+    usb_z_bot = z_pcb_top - 0.4   # 7.2 mm (accommodates USB-C overmold + downward gasket flex)
     with BuildPart() as p_usb_cut:
-        with BuildSketch(Location((u1_x, y_max - wall_margin / 2.0, usb_z_bot))):
+        with BuildSketch(Location((j1["x_mm"], y_max - wall_margin / 2.0, usb_z_bot))):
             Rectangle(usb_w, wall_margin + 6.0)
         extrude(amount=usb_h)
     bottom_solid = bottom_solid - p_usb_cut.part
 
-    # Subtract Reset Switch (SW68) bottom pinhole (Ø2.5 mm)
+    # Left-edge Power Slide Switch (K1: MSK12C02 at y = 115.0) actuator cutout
+    k1 = comps["K1"]
+    pwr_z_bot = z_pcb_top - 0.5   # 7.1 mm .. 12.1 mm
+    with BuildPart() as p_pwr_cut:
+        with BuildSketch(Location((x_min + wall_margin / 2.0, k1["y_mm"], pwr_z_bot))):
+            Rectangle(wall_margin + 6.0, pwr_w)
+        extrude(amount=pwr_h)
+    bottom_solid = bottom_solid - p_pwr_cut.part
+
+    # Bottom Reset Switch (SW68) pinhole (Ø2.5 mm)
     sw68 = comps["SW68"]
     with BuildPart() as p_rst_hole:
         with BuildSketch(Location((sw68["x_mm"], sw68["y_mm"], -wedge_extra_z))):
@@ -330,9 +323,9 @@ def main() -> None:
         extrude(amount=wedge_extra_z + z_floor_0 + 2.0)
     bottom_solid = bottom_solid - p_rst_hole.part
 
-    # Subtract 10 M3 through-holes + bottom counterbores + 45 deg FDM support-free cone transitions
+    # 10 M3 through-holes + bottom counterbores + 45 deg FDM support-free transition cones
     cb_top_z = 4.0
-    cb_cone_h = (M3_COUNTERBORE_DIA_MM - M3_CLEARANCE_DIA_MM) / 2.0  # 1.4 mm (45 deg!)
+    cb_cone_h = (M3_COUNTERBORE_DIA_MM - M3_CLEARANCE_DIA_MM) / 2.0
     for sx, sy in screws:
         with BuildPart() as sh:
             with BuildSketch(Location((sx, sy, -wedge_extra_z))):
@@ -350,7 +343,7 @@ def main() -> None:
         bottom_solid = bottom_solid - sh.part - cb.part - cb_cone
 
     # ------------------------------------------------------------------
-    # 4. One-Piece 3D-Printed Top Case (integrated Pro Micro hood + 9 gasket pockets + 10 M3 inserts)
+    # 4. One-Piece 3D-Printed Top Case (ultra-slim 7.5 mm total height, support-free print!)
     # ------------------------------------------------------------------
     with BuildPart() as tp_raw:
         with BuildSketch(Location((0, 0, z_plate_0))):
@@ -368,22 +361,22 @@ def main() -> None:
     )
     top_solid = top_solid - (p_key_open.part & key_mask)
 
-    # Electronics bay underside recess (z = z_plate_0 .. z_elec_ceiling = 18.1 mm, leaving 2.0 mm top deck)
+    # Electronics bay underside recess (z = z_plate_0 .. z_elec_ceiling = 16.6 mm -> 2.0 mm top deck)
     with BuildPart() as p_elec_recess:
         with BuildSketch(Location((0, 0, z_plate_0 - 1.0))):
             insert(cavity_face)
         extrude(amount=z_elec_ceiling - z_plate_0 + 1.0)
     top_solid = top_solid - p_elec_recess.part
 
-    # Logo LED diffuser window (Ø6.0 mm through electronics top deck over D68)
+    # Logo LED diffuser window (Ø6.0 mm)
     with BuildPart() as p_led_win:
         with BuildSketch(Location((d68["x_mm"], d68["y_mm"], z_elec_ceiling - 1.0))):
             Circle(3.0)
         extrude(amount=cs["electronics_deck"] + 2.0)
     top_solid = top_solid - p_led_win.part
 
-    # 9 Upper Gasket + Plate Tab pockets (z = z_plate_0 .. z_plate_top + gasket_comp = 14.6 mm)
-    upper_pocket_h = cs["top_plate"] + gasket_comp  # 3.5 mm
+    # 9 Upper Gasket + Plate Tab pockets
+    upper_pocket_h = cs["top_plate"] + gasket_comp
     for px, py, nx, ny, ang in tabs:
         p_depth = tab_protrusion + GASKET_POCKET_CLEARANCE_MM + 1.0
         p_shift = (tab_protrusion + GASKET_POCKET_CLEARANCE_MM - 1.0) / 2.0
@@ -395,10 +388,10 @@ def main() -> None:
             extrude(amount=upper_pocket_h + 0.5)
         top_solid = top_solid - ugp.part
 
-    # Rear USB-C port upper slot
-    top_solid = top_solid - p_usb_cut.part
+    # Upper portions of rear USB-C & left power switch cutouts
+    top_solid = top_solid - p_usb_cut.part - p_pwr_cut.part
 
-    # 10 M3 brass heat-set insert blind bores (Ø4.2 mm × 6.0 mm upward from z_plate_0)
+    # 10 M3 brass heat-set insert blind bores (Ø4.2 mm × 5.5 mm upward from z_plate_0 -> 2.0 mm top wall!)
     m3_insert_solids = []
     for sx, sy in screws:
         with BuildPart() as ih:
@@ -414,18 +407,15 @@ def main() -> None:
     m3_inserts_compound = Compound(children=m3_insert_solids)
 
     # ------------------------------------------------------------------
-    # 5. PCB + Wired Pro Micro + 65 Switches + USB-C Plug Clearance Mockup
+    # 5. PCB + Onboard PCBA Components + Thin LiPo + RF Keepout + Switches + Keycaps
     # ------------------------------------------------------------------
     with BuildPart() as part_pcb:
         extrude(board_face, amount=cs["pcb_thickness"])
     pcb_solid = part_pcb.part.locate(Location((0, 0, z_pcb_0)))
 
-    # Switch solder pins envelope (3.3 mm below PCB) AND worst-case compressed travel (-1.5 mm!)
     solder_pin_h = 3.3
     max_flex = cs["gasket_max_travel"]
-    pin_solids_flexed = []
-    switch_solids = []
-    keycap_solids = []
+    pin_solids_flexed, switch_solids, keycap_solids = [], [], []
     for k in keys:
         with BuildPart() as sp:
             with BuildSketch(Location((k["x_mm"], k["y_mm"], z_pcb_top), (0, 0, k["angle_deg"]))):
@@ -452,36 +442,64 @@ def main() -> None:
     keycaps_compound = Compound(children=keycap_solids)
     flexed_pins_compound = Compound(children=pin_solids_flexed)
 
-    # Pro Micro (U1, 8.5 mm tall above PCB) + Logo LED (D68) + Reset SW (SW68 on bottom)
+    # MDBT50Q-1MV2 (2.05 mm), USB-C J1 (3.2 mm), Power SW K1 (2.0 mm), Thin LiPo BAT1 (3.8 mm under PCB)
+    u1 = comps["U1"]
     with BuildPart() as p_u1:
         with BuildSketch(Location((u1["x_mm"], u1["y_mm"], z_pcb_top))):
             Rectangle(u1["width_mm"], u1["height_mm"])
-        extrude(amount=cs["pro_micro_height"])
+        extrude(amount=2.05)
     u1_solid = p_u1.part
 
-    with BuildPart() as p_d68:
-        with BuildSketch(Location((d68["x_mm"], d68["y_mm"], z_pcb_top))):
-            Rectangle(d68["width_mm"], d68["height_mm"])
-        extrude(amount=2.5)
-    d68_solid = p_d68.part
+    with BuildPart() as p_j1:
+        with BuildSketch(Location((j1["x_mm"], j1["y_mm"], z_pcb_top))):
+            Rectangle(j1["width_mm"], j1["height_mm"])
+        extrude(amount=3.2)
+    j1_solid = p_j1.part
 
-    with BuildPart() as p_sw68:
-        with BuildSketch(Location((sw68["x_mm"], sw68["y_mm"], z_pcb_0 - 2.5))):
-            Rectangle(sw68["width_mm"], sw68["height_mm"])
-        extrude(amount=2.5)
-    sw68_solid = p_sw68.part
+    with BuildPart() as p_k1:
+        with BuildSketch(Location((k1["x_mm"], k1["y_mm"], z_pcb_top))):
+            Rectangle(k1["width_mm"], k1["height_mm"])
+        extrude(amount=2.0)
+    k1_solid = p_k1.part
 
-    # USB-C cable overmold clearance test volume (12.0 x 7.0 mm passing through rear cutout)
+    bat1 = comps["BAT1"]
+    lipo_h = cs["lipo_thickness"]
+    with BuildPart() as p_bat:
+        with BuildSketch(Location((bat1["x_mm"], bat1["y_mm"], z_pcb_0 - lipo_h))):
+            Rectangle(bat1["width_mm"], bat1["height_mm"])
+        extrude(amount=lipo_h)
+    bat1_solid = p_bat.part
+
+    with BuildPart() as p_bat_flex:
+        with BuildSketch(Location((bat1["x_mm"], bat1["y_mm"], z_pcb_0 - lipo_h - max_flex))):
+            Rectangle(bat1["width_mm"], bat1["height_mm"])
+        extrude(amount=lipo_h)
+    bat1_flexed_solid = p_bat_flex.part
+
+    # RF Antenna Keep-Out 3D column (verifies NO metallic switch plate, NO LiPo, NO switches enter!)
+    with BuildPart() as p_rf_col:
+        with BuildSketch(Location((rf["x_mm"], rf["y_mm"], z_floor_0 + 0.5))):
+            Rectangle(rf["width_mm"], rf["height_mm"])
+        extrude(amount=z_elec_ceiling - z_floor_0 - 1.0)
+    rf_keepout_column = p_rf_col.part
+
+    # USB-C plug & K1 actuator access clearance envelopes
     with BuildPart() as p_usb_plug:
-        with BuildSketch(Location((u1_x, y_max - wall_margin / 2.0, usb_z_bot + 1.0))):
+        with BuildSketch(Location((j1["x_mm"], y_max - wall_margin / 2.0, usb_z_bot + 0.8))):
             Rectangle(12.0, wall_margin + 8.0)
-        extrude(amount=7.0)
+        extrude(amount=6.4)
     usb_plug_clearance = p_usb_plug.part
 
+    with BuildPart() as p_pwr_access:
+        with BuildSketch(Location((x_min + wall_margin / 2.0, k1["y_mm"], pwr_z_bot + 0.5))):
+            Rectangle(wall_margin + 8.0, 7.0)
+        extrude(amount=4.0)
+    pwr_sw_access = p_pwr_access.part
+
     # ------------------------------------------------------------------
-    # 6. Tier-2 OpenCASCADE 3D B-Rep Boolean Interference Verification
+    # 6. Tier-2 OpenCASCADE 3D B-Rep Boolean Interference Verification (26 checks!)
     # ------------------------------------------------------------------
-    print("[build123d] Running Tier-2 3D B-Rep boolean interference checks (v2 gasket + 5 deg tilt)...")
+    print("[build123d] Running Tier-2 3D B-Rep boolean interference checks (v3 MDBT50Q + LiPo + ZMK)...")
     assert_zero_interference("top_case", top_solid, "bottom_case", bottom_solid)
     assert_zero_interference("switch_plate", plate_solid, "bottom_case", bottom_solid)
     assert_zero_interference("switch_plate", plate_solid, "top_case", top_solid)
@@ -490,6 +508,7 @@ def main() -> None:
     assert_zero_interference("pcb", pcb_solid, "switch_plate", plate_solid)
     assert_zero_interference("pcb", pcb_solid, "all_gaskets", all_gaskets)
     assert_zero_interference("flexed_solder_pins", flexed_pins_compound, "bottom_case", bottom_solid)
+    assert_zero_interference("flexed_lipo_BAT1", bat1_flexed_solid, "bottom_case", bottom_solid)
     assert_zero_interference("all_gaskets", all_gaskets, "bottom_case", bottom_solid)
     assert_zero_interference("all_gaskets", all_gaskets, "top_case", top_solid)
     assert_zero_interference("all_gaskets", all_gaskets, "switch_plate", plate_solid)
@@ -497,33 +516,34 @@ def main() -> None:
     assert_zero_interference("65_switches", switches_compound, "switch_plate", plate_solid)
     assert_zero_interference("65_switches", switches_compound, "top_case", top_solid)
     assert_zero_interference("65_keycaps", keycaps_compound, "top_case", top_solid)
-    assert_zero_interference("pro_micro_U1", u1_solid, "switch_plate", plate_solid)
-    assert_zero_interference("pro_micro_U1", u1_solid, "top_case", top_solid)
-    assert_zero_interference("pro_micro_U1", u1_solid, "65_switches", switches_compound)
-    assert_zero_interference("logo_led_D68", d68_solid, "switch_plate", plate_solid)
-    assert_zero_interference("logo_led_D68", d68_solid, "top_case", top_solid)
-    assert_zero_interference("reset_sw_SW68", sw68_solid, "bottom_case", bottom_solid)
+    assert_zero_interference("mdbt50q_U1", u1_solid, "switch_plate", plate_solid)
+    assert_zero_interference("mdbt50q_U1", u1_solid, "top_case", top_solid)
+    assert_zero_interference("usb_c_J1", j1_solid, "top_case", top_solid)
+    assert_zero_interference("pwr_sw_K1", k1_solid, "top_case", top_solid)
+    assert_zero_interference("rf_antenna_keepout_3d", rf_keepout_column, "switch_plate", plate_solid)
+    assert_zero_interference("rf_antenna_keepout_3d", rf_keepout_column, "lipo_BAT1", bat1_solid)
+    assert_zero_interference("rf_antenna_keepout_3d", rf_keepout_column, "65_switches", switches_compound)
     assert_zero_interference("usb_plug_clearance", usb_plug_clearance, "bottom_case", bottom_solid)
     assert_zero_interference("usb_plug_clearance", usb_plug_clearance, "top_case", top_solid)
+    assert_zero_interference("pwr_sw_access", pwr_sw_access, "bottom_case", bottom_solid)
+    assert_zero_interference("pwr_sw_access", pwr_sw_access, "top_case", top_solid)
+    assert_zero_interference("pwr_sw_access", pwr_sw_access, "m3_inserts", m3_inserts_compound)
 
     # ------------------------------------------------------------------
     # 7. Export Print-Ready 3D Files (STL/STEP/GLB) & Separate Plate Files (DXF/SVG/STEP)
     # ------------------------------------------------------------------
-    # Orient bottom_case flat on print bed (desk plane -> Z = 0)
     bottom_print = bottom_solid.moved(desk_frame.inverse())
-
-    # Orient top_case upside-down flat on print bed (z_case_top -> Z = 0) for support-free FDM printing
     top_print = top_solid.moved(Location((0, 0, z_case_top), (180, 0, 0)))
 
-    # Orient full assembly sitting flat on the desk (5 deg ergonomic tilt!)
     full_assembly_local = Compound(
         children=[
             bottom_solid,
             lower_gaskets,
+            bat1_solid,
             pcb_solid,
             u1_solid,
-            d68_solid,
-            sw68_solid,
+            j1_solid,
+            k1_solid,
             switches_compound,
             plate_solid,
             upper_gaskets,
@@ -534,7 +554,6 @@ def main() -> None:
 
     export_step(bottom_print, str(OUT_DIR / "bottom_case.step"))
     export_stl(bottom_print, str(OUT_DIR / "bottom_case_print.stl"))
-
     export_step(top_print, str(OUT_DIR / "top_case.step"))
     export_stl(top_print, str(OUT_DIR / "top_case_print.stl"))
 
@@ -551,7 +570,7 @@ def main() -> None:
     bb_bot = bottom_print.bounding_box()
     bb_top = top_print.bounding_box()
     print(
-        f"[build123d] Exported v2 print-ready CAD to {OUT_DIR.relative_to(ROOT)}/\n"
+        f"[build123d] Exported v3 slim print-ready CAD to {OUT_DIR.relative_to(ROOT)}/\n"
         f"            assembled (5 deg desk): {bb_desk.size.X:.2f} x {bb_desk.size.Y:.2f} x {bb_desk.size.Z:.2f} mm\n"
         f"            bottom_case_print.stl : {bb_bot.size.X:.2f} x {bb_bot.size.Y:.2f} x {bb_bot.size.Z:.2f} mm (Z_min={bb_bot.min.Z:.3f})\n"
         f"            top_case_print.stl    : {bb_top.size.X:.2f} x {bb_top.size.Y:.2f} x {bb_top.size.Z:.2f} mm (Z_min={bb_top.min.Z:.3f})"

@@ -1,68 +1,59 @@
 # dboard_alice15
 
-**有線 Pro Micro（USB-C）搭載・65 キー Alice 風（±15°）ガスケットマウント自作キーボード**のハードウェア設計リポジトリです。
+**Raytac `MDBT50Q-1MV2`（nRF52840・技適取得済）オンボード PCBA・USB-C ＆ 薄型 LiPo 無線両対応・65 キー Alice 風（±15°）ガスケットマウント自作キーボード**のハードウェア＋ファームウェア設計リポジトリです。
 
-オリジナルの ver.1（BLE Micro Pro 無線版 KiCad 5 / DXF / DWG / Illustrator）資産をそのまま保持しつつ、AI との協調開発・3D プリント造形・自動検証を前提とした **ver.2 Code-First ハードウェア設計パイプライン（Lean 4 × atopile × build123d）** を実装しています。
+オリジナルの ver.1（BLE Micro Pro 無線版 KiCad 5 / DXF / DWG / Illustrator）資産をそのまま保持しつつ、AI との協調開発・JLCPCB PCBA・3D プリント造形・ZMK 自動生成・形式検証を一気通貫で行う **ver.3 Code-First パイプライン（Lean 4 × atopile × ZMK × build123d）** を実装しています。
 
 ---
 
-## ハードウェア仕様（ver.2：有線・3D プリント・ガスケットマウント）
+## ハードウェア仕様（ver.3：MDBT50Q-1MV2 PCBA・ZMK・3D プリントガスケット）
 
 | 項目 | 仕様 |
 |---|---|
 | **キー数・レイアウト** | 65 キー（中央左右各 18 キーを **±15°** 傾斜、外側 29 キーは `0°` 水平、2U 以上スタビライザー搭載 5 キー） |
-| **マイコン** | **有線 24 ピン Pro Micro**（USB-C 背面左端直結、ATmega32U4 5V / RP2040 3.3V 両対応） |
-| **キーマトリクス** | **10 行 × 8 列**（`row0`–`row9`, `col0`–`col7`、1N4148W 相当 SMD 1206 ダイオード × 65） |
-| **周辺部品** | リセットスイッチ（`SW68`、底面 Ø2.5 mm ピン穴アクセス）、ロゴ LED（`D68`）+ 電流制限抵抗（`R1`: `150 Ω`、3.3V/5.0V 両対応） |
-| **基板外形・層数** | 2 層基板（板厚 `1.6 mm`）、6 角形凸外枠（約 `351.8 × 118.2 mm`） |
-| **マウント方式** | **ガスケットマウント**（別体 1.5 mm スイッチプレートの 9 タブを 3.0 mm → 2.0 mm 圧縮 PORON/シリコンで挟持） |
-| **ケース構造（一体造形）** | 3D プリント上下 2 ピース一体シェル（**チルト 5°**、M3 ヒートセットインサート × 10 箇所、Pro Micro 保護デッキ＋背面 USB-C 開口） |
-| **完成外形（机上 5° 設置時）** | `373.82 × 142.79 × 35.23 mm` |
+| **マイコン（PCBA 直載せ）** | **Raytac `MDBT50Q-1MV2`**（nRF52840、技適取得済、61 パッド、高さ `2.05 mm`、LCSC `C5118824`） |
+| **キーマトリクス** | **10 行 × 8 列**（`row0`–`row9`, `col0`–`col7`、`1N4148W` SOD-123 ダイオード × 65） |
+| **電源・充電回路** | USB-C（`TYPE-C-31-M-12` + `USBLC6-2SC6` ESD 保護）+ `MCP73831` 1S LiPo 充電（100 mA / 0.4C）+ `AO3401A`/`SS14` 自動電源切替 + `AP2112K-3.3` LDO + `MSK12C02` 左側面電源 SW + 薄型 LiPo（`381634` 250 mAh） |
+| **センシング・デバッグ** | 806 kΩ / 2.0 MΩ バッテリー ADC 分圧（`P0.02/AIN0`、待機消費 `1.5 µA`）、GPIO 制御ロゴ LED（`P1.00`, 100 Ω）、底面リセット SW（`P0.18`）、SWD 4 ピンパッド |
+| **ファームウェア** | **ZMK + ZMK Studio**（USB / BLE 自動切替、ディープスリープ、技適準拠 `0 dBm`、`firmware/zmk/` へ自動生成） |
+| **マウント方式・ケース** | **ガスケットマウント**（別体 1.5 mm スイッチプレートの 9 タブを 3.0 → 2.0 mm 圧縮 PORON で挟持）＋一体造形 3D プリント上下シェル（**チルト 5°**、M3 ヒートセットインサート × 10） |
+| **完成外形（机上 5° 設置時）** | `373.82 × 142.66 × 33.74 mm`（トップケース厚わずか `7.50 mm`） |
 
 ---
 
-## Code-First 検証パイプライン
+## Code-First 5 ステージ検証パイプライン
 
 ```text
-formal/ (Lean 4)            仕様定義（SSOT）＋ 16 個の幾何・電気定理を形式証明
+formal/ (Lean 4)            仕様定義（SSOT）＋ 18 個の幾何・RF Keep-out・電気定理を形式証明
    │  lake build && lake exe export-spec
    ▼
 spec/dboard_alice15.verified.json   証明書付きマスターデータ（直接編集禁止）
-   ├───────────────────────────────┐
-   ▼                               ▼
-ecad/ (atopile)                mcad/ (build123d / OpenCASCADE)
- ・65 キー + 24 ピン配線同期     ・3D プリント上下ケース（印刷姿勢 STL/STEP）
- ・3.3V/5.0V LED 電流検証        ・別体 1.5 mm プレート（スタビライザー＋9 タブ）
- ・KiCad ネットリスト・BOM 出力   ・23 項目の 3D B-Rep 干渉検査（交差体積 = 0）
+   ├──────────────────────────┬────────────────────────────┐
+   ▼                          ▼                            ▼
+ecad/ (atopile)          firmware/ (ZMK)              mcad/ (build123d / OCCT)
+ ・154 部品 PCBA BOM       ・nRF52840 ボード (.dts)      ・印刷姿勢上下 STL/STEP
+ ・充電/ADC/LED アサーション ・ZMK Studio ±15° レイアウト  ・別体 1.5 mm プレート DXF/SVG
+ ・KiCad ネットリスト出力   ・65 キー BLE キーマップ      ・28 項目の 3D B-Rep 干渉検査
 ```
 
 ---
 
-## クイックスタート
-
-### 前提ツール
-- **Lean 4**（[elan](https://github.com/leanprover/elan) 経由で `formal/lean-toolchain` 指定の `v4.36.0` を自動利用）
-- **uv**（Python 3.12 仮想環境および `atopile` / `build123d` の管理）
-
-### 環境構築 & 全検証実行（ローカル完結・CI なし）
+## クイックスタート（ローカル完結・CI なし）
 
 ```bash
 # 1. Python 3.12 仮想環境の作成と依存インストール
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -r requirements.txt
 
-# 2. Lean 4 証明 → JSON 生成 → atopile ビルド → build123d CAD 生成 & 3D 干渉検査を一括実行
+# 2. 全 5 ステージの一括検証・生成（所要約 9 秒）
 ./scripts/verify_all.sh
 ```
 
-成功すると以下が出力されます（所要時間：約 10 秒）：
-- `spec/dboard_alice15.verified.json` — 証明済み仕様データ
-- `ecad/build/default.net`, `ecad/build/default.csv` — KiCad ネットリスト・134 部品 BOM
-- `mcad/outputs/`（Git 管理外・毎回再生成可能）：
-  - `bottom_case_print.stl` / `bottom_case.step` — 5° 接地面を `Z = 0` へ配置済みのボトムケース
-  - `top_case_print.stl` / `top_case.step` — 天面を `Z = 0` へ反転配置済みのサポートレス印刷用トップケース
-  - `switch_plate.{dxf,svg,step,stl}` — 別体 1.5 mm スイッチプレート（FR4 / アルミ / アクリル発注用）
-  - `full_assembly.{step,stl,glb}` — 5° 設置状態のフルアセンブリ
+成功すると以下が出力されます：
+- `spec/dboard_alice15.verified.json` — Lean 4 証明済みマスターデータ
+- `ecad/build/default.net`, `ecad/build/default.csv` — KiCad ネットリスト・154 部品 PCBA BOM
+- `firmware/zmk/` — ZMK 独自ボード定義（`dboard_alice15_v3`）・ZMK Studio 物理レイアウト・キーマップ
+- `mcad/outputs/`（Git 管理外）— `bottom_case_print.stl`, `top_case_print.stl`, `switch_plate.{dxf,svg,step,stl}`, `full_assembly.{step,stl,glb}`
 
 ---
 
@@ -70,14 +61,15 @@ uv pip install --python .venv/bin/python -r requirements.txt
 
 | パス | 役割 |
 |---|---|
-| `formal/` | **Lean 4** プロジェクト（SSOT・幾何/ガスケット/電気の形式証明・JSON エクスポータ） |
+| `formal/` | **Lean 4** プロジェクト（SSOT・幾何/RF Keep-out/ガスケット/電気の形式証明・JSON エクスポータ） |
 | `spec/` | Lean 4 が証明通過後にのみ出力する検証済みマスター JSON |
-| `ecad/` | **atopile** 回路プロジェクト（`.ato` 定義・仕様同期スクリプト） |
-| `mcad/` | **build123d** パラメトリック CAD 生成スクリプト・3D 干渉検査 |
+| `ecad/` | **atopile** JLCPCB PCBA 回路プロジェクト（`.ato` 定義・仕様同期スクリプト） |
+| `firmware/` | **ZMK + ZMK Studio** ボード定義・キーマップ自動生成スクリプトおよび生成物（`firmware/zmk/`） |
+| `mcad/` | **build123d** パラメトリック CAD 生成スクリプト・28 項目 3D 干渉検査 |
 | `scripts/` | 一括検証スクリプト（`verify_all.sh`） |
 | `docs/` | 設計アーキテクチャ・開発ガイド |
 | `AGENTS.md` | AI コーディングエージェント向けの編集ルール・検証手順 |
-| ルート直下の `*.kicad_pcb`, `*.sch`, `*.net`, `gbr/`, `*.dxf`, `*.dwg`, `*.ai` | オリジナル ver.1（BLE Micro Pro 版）の KiCad 5 基板・製造ガーバー・既存 CAD/Illustrator 資産 |
+| ルート直下の `*.kicad_pcb`, `*.sch`, `*.net`, `gbr/`, `*.dxf`, `*.dwg`, `*.ai` | オリジナル ver.1（BLE Micro Pro 版）の既存設計資産 |
 
 ---
 
