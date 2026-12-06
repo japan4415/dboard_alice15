@@ -31,9 +31,9 @@ spec/dboard_alice15.verified.json   証明書付きマスターデータ（直�
    ├──────────────────────────┬────────────────────────────┐
    ▼                          ▼                            ▼
 ecad/ (atopile)          firmware/ (ZMK)              mcad/ (build123d / OCCT)
- ・154 部品 PCBA BOM       ・nRF52840 ボード (.dts)      ・印刷姿勢上下 STL/STEP
+ ・155 部品 PCBA BOM       ・nRF52840 ボード (.dts)      ・印刷姿勢上下 STL/STEP
  ・充電/ADC/LED アサーション ・ZMK Studio ±15° レイアウト  ・別体 1.5 mm プレート DXF/SVG
- ・KiCad ネットリスト出力   ・65 キー BLE キーマップ      ・28 項目の 3D B-Rep 干渉検査
+ ・KiCad ネットリスト出力   ・65 キー BLE キーマップ      ・29 項目の 3D B-Rep 干渉検査
 ```
 
 ---
@@ -51,7 +51,7 @@ uv pip install --python .venv/bin/python -r requirements.txt
 
 成功すると以下が出力されます：
 - `spec/dboard_alice15.verified.json` — Lean 4 証明済みマスターデータ
-- `ecad/build/default.net`, `ecad/build/default.csv` — KiCad ネットリスト・154 部品 PCBA BOM
+- `ecad/build/default.net`, `ecad/build/default.csv` — KiCad ネットリスト・155 部品 PCBA BOM
 - `firmware/zmk/` — ZMK 独自ボード定義（`dboard_alice15_v3`）・ZMK Studio 物理レイアウト・キーマップ
 - `mcad/outputs/`（Git 管理外）— `bottom_case_print.stl`, `top_case_print.stl`, `switch_plate.{dxf,svg,step,stl}`, `full_assembly.{step,stl,glb}`
 
@@ -65,7 +65,7 @@ uv pip install --python .venv/bin/python -r requirements.txt
 | `spec/` | Lean 4 が証明通過後にのみ出力する検証済みマスター JSON |
 | `ecad/` | **atopile** JLCPCB PCBA 回路プロジェクト（`.ato` 定義・仕様同期スクリプト） |
 | `firmware/` | **ZMK + ZMK Studio** ボード定義・キーマップ自動生成スクリプトおよび生成物（`firmware/zmk/`） |
-| `mcad/` | **build123d** パラメトリック CAD 生成スクリプト・28 項目 3D 干渉検査 |
+| `mcad/` | **build123d** パラメトリック CAD 生成スクリプト・29 項目 3D 干渉検査 |
 | `scripts/` | 一括検証スクリプト（`verify_all.sh`） |
 | `docs/` | 設計アーキテクチャ・開発ガイド |
 | `AGENTS.md` | AI コーディングエージェント向けの編集ルール・検証手順 |

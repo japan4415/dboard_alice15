@@ -54,7 +54,7 @@ M3_CLEARANCE_DIA_MM = 3.4
 M3_COUNTERBORE_DIA_MM = 6.2
 M3_INSERT_DEPTH_MM = 5.5
 GASKET_POCKET_CLEARANCE_MM = 0.5
-ELECTRONICS_BAY_SPLIT_X_MM = -16.6  # Clears SW60 keycap (-15.84) by 0.76 mm
+KEYCAP_BEZEL_MARGIN_MM = 0.80  # Crisp 0.80 mm radial clearance around every keycap (min central Alice bridge 3.17 mm)
 
 
 def edge_frame(outline: list[tuple[float, float]], edge_idx: int, t: float):
@@ -343,37 +343,38 @@ def main() -> None:
         bottom_solid = bottom_solid - sh.part - cb.part - cb_cone
 
     # ------------------------------------------------------------------
-    # 4. One-Piece 3D-Printed Top Case (ultra-slim 7.5 mm total height, support-free print!)
+    # 4. One-Piece 3D-Printed Top Case (keycap-hugging fitted bezel + ultra-slim 7.5 mm, support-free!)
     # ------------------------------------------------------------------
-    with BuildPart() as tp_raw:
-        with BuildSketch(Location((0, 0, z_plate_0))):
-            insert(outer_face)
-        extrude(amount=z_case_top - z_plate_0)
-    top_solid = tp_raw.part
+    # Build fitted top deck face: outer_face minus all 65 keycaps expanded by KEYCAP_BEZEL_MARGIN_MM.
+    # Taking the single largest connected face fills the central Alice V-valley, Esc framing,
+    # spacebar/arrow corner blockers, and left electronics deck while discarding tiny floating islands.
+    with BuildSketch() as sk_top_deck_raw:
+        insert(outer_face)
+        for k in keys:
+            cap_w = 19.05 * k["u"] - 1.05 + 2.0 * KEYCAP_BEZEL_MARGIN_MM
+            cap_h = 18.0 + 2.0 * KEYCAP_BEZEL_MARGIN_MM
+            with Locations(Location((k["x_mm"], k["y_mm"]), k["angle_deg"])):
+                Rectangle(cap_w, cap_h, mode=Mode.SUBTRACT)
+        # Logo LED diffuser window (Ø6.0 mm) through left electronics bay deck
+        with Locations(Location((d68["x_mm"], d68["y_mm"]), 0)):
+            Circle(3.0, mode=Mode.SUBTRACT)
 
-    # Key-cluster through opening (cavity_face where x >= ELECTRONICS_BAY_SPLIT_X_MM)
-    with BuildPart() as p_key_open:
-        with BuildSketch(Location((0, 0, z_plate_0 - 1.0))):
-            insert(cavity_face)
-        extrude(amount=z_case_top - z_plate_0 + 2.0)
-    key_mask = Box(x_max - ELECTRONICS_BAY_SPLIT_X_MM + 20.0, y_max - y_min + 40.0, 40.0).locate(
-        Location(((ELECTRONICS_BAY_SPLIT_X_MM + x_max + 20.0) / 2.0, cy_mid, z_plate_0 + 5.0))
-    )
-    top_solid = top_solid - (p_key_open.part & key_mask)
+    fitted_top_deck_face = max(sk_top_deck_raw.faces(), key=lambda f: f.area)
 
-    # Electronics bay underside recess (z = z_plate_0 .. z_elec_ceiling = 16.6 mm -> 2.0 mm top deck)
-    with BuildPart() as p_elec_recess:
-        with BuildSketch(Location((0, 0, z_plate_0 - 1.0))):
-            insert(cavity_face)
-        extrude(amount=z_elec_ceiling - z_plate_0 + 1.0)
-    top_solid = top_solid - p_elec_recess.part
+    # Top deck (z = z_elec_ceiling .. z_case_top, 2.0 mm thick, prints flat on bed at Z = 0!)
+    with BuildPart() as p_top_deck:
+        extrude(fitted_top_deck_face, amount=cs["electronics_deck"])
+    top_deck_solid = p_top_deck.part.locate(Location((0, 0, z_elec_ceiling)))
 
-    # Logo LED diffuser window (Ø6.0 mm)
-    with BuildPart() as p_led_win:
-        with BuildSketch(Location((d68["x_mm"], d68["y_mm"], z_elec_ceiling - 1.0))):
-            Circle(3.0)
-        extrude(amount=cs["electronics_deck"] + 2.0)
-    top_solid = top_solid - p_led_win.part
+    # Lower perimeter rim walls (z = z_plate_0 .. z_elec_ceiling, hollow cavity underneath)
+    with BuildSketch() as sk_top_rim:
+        insert(outer_face)
+        insert(cavity_face, mode=Mode.SUBTRACT)
+    with BuildPart() as p_top_rim:
+        extrude(sk_top_rim.sketch, amount=z_elec_ceiling - z_plate_0)
+    top_rim_solid = p_top_rim.part.locate(Location((0, 0, z_plate_0)))
+
+    top_solid = top_deck_solid + top_rim_solid
 
     # 9 Upper Gasket + Plate Tab pockets
     upper_pocket_h = cs["top_plate"] + gasket_comp
@@ -415,7 +416,7 @@ def main() -> None:
 
     solder_pin_h = 3.3
     max_flex = cs["gasket_max_travel"]
-    pin_solids_flexed, switch_solids, keycap_solids = [], [], []
+    pin_solids_flexed, switch_solids, keycap_solids, keycap_margin_solids = [], [], [], []
     for k in keys:
         with BuildPart() as sp:
             with BuildSketch(Location((k["x_mm"], k["y_mm"], z_pcb_top), (0, 0, k["angle_deg"]))):
@@ -430,6 +431,13 @@ def main() -> None:
             extrude(amount=9.5)
         keycap_solids.append(kp.part)
 
+        # Keycap + 0.50 mm radial lateral shift envelope (proves bezel never rubs even under lateral flex)
+        with BuildPart() as kpm:
+            with BuildSketch(Location((k["x_mm"], k["y_mm"], z_plate_top + 1.0), (0, 0, k["angle_deg"]))):
+                Rectangle(cap_w + 1.0, 19.0)
+            extrude(amount=9.5)
+        keycap_margin_solids.append(kpm.part)
+
         with BuildPart() as pinp:
             with BuildSketch(
                 Location((k["x_mm"], k["y_mm"], z_pcb_0 - solder_pin_h - max_flex), (0, 0, k["angle_deg"]))
@@ -440,6 +448,7 @@ def main() -> None:
 
     switches_compound = Compound(children=switch_solids)
     keycaps_compound = Compound(children=keycap_solids)
+    keycaps_shifted_compound = Compound(children=keycap_margin_solids)
     flexed_pins_compound = Compound(children=pin_solids_flexed)
 
     # MDBT50Q-1MV2 (2.05 mm), USB-C J1 (3.2 mm), Power SW K1 (2.0 mm), Thin LiPo BAT1 (3.8 mm under PCB)
@@ -516,6 +525,7 @@ def main() -> None:
     assert_zero_interference("65_switches", switches_compound, "switch_plate", plate_solid)
     assert_zero_interference("65_switches", switches_compound, "top_case", top_solid)
     assert_zero_interference("65_keycaps", keycaps_compound, "top_case", top_solid)
+    assert_zero_interference("65_keycaps_plus_0.5mm", keycaps_shifted_compound, "top_case", top_solid)
     assert_zero_interference("mdbt50q_U1", u1_solid, "switch_plate", plate_solid)
     assert_zero_interference("mdbt50q_U1", u1_solid, "top_case", top_solid)
     assert_zero_interference("usb_c_J1", j1_solid, "top_case", top_solid)
@@ -556,6 +566,7 @@ def main() -> None:
     export_stl(bottom_print, str(OUT_DIR / "bottom_case_print.stl"))
     export_step(top_print, str(OUT_DIR / "top_case.step"))
     export_stl(top_print, str(OUT_DIR / "top_case_print.stl"))
+    export_sketch_svg(fitted_top_deck_face, OUT_DIR / "top_case_deck.svg")
 
     export_step(plate_solid, str(OUT_DIR / "switch_plate.step"))
     export_stl(plate_solid, str(OUT_DIR / "switch_plate.stl"))

@@ -35,7 +35,7 @@
 ### Tier 2：ドメインツールによる物理・ファームウェア・3D 実形状検証
 1. **atopile（`ecad/`）**: 154 部品（LCSC ID 付き）の BOM・KiCad ネットリスト生成＋4 物理単位アサーション（`i_chg = 100.01 mA`, `v_adc_max = 2.99 V`, `i_quiescent = 1.50 µA`, `i_led = 13.02 mA`）。
 2. **ZMK 生成（`firmware/`）**: `firmware/generate_zmk.py` が `dboard_alice15_v3` ボード定義（`.dts` / `defconfig` / `Kconfig` / `.keymap` / `.conf`）を生成し、65 キー 1:1 整合を検証。
-3. **build123d / OpenCASCADE（`mcad/`）**: 28 項目の 3D B-Rep 干渉チェック（RF Keep-out 空間 vs プレート／LiPo／スイッチ、最大たわみ時 LiPo／ハンダピン、全 65 キーキャップ vs トップケース、USB-C ＆ 左側面電源 SW アクセス空間を含む）ですべて `0.000000 mm³` を検証。
+3. **build123d / OpenCASCADE（`mcad/`）**: 29 項目の 3D B-Rep 干渉チェック（RF Keep-out 空間 vs プレート／LiPo／スイッチ、最大たわみ時 LiPo／ハンダピン、全 65 キーキャップ＋0.5 mm 横ずれ余裕 vs 密着トップケース、USB-C ＆ 左側面電源 SW アクセス空間を含む）ですべて `0.000000 mm³` を検証。
 
 ---
 
