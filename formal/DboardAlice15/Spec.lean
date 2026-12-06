@@ -99,7 +99,7 @@ def nonKeyComponents : List ComponentSpec :=
   , { ref := "K1",   part := "MSK12C02_PWR_SW", lcsc := "C431540",  center := { x := -34800, y := 115000 }, widthUm := 2700,  heightUm := 6700,  angle := .deg0, side := .top }
   , { ref := "PMU",  part := "MCP73831_AP2112", lcsc := "C424093",  center := { x := -24000, y := 111500 }, widthUm := 8000,  heightUm := 6000,  angle := .deg0, side := .top }
   , { ref := "D68",  part := "Logo_LED",        lcsc := "C2286",    center := { x := -22210, y := 48030  }, widthUm := 5000,  heightUm := 5000,  angle := .deg0, side := .top }
-  , { ref := "R1",   part := "R_1206_100R",     lcsc := "C17902",   center := { x := -17500, y := 48030  }, widthUm := 1600,  heightUm := 3200,  angle := .deg0, side := .top }
+  , { ref := "R1",   part := "R_0603_100R",     lcsc := "C17902",   center := { x := -17500, y := 48030  }, widthUm := 1600,  heightUm := 3200,  angle := .deg0, side := .top }
   , { ref := "BAT1", part := "LiPo_381634",     lcsc := "LIPO-250", center := { x := -24500, y := 64000  }, widthUm := 16000, heightUm := 34000, angle := .deg0, side := .bottom }
   , { ref := "J2",   part := "JST_PH_2P",       lcsc := "C131337",  center := { x := -24500, y := 85000  }, widthUm := 6000,  heightUm := 4500,  angle := .deg0, side := .bottom }
   , { ref := "SW68", part := "Reset_Switch",    lcsc := "C318884",  center := { x := -21000, y := 119500 }, widthUm := 4500,  heightUm := 3500,  angle := .deg0, side := .bottom }

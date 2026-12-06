@@ -1,6 +1,6 @@
 name = "dboard_alice15_formal"
 version = "0.1.0"
-defaultTargets = ["DboardAlice15", "export-spec"]
+defaultTargets = ["DboardAlice15", "export-spec", "verify-netlist"]
 
 [[lean_lib]]
 name = "DboardAlice15"
@@ -8,3 +8,7 @@ name = "DboardAlice15"
 [[lean_exe]]
 name = "export-spec"
 root = "Main"
+
+[[lean_exe]]
+name = "verify-netlist"
+root = "NetlistErc"

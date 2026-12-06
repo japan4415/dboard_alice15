@@ -48,8 +48,8 @@ uv pip install --python .venv/bin/python -r requirements.txt
 
 ### ケース B：回路ブロック・定格・部品を追加・変更する
 1. 汎用コンポーネントやサブ回路は `ecad/elec/src/components.ato`、トップレベル接続は `ecad/elec/src/dboard_alice15.ato` を編集します。
-2. 電圧・電流・分圧などの電気的制約は `atopile` の `assert` として明示し、さらにシステム全体の不変条件は `formal/DboardAlice15/Electrical.lean` / `Proofs.lean` にも反映します。
-3. `./scripts/verify_all.sh` でアサーション・BOM・ネットリスト生成を確認します。
+2. 電圧・電流・分圧などの電気的制約は `atopile` の `assert` として明示し、システム全体の定格・ディレーティング・保護回路仕様は `formal/DboardAlice15/SchematicChecklist.lean`、実ネットリストの接続 ERC ルールは `formal/NetlistErc.lean` にも反映します。
+3. `./scripts/verify_all.sh` でアサーション・BOM・ネットリスト生成および Lean 4 の 14 ルール実ネットリスト ERC 通過を確認します。
 
 ### ケース C：ケース構造・プレート形状・ネジ穴配置を変更する
 1. `mcad/generate_cad.py` のパラメータ（`WALL_MARGIN_MM`, `CORNER_FILLET_MM`, `compute_mounting_holes` 等）や形状生成ロジックを編集します。
