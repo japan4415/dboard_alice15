@@ -4,7 +4,7 @@
 component MDBT50Q_1MV2:
     footprint = "RF_Module:Raytac_MDBT50Q-1MV2"
     mpn = "MDBT50Q-1MV2"
-    lcsc_id = "C5118824"
+    lcsc_id = "C5118826"  # JLCPCB Pre-order (Min Qty 1) for full single-side Economic PCBA LGA reflow (TELEC 018-180280)
     # Official 61-pad Raytac MDBT50Q-1MV2 pinout (used signals)
     signal gnd_1 ~ pin 1
     signal gnd_2 ~ pin 2
@@ -57,7 +57,7 @@ component USBTypeC16P:
 component USBLC6_2SC6:
     footprint = "Package_TO_SOT_SMD:SOT-23-6"
     mpn = "USBLC6-2SC6"
-    lcsc_id = "C7519"
+    lcsc_id = "C2827654"  # TECH PUBLIC SOT-23-6, 0.35 pF, Min Qty 1, Economic PCBA OK
     signal io1_a ~ pin 1
     signal gnd ~ pin 2
     signal io2_a ~ pin 3
@@ -101,8 +101,8 @@ component SchottkySS14:
 
 component JST_PH_2P:
     footprint = "Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal"
-    mpn = "S2B-PH-SM4-TB"
-    lcsc_id = "C131337"
+    mpn = "XY-S2B-PH-SM4-TB"
+    lcsc_id = "C54582899"  # SMD right-angle 2.0mm PH, Min Qty 1, Economic PCBA OK
     signal plus ~ pin 1
     signal minus ~ pin 2
 
@@ -152,8 +152,8 @@ component PTCFuse500mA:
 
 component ChargeLED:
     footprint = "LED_SMD:LED_0603_1608Metric"
-    mpn = "KT-0603G"
-    lcsc_id = "C12624"
+    mpn = "KT-0603R"
+    lcsc_id = "C2286"  # Consolidated onto Basic 0603 LED ($0 feeder fee, Vf = 2.0V)
     signal cathode ~ pin 1
     signal anode ~ pin 2
 
@@ -349,14 +349,14 @@ module PowerAndLiPoCharger:
     i_chg = 1000V / r_prog.value
     assert i_chg within 90mA to 115mA
 
-    # KT-0603G emerald-green InGaN LED: typ Vf = 3.1V @ 5mA -> 1.5..2.3 mA through 1k @ 4.75..5.25V
+    # KT-0603R Basic 0603 LED: typ Vf = 2.0V -> 2.6..3.4 mA through 1k @ 4.75..5.25V
     v_usb = 5.0V +/- 5%
-    v_chg_led_f = 3.1V +/- 5%
+    v_chg_led_f = 2.0V +/- 5%
     i_chg_led = (v_usb - v_chg_led_f) / r_chg.value
-    assert i_chg_led within 1mA to 4mA
+    assert i_chg_led within 2mA to 5mA
 
 module BatteryVoltageSense:
-    """806k / 2.0M ultra-low-quiescent battery divider into nRF52840 SAADC (AIN0 / P0.02)."""
+    """1.0M / 2.0M Basic-part ultra-low-quiescent battery divider into nRF52840 SAADC (AIN0 / P0.02)."""
     signal vbat
     signal adc_out
     signal gnd
@@ -365,9 +365,9 @@ module BatteryVoltageSense:
     r_bot = new Resistor0603
     c_filt = new Capacitor0603
 
-    r_top.mpn = "0603WAF8063T5E"
-    r_top.lcsc_id = "C106224"
-    r_top.value = 806kohm +/- 1%
+    r_top.mpn = "0603WAF1004T5E"
+    r_top.lcsc_id = "C22935"
+    r_top.value = 1000kohm +/- 1%
 
     r_bot.mpn = "0603WAF2004T5E"
     r_bot.lcsc_id = "C22976"
@@ -400,7 +400,7 @@ module LogoLEDIndicator:
     d68 = new LogoLED
 
     r1.mpn = "0603WAF1000T5E"
-    r1.lcsc_id = "C17902"
+    r1.lcsc_id = "C22775"
     r1.value = 100ohm +/- 1%
 
     ctrl_gpio ~ r1.p1

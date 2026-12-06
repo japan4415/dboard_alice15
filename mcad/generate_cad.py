@@ -186,6 +186,8 @@ def main() -> None:
     board_face = make_board_face(outline)
     outer_face = make_offset_face(outline, wall_margin, fillet_r=CORNER_FILLET_MM)
     cavity_face = make_offset_face(outline, pcb_clearance, fillet_r=1.0)
+    # MJF 2.5 mm structural shell inner boundary (keeps >= 2.5 mm outer wall, > 3x MJF 0.8 mm min)
+    shell_inner_face = make_offset_face(outline, wall_margin - 2.5, fillet_r=max(1.5, CORNER_FILLET_MM - 2.5))
 
     tabs = compute_gasket_tabs(outline)
     screws = compute_m3_screw_positions(outline, m3_offset)
@@ -220,7 +222,9 @@ def main() -> None:
                     Rectangle(STAB_OFFSET_MM * 2.0, 6.0, mode=Mode.SUBTRACT)
 
         # Open top-left corner notch removing ALL metal/FR4 plate above MDBT50Q BLE antenna keepout,
-        # USB-C, and power switch (starts at y = 89.5 mm -> 4.15 mm margin above left gasket tab!)
+        # USB-C, power switch, reset switch SW68, and top-side JST-PH battery connector J2.
+        # Upper zone (y >= 89.5, x <= -16.5) clears U1/J1/U2/K1/PMU/SW68;
+        # lower-right pocket (y in [89.5, 110.0], x <= -7.0) clears top-side J2 (-13.5, 98.0) below SW60.
         notch_x_min = x_min - 2.0
         notch_x_max = -16.5
         notch_y_min = 89.5
@@ -229,6 +233,12 @@ def main() -> None:
             Location(((notch_x_min + notch_x_max) / 2.0, (notch_y_min + notch_y_max) / 2.0), 0)
         ):
             Rectangle(notch_x_max - notch_x_min, notch_y_max - notch_y_min, mode=Mode.SUBTRACT)
+        j2_nx_min, j2_nx_max = -18.5, -7.0
+        j2_ny_min, j2_ny_max = 89.5, 110.0
+        with Locations(
+            Location(((j2_nx_min + j2_nx_max) / 2.0, (j2_ny_min + j2_ny_max) / 2.0), 0)
+        ):
+            Rectangle(j2_nx_max - j2_nx_min, j2_ny_max - j2_ny_min, mode=Mode.SUBTRACT)
 
         # Logo LED pass-through window
         d68 = comps["D68"]
@@ -285,6 +295,55 @@ def main() -> None:
         extrude(amount=z_plate_0 - z_floor_0 + 1.0)
     bottom_solid = bottom_solid - p_cav.part
 
+    # Hollow out both the thick 5-deg solid wedge (below z = 0.0) AND the unused 8.2 mm solid wall interior
+    # (z = z_desk + floor .. z = 7.1 mm, leaving full 2.5 mm outer shell, 2.5 mm uniform bottom floor,
+    # 2.0 mm solid top mating flange + gasket shelves, 10 solid M3 bosses, port reinforcement,
+    # and 2.2 mm anti-warp floor ribs). Fully open upward into internal cavity -> 0 trapped MJF powder!
+    rib_w = 2.2
+    with BuildSketch() as sk_wedge_relief:
+        insert(shell_inner_face)
+        # Keep all 10 M3 screw bosses solid (R=4.5 mm around Ø6.2 mm counterbore)
+        for sx, sy in screws:
+            with Locations(Location((sx, sy), 0)):
+                Circle(4.5, mode=Mode.SUBTRACT)
+        # Keep USB-C & left power switch cutout surrounds solid
+        with Locations(Location((comps["J1"]["x_mm"], y_max - wall_margin / 2.0), 0)):
+            Rectangle(usb_w + 5.0, wall_margin + 2.0, mode=Mode.SUBTRACT)
+        with Locations(Location((x_min + wall_margin / 2.0, comps["K1"]["y_mm"]), 0)):
+            Rectangle(wall_margin + 2.0, pwr_w + 5.0, mode=Mode.SUBTRACT)
+        # Longitudinal spine rib + 4 transverse anti-warp ribs across the 350 mm floor
+        with Locations(Location((cx_mid, cy_mid), 0)):
+            Rectangle(x_max - x_min + 10.0, rib_w, mode=Mode.SUBTRACT)
+        for rx in (15.0, 95.0, 175.0, 255.0):
+            with Locations(Location((rx, cy_mid), 0)):
+                Rectangle(rib_w, y_max - y_min + 10.0, mode=Mode.SUBTRACT)
+    with BuildPart() as p_wedge_raw:
+        with BuildSketch(Location((0, 0, -wedge_extra_z))):
+            insert(sk_wedge_relief.sketch)
+        extrude(amount=wedge_extra_z + z_floor_0 + 0.2)
+    inner_floor_halfspace = Box(600, 400, 200).locate(
+        desk_frame * Location((0, 150, 100 + cs["bottom_floor_min"]))
+    )
+    wedge_relief_solid = p_wedge_raw.part & inner_floor_halfspace
+    bottom_solid = bottom_solid - wedge_relief_solid
+
+    # Hollow out the thick perimeter wall band between z = 0.0 and z = 7.1 mm (2.0 mm below gasket shelf z = 9.1)
+    # preserving 2.5 mm outer shell, all 10 M3 bosses, and port cutout walls (no cavity_face sliver).
+    with BuildSketch() as sk_wall_relief:
+        insert(shell_inner_face)
+        for sx, sy in screws:
+            with Locations(Location((sx, sy), 0)):
+                Circle(4.5, mode=Mode.SUBTRACT)
+        with Locations(Location((comps["J1"]["x_mm"], y_max - wall_margin / 2.0), 0)):
+            Rectangle(usb_w + 5.0, wall_margin + 2.0, mode=Mode.SUBTRACT)
+        with Locations(Location((x_min + wall_margin / 2.0, comps["K1"]["y_mm"]), 0)):
+            Rectangle(wall_margin + 2.0, pwr_w + 5.0, mode=Mode.SUBTRACT)
+    with BuildPart() as p_wall_relief:
+        with BuildSketch(Location((0, 0, z_floor_0))):
+            insert(sk_wall_relief.sketch)
+        extrude(amount=(z_plate_0 - gasket_comp - 2.0) - z_floor_0)
+    bottom_solid = bottom_solid - p_wall_relief.part
+
     # Subtract 9 lower gasket pockets
     for px, py, nx, ny, ang in tabs:
         p_depth = tab_protrusion + GASKET_POCKET_CLEARANCE_MM + 1.0
@@ -315,13 +374,8 @@ def main() -> None:
         extrude(amount=pwr_h)
     bottom_solid = bottom_solid - p_pwr_cut.part
 
-    # Bottom Reset Switch (SW68) pinhole (Ø2.5 mm)
+    # Note: Reset Switch SW68 is now on PCB .top (single-side Economic PCBA), accessed via top deck pinhole.
     sw68 = comps["SW68"]
-    with BuildPart() as p_rst_hole:
-        with BuildSketch(Location((sw68["x_mm"], sw68["y_mm"], -wedge_extra_z))):
-            Circle(1.25)
-        extrude(amount=wedge_extra_z + z_floor_0 + 2.0)
-    bottom_solid = bottom_solid - p_rst_hole.part
 
     # 10 M3 through-holes + bottom counterbores + 45 deg FDM support-free transition cones
     cb_top_z = 4.0
@@ -355,9 +409,11 @@ def main() -> None:
             cap_h = 18.0 + 2.0 * KEYCAP_BEZEL_MARGIN_MM
             with Locations(Location((k["x_mm"], k["y_mm"]), k["angle_deg"])):
                 Rectangle(cap_w, cap_h, mode=Mode.SUBTRACT)
-        # Logo LED diffuser window (Ø6.0 mm) through left electronics bay deck
+        # Logo LED diffuser window (Ø6.0 mm) & Reset Switch SW68 pinhole (Ø2.5 mm) through left electronics deck
         with Locations(Location((d68["x_mm"], d68["y_mm"]), 0)):
             Circle(3.0, mode=Mode.SUBTRACT)
+        with Locations(Location((sw68["x_mm"], sw68["y_mm"]), 0)):
+            Circle(1.25, mode=Mode.SUBTRACT)
 
     fitted_top_deck_face = max(sk_top_deck_raw.faces(), key=lambda f: f.area)
 
@@ -366,9 +422,25 @@ def main() -> None:
         extrude(fitted_top_deck_face, amount=cs["electronics_deck"])
     top_deck_solid = p_top_deck.part.locate(Location((0, 0, z_elec_ceiling)))
 
-    # Lower perimeter rim walls (z = z_plate_0 .. z_elec_ceiling, hollow cavity underneath)
+    # Lower perimeter rim walls (z = z_plate_0 .. z_elec_ceiling):
+    # Optimized 2.5 mm outer shell + solid Ø9.0 mm M3 insert bosses + solid gasket pocket frames + port surrounds!
     with BuildSketch() as sk_top_rim:
         insert(outer_face)
+        insert(shell_inner_face, mode=Mode.SUBTRACT)
+        for sx, sy in screws:
+            with Locations(Location((sx, sy), 0)):
+                Circle(4.0, mode=Mode.ADD)
+        for px, py, nx, ny, ang in tabs:
+            p_depth = tab_protrusion + GASKET_POCKET_CLEARANCE_MM + 1.0
+            p_shift = (tab_protrusion + GASKET_POCKET_CLEARANCE_MM - 1.0) / 2.0
+            with Locations(Location((px + p_shift * nx, py + p_shift * ny), ang)):
+                Rectangle(tab_width + 2.0 * GASKET_POCKET_CLEARANCE_MM + 4.0, p_depth + 2.0, mode=Mode.ADD)
+        with Locations(Location((comps["J1"]["x_mm"], y_max - wall_margin / 2.0), 0)):
+            Rectangle(usb_w + 5.0, wall_margin + 2.0, mode=Mode.ADD)
+        with Locations(Location((x_min + wall_margin / 2.0, comps["K1"]["y_mm"]), 0)):
+            Rectangle(wall_margin + 2.0, pwr_w + 5.0, mode=Mode.ADD)
+        # Clip strictly inside [outer_face \ cavity_face] in 2D before extruding
+        insert(outer_face, mode=Mode.INTERSECT)
         insert(cavity_face, mode=Mode.SUBTRACT)
     with BuildPart() as p_top_rim:
         extrude(sk_top_rim.sketch, amount=z_elec_ceiling - z_plate_0)
@@ -471,6 +543,20 @@ def main() -> None:
         extrude(amount=2.0)
     k1_solid = p_k1.part
 
+    # Top-side JST-PH 2P battery connector J2 (5.6 mm tall) & Reset tactile switch SW68 (1.5 mm tall)
+    j2 = comps["J2"]
+    with BuildPart() as p_j2:
+        with BuildSketch(Location((j2["x_mm"], j2["y_mm"], z_pcb_top))):
+            Rectangle(j2["width_mm"], j2["height_mm"])
+        extrude(amount=5.6)
+    j2_solid = p_j2.part
+
+    with BuildPart() as p_sw68:
+        with BuildSketch(Location((sw68["x_mm"], sw68["y_mm"], z_pcb_top))):
+            Rectangle(sw68["width_mm"], sw68["height_mm"])
+        extrude(amount=1.5)
+    sw68_solid = p_sw68.part
+
     bat1 = comps["BAT1"]
     lipo_h = cs["lipo_thickness"]
     with BuildPart() as p_bat:
@@ -530,6 +616,10 @@ def main() -> None:
     assert_zero_interference("mdbt50q_U1", u1_solid, "top_case", top_solid)
     assert_zero_interference("usb_c_J1", j1_solid, "top_case", top_solid)
     assert_zero_interference("pwr_sw_K1", k1_solid, "top_case", top_solid)
+    assert_zero_interference("jst_ph_J2", j2_solid, "switch_plate", plate_solid)
+    assert_zero_interference("jst_ph_J2", j2_solid, "top_case", top_solid)
+    assert_zero_interference("reset_sw_SW68", sw68_solid, "switch_plate", plate_solid)
+    assert_zero_interference("reset_sw_SW68", sw68_solid, "top_case", top_solid)
     assert_zero_interference("rf_antenna_keepout_3d", rf_keepout_column, "switch_plate", plate_solid)
     assert_zero_interference("rf_antenna_keepout_3d", rf_keepout_column, "lipo_BAT1", bat1_solid)
     assert_zero_interference("rf_antenna_keepout_3d", rf_keepout_column, "65_switches", switches_compound)

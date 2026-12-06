@@ -91,19 +91,21 @@ def bleAntennaKeepOut : KeepOutZone :=
   , heightUm := 14500
   }
 
-/-- Non-key electronic components for ver.3 onboard MDBT50Q-1MV2 PCBA (USB-C + 1S thin LiPo + ZMK). -/
+/-- Non-key electronic components for ver.3 single-side Top Economic PCBA (USB-C + 1S thin LiPo + ZMK).
+    All soldered SMD components sit on `.top` for JLCPCB Economic single-side PCBA ($8.18 setup).
+    Only non-soldered `BAT1` (plug-in LiPo) and bare copper pads `J3` (SWD) sit on `.bottom`. -/
 def nonKeyComponents : List ComponentSpec :=
-  [ { ref := "U1",   part := "MDBT50Q_1MV2",    lcsc := "C5118824", center := { x := -28000, y := 98000  }, widthUm := 15500, heightUm := 10500, angle := .deg0, side := .top }
-  , { ref := "J1",   part := "TYPE_C_31_M_12",  lcsc := "C165948",  center := { x := -26000, y := 127000 }, widthUm := 9000,  heightUm := 7350,  angle := .deg0, side := .top }
-  , { ref := "U2",   part := "USBLC6_2SC6",     lcsc := "C7519",    center := { x := -26000, y := 119500 }, widthUm := 3000,  heightUm := 3000,  angle := .deg0, side := .top }
-  , { ref := "K1",   part := "MSK12C02_PWR_SW", lcsc := "C431540",  center := { x := -34800, y := 115000 }, widthUm := 2700,  heightUm := 6700,  angle := .deg0, side := .top }
-  , { ref := "PMU",  part := "MCP73831_AP2112", lcsc := "C424093",  center := { x := -24000, y := 111500 }, widthUm := 8000,  heightUm := 6000,  angle := .deg0, side := .top }
-  , { ref := "D68",  part := "Logo_LED",        lcsc := "C2286",    center := { x := -22210, y := 48030  }, widthUm := 5000,  heightUm := 5000,  angle := .deg0, side := .top }
-  , { ref := "R1",   part := "R_0603_100R",     lcsc := "C17902",   center := { x := -17500, y := 48030  }, widthUm := 1600,  heightUm := 3200,  angle := .deg0, side := .top }
-  , { ref := "BAT1", part := "LiPo_381634",     lcsc := "LIPO-250", center := { x := -24500, y := 64000  }, widthUm := 16000, heightUm := 34000, angle := .deg0, side := .bottom }
-  , { ref := "J2",   part := "JST_PH_2P",       lcsc := "C131337",  center := { x := -24500, y := 85000  }, widthUm := 6000,  heightUm := 4500,  angle := .deg0, side := .bottom }
-  , { ref := "SW68", part := "Reset_Switch",    lcsc := "C318884",  center := { x := -21000, y := 119500 }, widthUm := 4500,  heightUm := 3500,  angle := .deg0, side := .bottom }
-  , { ref := "J3",   part := "SWD_4P_PADS",     lcsc := "SWD-4P",   center := { x := -23000, y := 98000  }, widthUm := 8000,  heightUm := 2500,  angle := .deg0, side := .bottom }
+  [ { ref := "U1",   part := "MDBT50Q_1MV2",    lcsc := "C5118826",  center := { x := -28000, y := 98000  }, widthUm := 15500, heightUm := 10500, angle := .deg0, side := .top }
+  , { ref := "J1",   part := "TYPE_C_31_M_12",  lcsc := "C165948",   center := { x := -26000, y := 127000 }, widthUm := 9000,  heightUm := 7350,  angle := .deg0, side := .top }
+  , { ref := "U2",   part := "USBLC6_2SC6",     lcsc := "C2827654",  center := { x := -26000, y := 119500 }, widthUm := 3000,  heightUm := 3000,  angle := .deg0, side := .top }
+  , { ref := "K1",   part := "MSK12C02_PWR_SW", lcsc := "C431540",   center := { x := -34800, y := 115000 }, widthUm := 2700,  heightUm := 6700,  angle := .deg0, side := .top }
+  , { ref := "PMU",  part := "MCP73831_AP2112", lcsc := "C424093",   center := { x := -24000, y := 111500 }, widthUm := 8000,  heightUm := 6000,  angle := .deg0, side := .top }
+  , { ref := "SW68", part := "Reset_Switch",    lcsc := "C318884",   center := { x := -20000, y := 118000 }, widthUm := 4500,  heightUm := 3500,  angle := .deg0, side := .top }
+  , { ref := "J2",   part := "JST_PH_2P",       lcsc := "C54582899", center := { x := -13500, y := 98000  }, widthUm := 7600,  heightUm := 5600,  angle := .deg0, side := .top }
+  , { ref := "D68",  part := "Logo_LED",        lcsc := "C2286",     center := { x := -22210, y := 48030  }, widthUm := 5000,  heightUm := 5000,  angle := .deg0, side := .top }
+  , { ref := "R1",   part := "R_0603_100R",     lcsc := "C22775",    center := { x := -17500, y := 48030  }, widthUm := 1600,  heightUm := 3200,  angle := .deg0, side := .top }
+  , { ref := "BAT1", part := "LiPo_381634",     lcsc := "LIPO-250",  center := { x := -24500, y := 64000  }, widthUm := 16000, heightUm := 34000, angle := .deg0, side := .bottom }
+  , { ref := "J3",   part := "SWD_4P_PADS",     lcsc := "SWD-4P",    center := { x := -23000, y := 98000  }, widthUm := 8000,  heightUm := 2500,  angle := .deg0, side := .bottom }
   ]
 
 /-- Verified Raytac MDBT50Q-1MV2 (nRF52840, 61-pad) pin assignments for ECAD and ZMK Devicetree. -/
@@ -141,14 +143,15 @@ def mcuPinBindings : List McuPinBinding :=
   , { netName := "swdclk",   padNum := 53, nrfName := "SWDCLK",     zmkPort := "",      zmkPin := 0  }
   ]
 
-/-- Ver.3 ultra-slim 3D-printed one-piece gasket-mount case specification (MDBT50Q onboard + 5 deg tilt). -/
+/-- Ver.3 ultra-slim 3D-printed one-piece gasket-mount case specification (MDBT50Q onboard + 5 deg tilt).
+    Outer width = 351.82 + 2 * 9.0 = 369.82 mm (< 370 mm JLC3DP MJF PA12-HP Nylon build bed limit!). -/
 def gasketCaseSpec : GasketCaseSpec :=
   { typingTiltDeg             := 5
-  , bottomFloorMinUm          := 3000
+  , bottomFloorMinUm          := 2500   -- 2.5 mm uniform floor + 3.0 mm anti-warp ribs (ideal for MJF PA12)
   , underPcbCavityUm          := 6000   -- 3.8 mm thin LiPo + 1.5 mm gasket travel + 0.7 mm margin
   , pcbThicknessUm            := 1600
   , switchPlateGapUm          := 3500
-  , topPlateUm                := 1500   -- separate 1.5 mm FR4 / aluminum / acrylic switch plate
+  , topPlateUm                := 1500   -- separate 1.5 mm Aluminum 5052 / FR4 switch plate
   , topBezelAbovePlateUm      := 6000   -- slimmed down by 1.5 mm vs ver.2 (no 8.5 mm Pro Micro!)
   , electronicsDeckUm         := 2000   -- 2.0 mm top cover deck over MDBT50Q & USB-C bay
   , gasketUncompressedUm      := 3000   -- 3.0 mm PORON / silicone foam strip
@@ -157,12 +160,12 @@ def gasketCaseSpec : GasketCaseSpec :=
   , solderPinDepthUm          := 3300
   , lipoThicknessUm           := 3800   -- 381634 / 301535 thin 1S LiPo (250 mAh)
   , onboardMaxTopHeightUm     := 3200   -- USB-C receptacle (3.2 mm) > MDBT50Q (2.05 mm)
-  , wallMarginUm              := 11000  -- 1.0 mm clearance + 5.0 mm gasket seat + 5.0 mm outer wall
-  , pcbClearanceUm            := 1000
-  , gasketTabProtrusionUm     := 6000
+  , wallMarginUm              := 9000   -- 0.8 mm clearance + 4.0 mm gasket seat + 4.2 mm outer wall -> 369.82 mm (< 370 mm MJF!)
+  , pcbClearanceUm            := 800
+  , gasketTabProtrusionUm     := 4800
   , gasketTabWidthUm          := 18000
   , m3InsertHoleDiaUm         := 4200   -- M3 brass heat-set insert bore (Ø4.2 mm)
-  , m3InsertRadiusFromBoardUm := 5500   -- centered in wall -> >= 2.4 mm solid wall each side
+  , m3InsertRadiusFromBoardUm := 4900   -- centered in wall -> >= 2.0 mm solid wall each side
   , usbCutoutWidthUm          := 14000
   , usbCutoutHeightUm         := 8000
   , pwrSwCutoutWidthUm        := 9000
@@ -180,7 +183,7 @@ def electricalSpec : ElectricalSpec :=
   , lipoFullMv         := 4200
   , lipoChargeMa       := 100   -- 0.4C safe charge rate for 250 mAh thin LiPo
   , lipoCapacityMah    := 250
-  , vbatDivTopKohm     := 806   -- 806 kΩ / 2.0 MΩ divider -> 2.99 V @ 4.2 V (<= 3.1 V safe)
+  , vbatDivTopKohm     := 1000  -- 1.0 MΩ / 2.0 MΩ Basic divider -> 2.80 V @ 4.2 V (<= 3.1 V safe, 1.40 uA)
   , vbatDivBotKohm     := 2000
   , adcMaxMv           := 3300
   , ledVfMv            := 2000

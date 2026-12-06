@@ -300,7 +300,7 @@ def runAllErc (nl : Netlist) : IO Bool := do
     twoPinBetween nl "vbat_sense.r_top" "vbat_raw" "vbat_adc" &&
     twoPinBetween nl "vbat_sense.r_bot" "vbat_adc" "gnd" &&
     twoPinBetween nl "vbat_sense.c_filt" "vbat_adc" "gnd"
-  allOk := (← runCheck "Sec 2/3| ERC-11: Battery ADC divider (806k/2M) + 100nF anti-alias filter -> AIN0" adcOk) && allOk
+  allOk := (← runCheck "Sec 2/3| ERC-11: Battery ADC divider (1.0M/2.0M Basic) + 100nF anti-alias filter -> AIN0" adcOk) && allOk
 
   -- ERC-12 (Sec 2): Local ceramic decoupling/bulk capacitors on every power rail
   let decapOk :=
