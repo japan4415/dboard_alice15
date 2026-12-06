@@ -33,7 +33,7 @@ spec/dboard_alice15.verified.json   証明書付きマスターデータ（直�
 ecad/ (atopile)                mcad/ (build123d / OpenCASCADE)
  ・65 キー + 24 ピン配線同期     ・3D プリント上下ケース（印刷姿勢 STL/STEP）
  ・3.3V/5.0V LED 電流検証        ・別体 1.5 mm プレート（スタビライザー＋9 タブ）
- ・KiCad ネットリスト・BOM 出力   ・22 項目の 3D B-Rep 干渉検査（交差体積 = 0）
+ ・KiCad ネットリスト・BOM 出力   ・23 項目の 3D B-Rep 干渉検査（交差体積 = 0）
 ```
 
 ---

@@ -23,6 +23,7 @@ from build123d import (
     BuildSketch,
     Circle,
     Compound,
+    Cone,
     ExportDXF,
     ExportSVG,
     Location,
@@ -53,7 +54,7 @@ M3_CLEARANCE_DIA_MM = 3.4
 M3_COUNTERBORE_DIA_MM = 6.2
 M3_INSERT_DEPTH_MM = 6.0
 GASKET_POCKET_CLEARANCE_MM = 0.5
-ELECTRONICS_BAY_SPLIT_X_MM = -15.5  # Left of SW60 cutout (-13.84) and right of U1 (-17.0)
+ELECTRONICS_BAY_SPLIT_X_MM = -16.6  # Clears SW60 keycap (-15.84) by 0.76 mm and covers U1 (-17.0)
 
 
 def edge_frame(outline: list[tuple[float, float]], edge_idx: int, t: float):
@@ -226,10 +227,20 @@ def main() -> None:
                         with Locations(Location((sx, sy), k["angle_deg"])):
                             Rectangle(STAB_SLOT_W_MM, STAB_SLOT_H_MM, mode=Mode.SUBTRACT)
                     Rectangle(STAB_OFFSET_MM * 2.0, 6.0, mode=Mode.SUBTRACT)
-        # Clearance window for Pro Micro U1 (sticks above plate plane) & Logo LED D68
+        # Open top-left corner notch for Pro Micro U1 (avoids fragile 0.47 mm edge sliver;
+        # keeps 3.58 mm margin above left gasket tab and 2.16 mm left of SW60 cutout)
         u1 = comps["U1"]
-        with Locations(Location((u1["x_mm"], u1["y_mm"]), u1["angle_deg"])):
-            Rectangle(u1["width_mm"] + 2.0, u1["height_mm"] + 2.0, mode=Mode.SUBTRACT)
+        u1_notch_x_max = u1["x_mm"] + u1["width_mm"] / 2.0 + 1.0  # -16.0 mm
+        u1_notch_y_min = u1["y_mm"] - u1["height_mm"] / 2.0 - 1.0 # 96.5 mm
+        u1_notch_x_min = x_min - 2.0
+        u1_notch_y_max = y_max + 2.0
+        with Locations(
+            Location(
+                ((u1_notch_x_min + u1_notch_x_max) / 2.0, (u1_notch_y_min + u1_notch_y_max) / 2.0),
+                0,
+            )
+        ):
+            Rectangle(u1_notch_x_max - u1_notch_x_min, u1_notch_y_max - u1_notch_y_min, mode=Mode.SUBTRACT)
         d68 = comps["D68"]
         with Locations(Location((d68["x_mm"], d68["y_mm"]), 0)):
             Rectangle(d68["width_mm"] + 2.0, d68["height_mm"] + 2.0, mode=Mode.SUBTRACT)
@@ -319,7 +330,9 @@ def main() -> None:
         extrude(amount=wedge_extra_z + z_floor_0 + 2.0)
     bottom_solid = bottom_solid - p_rst_hole.part
 
-    # Subtract 10 M3 through-holes + bottom counterbores
+    # Subtract 10 M3 through-holes + bottom counterbores + 45 deg FDM support-free cone transitions
+    cb_top_z = 4.0
+    cb_cone_h = (M3_COUNTERBORE_DIA_MM - M3_CLEARANCE_DIA_MM) / 2.0  # 1.4 mm (45 deg!)
     for sx, sy in screws:
         with BuildPart() as sh:
             with BuildSketch(Location((sx, sy, -wedge_extra_z))):
@@ -328,8 +341,13 @@ def main() -> None:
         with BuildPart() as cb:
             with BuildSketch(Location((sx, sy, -wedge_extra_z))):
                 Circle(M3_COUNTERBORE_DIA_MM / 2.0)
-            extrude(amount=wedge_extra_z + 4.0)  # leaves 7.1 mm solid M3 flange up to z_plate_0
-        bottom_solid = bottom_solid - sh.part - cb.part
+            extrude(amount=wedge_extra_z + cb_top_z)
+        cb_cone = Cone(
+            bottom_radius=M3_COUNTERBORE_DIA_MM / 2.0,
+            top_radius=M3_CLEARANCE_DIA_MM / 2.0,
+            height=cb_cone_h,
+        ).locate(Location((sx, sy, cb_top_z + cb_cone_h / 2.0)))
+        bottom_solid = bottom_solid - sh.part - cb.part - cb_cone
 
     # ------------------------------------------------------------------
     # 4. One-Piece 3D-Printed Top Case (integrated Pro Micro hood + 9 gasket pockets + 10 M3 inserts)
@@ -407,12 +425,20 @@ def main() -> None:
     max_flex = cs["gasket_max_travel"]
     pin_solids_flexed = []
     switch_solids = []
+    keycap_solids = []
     for k in keys:
         with BuildPart() as sp:
             with BuildSketch(Location((k["x_mm"], k["y_mm"], z_pcb_top), (0, 0, k["angle_deg"]))):
                 Rectangle(13.8, 13.8)
             extrude(amount=cs["switch_plate_gap"] + cs["top_plate"] + 4.0)
         switch_solids.append(sp.part)
+
+        cap_w = 19.05 * k["u"] - 1.05
+        with BuildPart() as kp:
+            with BuildSketch(Location((k["x_mm"], k["y_mm"], z_plate_top + 1.0), (0, 0, k["angle_deg"]))):
+                Rectangle(cap_w, 18.0)
+            extrude(amount=9.5)
+        keycap_solids.append(kp.part)
 
         with BuildPart() as pinp:
             with BuildSketch(
@@ -423,6 +449,7 @@ def main() -> None:
         pin_solids_flexed.append(pinp.part)
 
     switches_compound = Compound(children=switch_solids)
+    keycaps_compound = Compound(children=keycap_solids)
     flexed_pins_compound = Compound(children=pin_solids_flexed)
 
     # Pro Micro (U1, 8.5 mm tall above PCB) + Logo LED (D68) + Reset SW (SW68 on bottom)
@@ -469,6 +496,7 @@ def main() -> None:
     assert_zero_interference("all_gaskets", all_gaskets, "m3_inserts", m3_inserts_compound)
     assert_zero_interference("65_switches", switches_compound, "switch_plate", plate_solid)
     assert_zero_interference("65_switches", switches_compound, "top_case", top_solid)
+    assert_zero_interference("65_keycaps", keycaps_compound, "top_case", top_solid)
     assert_zero_interference("pro_micro_U1", u1_solid, "switch_plate", plate_solid)
     assert_zero_interference("pro_micro_U1", u1_solid, "top_case", top_solid)
     assert_zero_interference("pro_micro_U1", u1_solid, "65_switches", switches_compound)
