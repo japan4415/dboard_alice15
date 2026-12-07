@@ -36,14 +36,21 @@ from build123d import (
     export_stl,
     extrude,
     fillet,
+    import_svg,
     insert,
     make_face,
     offset,
+    scale,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
 SPEC_PATH = ROOT / "spec" / "dboard_alice15.verified.json"
+LOGO_SVG_PATH = ROOT / "mcad" / "assets" / "trasapi-logo-square-black.svg"
 OUT_DIR = ROOT / "mcad" / "outputs"
+
+LOGO_CENTER_MM = (-22.5, 50.0)   # Centered over Logo LED D68 (-22.21, 48.03) with >= 2.8 mm margin to plate edges & SW55
+LOGO_SIZE_MM = 22.0              # 22 x 22 mm stencil logo (min gap >= 1.04 mm > 0.8 mm MJF min wall)
+LOGO_DIFFUSER_RECESS_MM = 0.8    # Underside recess for milky-white diffuser film (leaves 1.2 mm crisp top stencil)
 
 CORNER_FILLET_MM = 3.5
 MX_CUTOUT_MM = 14.0
@@ -125,6 +132,45 @@ def make_offset_face(outline: list[tuple[float, float]], amount: float, fillet_r
         if fillet_r > 0:
             fillet(sk.vertices(), radius=fillet_r)
     return sk.sketch
+
+
+def build_trasapi_logo_cutter(
+    svg_path: Path, cx: float, cy: float, size_mm: float, z_bot: float, height: float
+):
+    """Import `trasapi-logo-square-black.svg`, add a 1.3 mm stencil bridge on letter `p`'s left stem
+    so its inner counter never detaches as a floating island, scale/center to `(cx, cy)`, and extrude."""
+    raw_faces = import_svg(str(svg_path))
+    bb = Compound(children=raw_faces).bounding_box()
+    s = size_mm / max(bb.size.X, bb.size.Y)
+
+    # Letter `p` spans X=[36.98, 65.18], Y=[0, 43.68] with inner counter X=[43.52, 58.28], Y=[16.62, 38.34].
+    # Subtract a horizontal stencil bridge across `p`'s left vertical stem (height 6.0 SVG units ≈ 1.3 mm @ 22 mm size)
+    # so the inner island stays rigidly anchored to the MJF top case deck (zero floating solids!).
+    with BuildSketch() as sk_raw:
+        for f in raw_faces:
+            insert(f)
+        with Locations(Location((40.25, 27.48), 0)):
+            Rectangle(9.5, 6.0, mode=Mode.SUBTRACT)
+
+    # Scale as a single Compound first (about origin), then translate by exact bbox delta.
+    # (Calling .moved() before .scale() in build123d leaves Location translation unscaled.)
+    scaled_compound = Compound(children=sk_raw.faces()).scale(s)
+    sbb = scaled_compound.bounding_box()
+    dx = cx - (sbb.min.X + sbb.max.X) / 2.0
+    dy = cy - (sbb.min.Y + sbb.max.Y) / 2.0
+
+    cutters = []
+    for f in scaled_compound.faces():
+        f_placed = f.moved(Location((dx, dy, z_bot)))
+        with BuildPart() as p_char:
+            extrude(f_placed, amount=height)
+        cutters.append(p_char.part)
+    cutter = Compound(children=cutters)
+    cbb = cutter.bounding_box()
+    assert abs((cbb.min.X + cbb.max.X) / 2.0 - cx) < 0.05, f"Logo cutter X misplaced: {cbb}"
+    assert abs((cbb.min.Y + cbb.max.Y) / 2.0 - cy) < 0.05, f"Logo cutter Y misplaced: {cbb}"
+    assert cbb.min.Z <= z_bot + 0.05 and cbb.max.Z >= z_bot + height - 0.05, f"Logo cutter Z misplaced: {cbb}"
+    return cutter
 
 
 def assert_zero_interference(
@@ -240,10 +286,9 @@ def main() -> None:
         ):
             Rectangle(j2_nx_max - j2_nx_min, j2_ny_max - j2_ny_min, mode=Mode.SUBTRACT)
 
-        # Logo LED pass-through window
-        d68 = comps["D68"]
-        with Locations(Location((d68["x_mm"], d68["y_mm"]), 0)):
-            Rectangle(d68["width_mm"] + 2.0, d68["height_mm"] + 2.0, mode=Mode.SUBTRACT)
+        # Logo LED backlight pass-through window (22 x 22 mm centered under trasapi stencil logo)
+        with Locations(Location(LOGO_CENTER_MM, 0)):
+            Rectangle(LOGO_SIZE_MM, LOGO_SIZE_MM, mode=Mode.SUBTRACT)
 
     with BuildPart() as part_plate:
         extrude(sk_plate.sketch, amount=cs["top_plate"])
@@ -407,10 +452,6 @@ def main() -> None:
             cap_h = 18.0 + 2.0 * KEYCAP_BEZEL_MARGIN_MM
             with Locations(Location((k["x_mm"], k["y_mm"]), k["angle_deg"])):
                 Rectangle(cap_w, cap_h, mode=Mode.SUBTRACT)
-        # Logo LED diffuser window (Ø6.0 mm) through left electronics deck (XIAO has onboard reset button)
-        with Locations(Location((d68["x_mm"], d68["y_mm"]), 0)):
-            Circle(3.0, mode=Mode.SUBTRACT)
-
     fitted_top_deck_face = max(sk_top_deck_raw.faces(), key=lambda f: f.area)
 
     # Top deck (z = z_elec_ceiling .. z_case_top, 2.0 mm thick, prints flat on bed at Z = 0!)
@@ -459,6 +500,28 @@ def main() -> None:
 
     # Upper portions of rear USB-C & left power switch cutouts
     top_solid = top_solid - p_usb_cut.part - p_pwr_cut.part
+
+    # Stencil-bridged trasapi logo backlight cutout (22 x 22 mm centered over D68; zero floating islands)
+    vol_before_logo = top_solid.volume
+    logo_cutter = build_trasapi_logo_cutter(
+        LOGO_SVG_PATH,
+        LOGO_CENTER_MM[0],
+        LOGO_CENTER_MM[1],
+        LOGO_SIZE_MM,
+        z_bot=z_elec_ceiling - 0.5,
+        height=cs["electronics_deck"] + 1.0,
+    )
+    top_solid = top_solid - logo_cutter
+    logo_cut_vol = vol_before_logo - top_solid.volume
+    assert logo_cut_vol > 100.0, f"Logo cutout removed only {logo_cut_vol:.2f} mm^3 (expected > 100 mm^3)!"
+
+    # Underside diffuser sheet recess (25 x 25 x 0.8 mm) under the trasapi logo cutout
+    # Leaves 1.2 mm crisp stencil wall on top surface and seats a 0.5–0.8 mm milky diffuser sheet underneath
+    with BuildPart() as p_diffuser_recess:
+        with BuildSketch(Location((LOGO_CENTER_MM[0], LOGO_CENTER_MM[1], z_elec_ceiling - 0.1))):
+            Rectangle(LOGO_SIZE_MM + 3.0, LOGO_SIZE_MM + 3.0)
+        extrude(amount=LOGO_DIFFUSER_RECESS_MM + 0.1)
+    top_solid = top_solid - p_diffuser_recess.part
 
     # 10 M3 brass heat-set insert blind bores (Ø4.2 mm × 5.5 mm upward from z_plate_0 -> 2.0 mm top wall!)
     m3_insert_solids = []
@@ -599,6 +662,11 @@ def main() -> None:
     # ------------------------------------------------------------------
     # 6. Tier-2 OpenCASCADE 3D B-Rep Boolean Interference Verification (34 checks!)
     # ------------------------------------------------------------------
+    # Verify single-connected solid integrity (catches any accidental floating stencil islands!)
+    for sname, ssolid in (("top_case", top_solid), ("bottom_case", bottom_solid), ("switch_plate", plate_solid)):
+        n_solids = len(ssolid.solids())
+        assert n_solids == 1, f"{sname} split into {n_solids} disconnected solids (floating island detected)!"
+
     print("[build123d] Running Tier-2 3D B-Rep boolean interference checks (v4 XIAO nRF52840 + 2x 74HC595D + RMK)...")
     assert_zero_interference("top_case", top_solid, "bottom_case", bottom_solid)
     assert_zero_interference("switch_plate", plate_solid, "bottom_case", bottom_solid)
@@ -666,7 +734,8 @@ def main() -> None:
     export_stl(bottom_print, str(OUT_DIR / "bottom_case_print.stl"))
     export_step(top_print, str(OUT_DIR / "top_case.step"))
     export_stl(top_print, str(OUT_DIR / "top_case_print.stl"))
-    export_sketch_svg(fitted_top_deck_face, OUT_DIR / "top_case_deck.svg")
+    top_outer_deck_faces = [f for f in top_solid.faces() if abs(f.center().Z - z_case_top) < 0.05]
+    export_sketch_svg(Compound(children=top_outer_deck_faces), OUT_DIR / "top_case_deck.svg")
 
     export_step(plate_solid, str(OUT_DIR / "switch_plate.step"))
     export_stl(plate_solid, str(OUT_DIR / "switch_plate.stl"))
