@@ -34,6 +34,7 @@ from build123d import (
     Plane,
     Polyline,
     Rectangle,
+    RectangleRounded,
     Sphere,
     export_gltf,
     export_step,
@@ -91,6 +92,10 @@ class K1Access:
     RADIUS = 9.0
     ENGAGEMENT = 0.30
     PUSH_OFFSET = 0.75
+    THROAT_WIDTH = 16.0
+    THROAT_HEIGHT = 14.0
+    THROAT_RADIUS = 3.0
+    STRAIGHT_DEPTH = 1.5
 
     @property
     def tip_x(self):
@@ -135,7 +140,32 @@ class K1Access:
         )
 
     def recess(self, pcb_left, width, height):
-        return self.rounded_access(pcb_left, width, height, radius=9.5)
+        # The spherical mouth alone meets the cavity at a knife edge. Open
+        # a straight throat from the inner floor (Z=0) through both halves.
+        radius = 9.5
+        mouth = self.rounded_access(pcb_left, width, height, radius)
+        with BuildSketch(Plane.YZ.offset(pcb_left)) as throat:
+            with Locations((self.y, self.THROAT_HEIGHT / 2)):
+                RectangleRounded(self.THROAT_WIDTH, self.THROAT_HEIGHT, self.THROAT_RADIUS)
+        return mouth + extrude(throat.sketch, amount=-radius)
+
+    def verify_inner_rim(self, bottom, top, inner_x, split_z, ceiling_z):
+        """Compare each finished wall to a straight, independently filleted opening."""
+        depth = self.STRAIGHT_DEPTH
+        x = inner_x - depth / 2
+        blank = Box(depth, self.THROAT_WIDTH, self.THROAT_HEIGHT)
+        gauge = fillet(blank.edges().filter_by(Axis.X), self.THROAT_RADIUS).moved(
+            Location((x, self.y, self.THROAT_HEIGHT / 2))
+        )
+        # Include 1 mm of material on either side without reaching the gasket pockets.
+        for name, shell, low, high in (("bottom", bottom, 0, split_z), ("top", top, split_z, ceiling_z)):
+            band = Box(depth, self.THROAT_WIDTH + 2, high - low).moved(
+                Location((x, self.y, (low + high) / 2))
+            )
+            expected = band - gauge
+            actual = band & shell
+            if (expected - actual).volume > 1e-4 or (actual - expected).volume > 1e-4:
+                raise AssertionError(f"K1 {name} case: incorrect inner rim profile")
 
     def finger_sweep(self):
         return self.rounded_access(
@@ -845,6 +875,7 @@ def main() -> None:
     assert_zero_interference("pwr_sw_access", pwr_sw_access, "K1_body", k1_solid)
     assert_zero_interference("K1_lever_sweep", lever_sweep, "bottom_case", bottom_solid)
     assert_zero_interference("K1_lever_sweep", lever_sweep, "top_case", top_solid)
+    access.verify_inner_rim(bottom_solid, top_solid, pcb_left - pcb_clearance, z_plate_0, z_elec_ceiling)
     web = min(pwr_cut.distance_to(pocket) for pocket in gasket_pockets)
     bottom_gap = pwr_sw_access.distance_to(bottom_solid)
     top_gap = pwr_sw_access.distance_to(top_solid)

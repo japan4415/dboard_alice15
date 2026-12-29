@@ -1,6 +1,7 @@
 """Regression checks for the left-hand PCM12SMTR finger recess."""
 
 import json
+import math
 import unittest
 from dataclasses import replace
 
@@ -22,6 +23,7 @@ class K1AccessTests(unittest.TestCase):
         )
         # Solid wall around the opening, without relying on the assembly generator.
         depth = cs["wall_margin"] - cs["pcb_clearance"]
+        cls.inner = cls.edge - cs["pcb_clearance"]
         cls.wall = Box(depth, 40, 30).moved(Location((cls.outer + depth / 2, k1["y_mm"], 6)))
         cls.recess = cls.access.recess(cls.edge, cs["pwr_sw_cutout_width"], cs["pwr_sw_cutout_height"])
 
@@ -51,6 +53,31 @@ class K1AccessTests(unittest.TestCase):
         missed = replace(self.access, finger_drop=4.0)
         with self.assertRaisesRegex(AssertionError, "cannot engage"):
             missed.verify_contact()
+
+    def test_recess_has_a_straight_inner_rim_across_the_case_split(self):
+        # Cover both halves, from the PCB floor up past the 11.1 mm split.
+        # At the inner wall the spherical cut alone left a feather edge.
+        depth = 1.5
+        band = Box(depth, 26, 16.6).moved(Location((
+            self.inner - depth / 2, self.access.y, 8.3,
+        )))
+        opening = band & self.recess
+        area = 16 * 14 - (4 - math.pi) * 3 ** 2
+        self.assertAlmostEqual(opening.volume, area * depth, places=5)
+        finished = self.wall - self.recess
+        self.access.verify_inner_rim(finished, finished, self.inner, 11.1, 16.6)
+
+    def test_either_half_can_retain_the_old_thin_edge(self):
+        old = self.wall - self.access.rounded_access(self.edge, 22, 20.4, 9.5)
+        new = self.wall - self.recess
+        for side, bottom, top in (("bottom", old, new), ("top", new, old)):
+            with self.subTest(side=side), self.assertRaisesRegex(AssertionError, f"K1 {side} case"):
+                self.access.verify_inner_rim(bottom, top, self.inner, 11.1, 16.6)
+
+    def test_shifted_opening_has_the_right_volume_but_wrong_profile(self):
+        shifted = self.wall - self.recess.moved(Location((0, 0.25, 0)))
+        with self.assertRaisesRegex(AssertionError, "K1 bottom case"):
+            self.access.verify_inner_rim(shifted, shifted, self.inner, 11.1, 16.6)
 
     def test_touching_the_tip_without_reaching_the_push_face_fails(self):
         k = replace(self.access, finger_drop=1.0)
