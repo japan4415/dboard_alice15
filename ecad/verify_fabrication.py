@@ -25,10 +25,9 @@ LAYERS = {
 }
 
 
-def match_points(label, expected, actual, *, allow_extra=False):
+def match_points(label, expected, actual):
     """Match each feature once. Drill output rounds to 1 µm."""
-    if not allow_extra:
-        check(len(expected) == len(actual), f"{label}: expected {len(expected)}, found {len(actual)}")
+    check(len(expected) == len(actual), f"{label}: expected {len(expected)}, found {len(actual)}")
     pending = list(actual)
     for item in expected:
         for i, candidate in enumerate(pending):
@@ -73,15 +72,19 @@ def pad_profile(pad, grow=0):
     )
 
 
+def footprint_xy(at, dx, dy):
+    """Local KiCad coordinates to the absolute Gerber frame."""
+    theta = math.radians(at[3] if len(at) > 3 else 0)
+    c, s = math.cos(theta), math.sin(theta)
+    return at[1] + c * dx + s * dy, -at[2] + s * dx - c * dy
+
+
 def board_features(board):
     holes, lands = defaultdict(list), defaultdict(list)
     for fp in children(board, "footprint"):
         at = child(fp, "at")
-        theta = math.radians(at[3] if len(at) > 3 else 0)
-        c, s = math.cos(theta), math.sin(theta)
         for pad in children(fp, "pad"):
-            dx, dy = child(pad, "at")[1:3]
-            x, y = at[1] + c * dx + s * dy, -at[2] + s * dx - c * dy
+            x, y = footprint_xy(at, *child(pad, "at")[1:3])
             npth = str(pad[2]) == "np_thru_hole"
             if children(pad, "drill"):
                 _, drill = child(pad, "drill")
@@ -138,15 +141,34 @@ def check_lines(board, layer, objects):
     check(actual == expected, f"{layer}: geometry or line widths differ from PCB")
 
 
+def marker_arcs(board):
+    """KiCad 9 plots each test-point ring and the pin-1 dot as two clockwise halves."""
+    for fp in children(board, "footprint"):
+        for circle in children(fp, "fp_circle"):
+            if field(circle, "layer") != "F.SilkS":
+                continue
+            center = child(circle, "center")[1:]
+            x, y = footprint_xy(child(fp, "at"), *center)
+            radius = math.dist(center, child(circle, "end")[1:])
+            width = child(child(circle, "stroke"), "width")[1]
+            if field(circle, "fill") == "yes":
+                # Stroke a circle at half the outer radius to cover the whole disc.
+                width = radius + width / 2
+                radius = width / 2
+            for r in (radius, -radius):
+                yield (x + r, y, x, y - r, x - r, y, width)
+
+
 def check_arcs(board, layer, objects):
     """Compare KiCad's three points to Gerber's directed sweep, including its bulge."""
     silk = layer == "F.Silkscreen"
+    graphics = silk or layer == "Edge.Cuts"
     expected = []
-    for arc in children(board, "gr_arc" if silk else "arc"):
+    for arc in children(board, "gr_arc" if graphics else "arc"):
         if field(arc, "layer") != ("F.SilkS" if silk else layer):
             continue
         a, m, b = (child(arc, tag) for tag in ("start", "mid", "end"))
-        width = child(child(arc, "stroke") if silk else arc, "width")[1]
+        width = child(child(arc, "stroke") if graphics else arc, "width")[1]
         expected.append((a[1], -a[2], m[1], -m[2], b[1], -b[2], width))
 
     actual = []
@@ -166,9 +188,11 @@ def check_arcs(board, layer, objects):
         half_angle = obj.sweep_angle() * (-0.5 if obj.clockwise else 0.5)
         mid = center + radius * cmath.exp(1j * half_angle)
         actual.append((*obj.p1, mid.real, mid.imag, *obj.p2, obj.aperture.diameter))
-    # The front legend also contains pin markers belonging to footprints.
-    match_points(f"{layer}: arcs", expected, actual, allow_extra=silk)
-    return len(expected)
+    count = len(expected)
+    if silk:
+        expected.extend(marker_arcs(board))
+    match_points(f"{layer}: arcs", expected, actual)
+    return count
 
 
 def check_pours(board, layer, objects):
@@ -222,7 +246,7 @@ def check_fabrication(archive, board, tmp):
             check(f"G04 #@! TF.FileFunction,{function}*".encode() in header, f"Wrong layer: {name}")
             objects = GerberFile.open(path).objects
             check(objects and all(o.unit == MM for o in objects), f"{layer}: empty or wrong units")
-            if layer.endswith(".Cu") or layer == "F.Silkscreen":
+            if layer.endswith(".Cu") or layer in ("F.Silkscreen", "Edge.Cuts"):
                 arcs[layer] = check_arcs(board, layer, objects)
             if layer.endswith(".Silkscreen"):
                 check(any(o.polarity_dark for o in objects), f"{layer}: missing silkscreen")
@@ -241,7 +265,7 @@ def check_fabrication(archive, board, tmp):
                 )
                 check_pours(board, layer, objects)
             else:
-                expected_type = Line if layer == "Edge.Cuts" else Flash
+                expected_type = (Line, Arc) if layer == "Edge.Cuts" else Flash
                 check(
                     all(isinstance(o, expected_type) for o in objects),
                     f"Unexpected {layer} primitive",

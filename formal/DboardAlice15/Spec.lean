@@ -19,14 +19,23 @@ def raisedEdge : List Pt :=
   [rearRight, ⟨157000, rearY + 12000⟩, ⟨87000, rearY + 12000⟩, rearLeft]
 def boardOutline : List Pt := bodyOutline ++ raisedEdge
 
+-- Virtual intersections above still locate the plate, gaskets and case.
+-- Only the PCB has these tangent fillets, in µm.
+def pcbOuterRadius : Int := 2500
+def pcbInnerRadius : Int := 1500
+
+def pcbCornerRadius (prev vertex next : Pt) : Int :=
+  if cross2 prev vertex next > 0 then pcbOuterRadius else pcbInnerRadius
+
 /-- Extend the rear trapezoid into the body to cover parts straddling the
     join. The lower two vertices are certified inside the main body. -/
 def overlapCorners : List Pt := [⟨rearLeft.x, 117000⟩, ⟨rearRight.x, 117000⟩]
 def electronicsOutline : List Pt := overlapCorners ++ raisedEdge
 
 def insideBoard (margin : Int) (box : OBB) : Bool :=
-  obbInsideConvexWithMargin bodyOutline margin box ||
-  obbInsideConvexWithMargin electronicsOutline margin box
+  -- The two concave fillets only add material at the join.
+  insideRoundedConvex bodyOutline pcbOuterRadius margin box ||
+  insideRoundedConvex electronicsOutline pcbOuterRadius margin box
 
 /-- SW5 shrinks by 0.5U. Project half of that change along the -15° key
     axis so the right edge stays fixed to the nearest micrometre. -/

@@ -89,6 +89,28 @@ class BoardChecks(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Edge.Cuts"):
             self.check_board([*self.board, circle])
 
+    def test_outline_fillets(self):
+        corners = self.spec["board_outline"]
+        self.assertEqual(
+            [p["pcb_radius_mm"] for p in corners],
+            [2.5, 2.5, 2.5, 2.5, 2.5, 2.5, 1.5, 2.5, 2.5, 1.5],
+        )
+        arcs = [a for a in children(self.board, "gr_arc") if field(a, "layer") == "Edge.Cuts"]
+        self.assertEqual(len(arcs), len(corners))
+        arc = arcs[0]
+        changed = deepcopy(arc)
+        child(changed, "mid")[1] += 0.1
+        rest = [item for item in self.board if item is not arc]
+        chord = [sexpdata.Symbol("gr_line"), child(arc, "start"), child(arc, "end"), child(arc, "layer")]
+        for error, board in [
+            ("gap", rest),
+            ("duplicate", [*self.board, arc]),
+            ("wrong bulge", [*rest, changed]),
+            ("straight chord", [*rest, chord]),
+        ]:
+            with self.subTest(error=error), self.assertRaisesRegex(ValueError, "Edge.Cuts"):
+                self.check_board(board)
+
     def test_inner_copper_without_rf_protection(self):
         board = deepcopy(self.board)
         layers = child(board, "layers")

@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import math
 import shutil
 import subprocess
 from collections import Counter
@@ -22,9 +23,34 @@ from verify_footprints import (
 PCB = ECAD / "dboard_alice15.kicad_pcb"
 
 
+def rounded_outline(corners, radii):
+    """Construct the tangent points and arc midpoints in KiCad's Y-down frame."""
+    def point(z):
+        # KiCad stores coordinates in integer nm.
+        return round(z.real, 6), round(z.imag, 6)
+
+    vertices = [complex(*p) for p in corners]
+    arcs = []
+    for i, (vertex, radius) in enumerate(zip(vertices, radii, strict=True)):
+        u = vertices[i - 1] - vertex
+        v = vertices[(i + 1) % len(vertices)] - vertex
+        u, v = u / abs(u), v / abs(v)
+        # The bisector points to the centre for both convex and concave corners.
+        bisector = (u + v) / abs(u + v)
+        trim = radius * abs(u + v) / abs(u - v)
+        mid = vertex + bisector * (math.hypot(trim, radius) - radius)
+        arcs.append((point(vertex + u * trim), point(mid), point(vertex + v * trim)))
+
+    edges = {}
+    for i, (start, mid, end) in enumerate(arcs):
+        edges[frozenset((arcs[i - 1][2], start))] = None
+        edges[frozenset((start, end))] = mid
+    return edges
+
+
 def outline_edges(board):
     # KiCad also uses Edge.Cuts for internal milling, including footprint graphics.
-    edges = Counter()
+    edges = {}
     for owner in [board, *children(board, "footprint")]:
         for item in owner:
             if not isinstance(item, list) or not children(item, "layer"):
@@ -32,12 +58,13 @@ def outline_edges(board):
             if field(item, "layer") != "Edge.Cuts":
                 continue
             check(
-                owner is board and str(item[0]) == "gr_line",
+                owner is board and str(item[0]) in ("gr_line", "gr_arc"),
                 f"Unexpected Edge.Cuts geometry: {item[0]}",
             )
-            edges[
-                frozenset(tuple(child(item, end)[1:]) for end in ("start", "end"))
-            ] += 1
+            ends = frozenset(tuple(child(item, end)[1:]) for end in ("start", "end"))
+            check(ends not in edges, "Duplicate Edge.Cuts geometry")
+            mid = tuple(child(item, "mid")[1:]) if str(item[0]) == "gr_arc" else None
+            edges[ends] = mid
     return edges
 
 
@@ -115,13 +142,16 @@ def verify(board, spec, netlist, libraries):
         )
 
     corners = list(map(xy, spec["board_outline"]))
-    expected = Counter(
-        frozenset(pair) for pair in zip(corners, corners[1:] + corners[:1])
-    )
-    check(
-        outline_edges(board) == expected,
-        "Edge.Cuts differs from the Lean board outline",
-    )
+    expected = rounded_outline(corners, [p["pcb_radius_mm"] for p in spec["board_outline"]])
+    actual = outline_edges(board)
+    check(actual.keys() == expected.keys(), "Edge.Cuts differs from the Lean board outline")
+    # KiCad 9 recomputes arc midpoints on save. Allow 50 nm there only.
+    for ends, mid in expected.items():
+        other = actual[ends]
+        check(
+            mid == other or (mid and other and math.dist(mid, other) <= 0.00005),
+            f"Edge.Cuts: wrong line or arc at {ends}",
+        )
     check(
         child(child(board, "general"), "thickness")[1]
         == spec["case_spec_mm"]["pcb_thickness"],

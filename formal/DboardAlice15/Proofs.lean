@@ -12,6 +12,8 @@ def boardRegionsValid : Bool :=
   | first :: rest, [r, a, b, l] =>
     let last := rest.getLastD first
     isStrictlyConvexCCW bodyOutline && isStrictlyConvexCCW electronicsOutline &&
+    decide (0 < pcbInnerRadius ∧ pcbInnerRadius ≤ pcbOuterRadius) &&
+    [bodyOutline, electronicsOutline, boardOutline].all (fun v => filletsFit v pcbOuterRadius) &&
     first.y == rearY && last.y == rearY && r.y == rearY && l.y == rearY &&
     decide (first.x < l.x ∧ l.x < r.x ∧ r.x < last.x ∧ rearY < a.y ∧ rearY < b.y) &&
     overlapCorners.all (ptInsideConvexWithMargin bodyOutline 1)
