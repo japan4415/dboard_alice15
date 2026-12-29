@@ -1,5 +1,6 @@
 """Read back ver.5 KiCad 9 Gerbers and Excellon holes in the actual upload ZIP."""
 
+import cmath
 import math
 import warnings
 from collections import Counter, defaultdict
@@ -7,7 +8,8 @@ from zipfile import ZipFile
 
 from gerbonara import ExcellonFile, GerberFile
 from gerbonara import graphic_primitives as gp
-from gerbonara.graphic_objects import Flash, Line, Region
+from gerbonara.apertures import CircleAperture
+from gerbonara.graphic_objects import Arc, Flash, Line, Region
 from gerbonara.utils import MM
 from verify_footprints import check, child, children, field
 
@@ -23,9 +25,10 @@ LAYERS = {
 }
 
 
-def match_points(label, expected, actual):
-    """One-to-one match of centres and dimensions. Drill output rounds to 1 µm."""
-    check(len(expected) == len(actual), f"{label}: expected {len(expected)}, found {len(actual)}")
+def match_points(label, expected, actual, *, allow_extra=False):
+    """Match each feature once. Drill output rounds to 1 µm."""
+    if not allow_extra:
+        check(len(expected) == len(actual), f"{label}: expected {len(expected)}, found {len(actual)}")
     pending = list(actual)
     for item in expected:
         for i, candidate in enumerate(pending):
@@ -135,6 +138,39 @@ def check_lines(board, layer, objects):
     check(actual == expected, f"{layer}: geometry or line widths differ from PCB")
 
 
+def check_arcs(board, layer, objects):
+    """Compare KiCad's three points to Gerber's directed sweep, including its bulge."""
+    silk = layer == "F.Silkscreen"
+    expected = []
+    for arc in children(board, "gr_arc" if silk else "arc"):
+        if field(arc, "layer") != ("F.SilkS" if silk else layer):
+            continue
+        a, m, b = (child(arc, tag) for tag in ("start", "mid", "end"))
+        width = child(child(arc, "stroke") if silk else arc, "width")[1]
+        expected.append((a[1], -a[2], m[1], -m[2], b[1], -b[2], width))
+
+    actual = []
+    for obj in objects:
+        if not isinstance(obj, Arc) or not obj.polarity_dark:
+            continue
+        check(
+            isinstance(obj.aperture, CircleAperture) and not obj.aperture.hole_dia,
+            f"{layer}: expected a solid circular aperture for arcs",
+        )
+        center = complex(*obj.center)
+        radius = complex(*obj.p1) - center
+        check(
+            abs(abs(radius) - abs(complex(*obj.p2) - center)) < 0.000002,
+            f"{layer}: inconsistent arc radii",
+        )
+        half_angle = obj.sweep_angle() * (-0.5 if obj.clockwise else 0.5)
+        mid = center + radius * cmath.exp(1j * half_angle)
+        actual.append((*obj.p1, mid.real, mid.imag, *obj.p2, obj.aperture.diameter))
+    # The front legend also contains pin markers belonging to footprints.
+    match_points(f"{layer}: arcs", expected, actual, allow_extra=silk)
+    return len(expected)
+
+
 def check_pours(board, layer, objects):
     expected = Counter(
         tuple((pt[1], -pt[2]) for pt in children(child(poly, "pts"), "xy"))
@@ -157,6 +193,7 @@ def check_pours(board, layer, objects):
 def check_fabrication(archive, board, tmp):
     holes, lands = board_features(board)
     counts = {}
+    arcs = {}
     with ZipFile(archive) as z:
         check(len(z.namelist()) == len(LAYERS) + 2 and z.testzip() is None, "Bad ZIP contents")
         for ext, layer in LAYERS.items():
@@ -185,6 +222,8 @@ def check_fabrication(archive, board, tmp):
             check(f"G04 #@! TF.FileFunction,{function}*".encode() in header, f"Wrong layer: {name}")
             objects = GerberFile.open(path).objects
             check(objects and all(o.unit == MM for o in objects), f"{layer}: empty or wrong units")
+            if layer.endswith(".Cu") or layer == "F.Silkscreen":
+                arcs[layer] = check_arcs(board, layer, objects)
             if layer.endswith(".Silkscreen"):
                 check(any(o.polarity_dark for o in objects), f"{layer}: missing silkscreen")
                 continue
@@ -197,7 +236,7 @@ def check_fabrication(archive, board, tmp):
                 check_lines(board, layer, objects)
             if layer.endswith(".Cu"):
                 check(
-                    all(isinstance(o, (Flash, Line, Region)) for o in objects),
+                    all(isinstance(o, (Flash, Line, Arc, Region)) for o in objects),
                     f"Unexpected {layer} primitive",
                 )
                 check_pours(board, layer, objects)
@@ -241,7 +280,8 @@ def check_fabrication(archive, board, tmp):
             k: dict(sorted(Counter(f"{d:.3f}" for _, _, d in v).items())) for k, v in holes.items()
         },
         "flashes": counts,
-        "tracks": len(children(board, "segment")),
+        "tracks": len(children(board, "segment")) + len(children(board, "arc")),
+        "arcs": arcs,
         "vias": len(children(board, "via")),
         "outline_segments": sum(
             field(e, "layer") == "Edge.Cuts" for e in children(board, "gr_line")
