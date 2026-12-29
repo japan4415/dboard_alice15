@@ -36,10 +36,8 @@ PARTS = {
     "CC0603KRX7R9BB104": ("C14663", "0603", "2"),
     "CL10A105KB8NNNC": ("C15849", "0603", "2"),
     "1N4148W": ("C81598", "SOD-123", "2"),
-    "KT-0603R": ("C2286", "0603", "2"),  # K to A, vendor 2 to 1
     "XY-S2B-PH-SM4-TB": ("C54582899", "PH-2P 2.00mm SMD", "2"),
     "PCM12SMTR": ("C221841", "SMD 6.7x2.6mm", "3"),
-    "0603WAF3300T5E": ("C23138", "0603", "2"),
     "102010448": ("C17209540", "SMD 21x17.8mm", "14"),
     "74HC595D": ("C5947", "SO-16", "8"),
 }
@@ -91,7 +89,7 @@ def assembly_parts(board, spec):
         result[ref] = Placement(
             comment, package, code, at[1], -at[2], (angle + round(correction)) % 360, angle
         )
-    check(set(source) == set(result) | hand | test and len(result) == 75, "Unexpected assembly set")
+    check(set(source) == set(result) | hand | test and len(result) == 73, "Unexpected assembly set")
     check(
         {p.code for p in result.values()} == {p[0] for p in PARTS.values()}, "Unexpected BOM groups"
     )

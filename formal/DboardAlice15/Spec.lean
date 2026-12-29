@@ -119,12 +119,10 @@ def nonKeyComponents : List ComponentSpec :=
   -- Conservative PCM12SMTR envelope including side tabs. The actuator uses a separate access cutout.
   , { ref := "K1",   part := "PCM12SMTR_PWR_SW",   lcsc := "C221841",   center := ⟨-14400, 97000⟩, widthUm := 2800,  heightUm := 8000,  angle := .deg0, side := .top }
   , { ref := "U2",   part := "74HC595D_COL0_7",    lcsc := "C5947",     center := ⟨138400, 66500⟩, widthUm := 6000,  heightUm := 10000, angle := .deg0, side := .top }
-  , { ref := "U3",   part := "74HC595D_COL8_9_LED",lcsc := "C5947",     center := ⟨139400, 49500⟩, widthUm := 6000,  heightUm := 10000, angle := .deg0, side := .top }
+  , { ref := "U3",   part := "74HC595D_COL8_9",    lcsc := "C5947",     center := ⟨139400, 49500⟩, widthUm := 6000,  heightUm := 10000, angle := .deg0, side := .top }
   -- J2's footprint origin is offset from the housing centre. Include the mounting pads
   -- (±4.10 mm X, ±4.60 mm Y) in the envelope. 5.6 mm is the Z height.
   , { ref := "J2",   part := "XY_S2B_PH_SM4_TB",   lcsc := "C54582899", center := ⟨96600, 135000⟩, widthUm := 8200,  heightUm := 9200,  angle := .deg0, side := .top }
-  , { ref := "D68",  part := "Logo_LED",           lcsc := "C2286",     center := ⟨117790, 128930⟩, widthUm := 5000,  heightUm := 5000,  angle := .deg0, side := .top }
-  , { ref := "R1",   part := "R_0603_330R",        lcsc := "C23138",    center := ⟨122500, 128930⟩, widthUm := 1600,  heightUm := 3200,  angle := .deg0, side := .top }
   , { ref := "BAT1", part := "LiPo_381634",        lcsc := "LIPO-250",  center := ⟨113000, 133000⟩, widthUm := 34000, heightUm := 16000, angle := .deg0, side := .bottom }
   ]
 
@@ -169,7 +167,7 @@ def pcbOrigin : Pt := ⟨70000, 220000⟩
 
 /-- Verified Seeed Studio XIAO nRF52840 (14 castellated pins + 2 underside BAT pads = 16 pads) pin assignments.
     D0..D7 (pads 1..8) = 8 matrix row inputs (Embassy async Pull::Down),
-    D8/D9/D10 (pads 9..11) = SPI SCK / Latch (RCLK) / MOSI driving 2x 74HC595D (10 cols + Q10 Logo LED). -/
+    D8/D9/D10 (pads 9..11) = SPI SCK / Latch (RCLK) / MOSI driving 2x 74HC595D (10 cols). -/
 def mcuPinBindings : List McuPinBinding :=
   [ { netName := "row0",      padNum := 1,  nrfName := "P0.02/D0",  zmkPort := "gpio0", zmkPin := 2  }
   , { netName := "row1",      padNum := 2,  nrfName := "P0.03/D1",  zmkPort := "gpio0", zmkPin := 3  }
@@ -233,10 +231,6 @@ def electricalSpec : ElectricalSpec :=
   , vbatDivTopKohm     := 1000  -- XIAO onboard internal battery sense divider (1.0M / 510k -> 1.42V @ 4.2V)
   , vbatDivBotKohm     := 510
   , adcMaxMv           := 3300
-  , ledVfMv            := 2000  -- KT-0603R Basic red LED
-  , ledResistorDeciOhm := 3300  -- 330.0 Ω Basic (C23138) -> 3.94 mA @ 3.3V (safe for 74HC595 Q10 <= 6 mA)
-  , ledMinMa           := 2
-  , ledMaxMa           := 6
   }
 
 end DboardAlice15

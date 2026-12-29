@@ -55,7 +55,7 @@ uv pip install --python .venv/bin/python -r requirements.txt
 1. `mcad/generate_cad.py` のパラメータ（`WALL_MARGIN_MM`, `CORNER_FILLET_MM`, `compute_mounting_holes` 等）や形状生成ロジックを編集します。
 2. 新しい部品や壁構造を追加した場合は、必ず `assert_zero_interference(...)` を追加して OpenCASCADE の 3D 干渉チェック対象に含めてください。
 3. `./scripts/verify_all.sh` を実行し、出力された `.step` / `.stl` / `.glb` / `.dxf` / `.svg` を確認します。
-4. 第6段階では[キーの移動量と ANSI 配列の幅](VER5.md)、プレート開口と [K1 の操作位置](ARCHITECTURE.md#k1-のレバーと指の通り道)の回帰テストも実行します。`uv run -m unittest discover -s mcad -v` で個別に確認できます。プレートは回転したキーの左右の開口と連結部について、材料の残りや削り過ぎを検出できるかを検査します。K1 は旧開口との比較、可動域の両端、指がレバーの先端にしか触れない場合の検出を確認します。
+4. 第6段階では天板に意図しない貫通穴やくぼみがないことを確認し、[キーの移動量と ANSI 配列の幅](VER5.md)、プレート開口と [K1 の操作位置](ARCHITECTURE.md#k1-のレバーと指の通り道)の回帰テストも実行します。`uv run -m unittest discover -s mcad -v` で個別に確認できます。プレートは回転したキーの左右の開口と連結部について、材料の残りや削り過ぎを検出できるかを検査します。K1 は旧開口との比較、可動域の両端、指がレバーの先端にしか触れない場合の検出を確認します。
 
 ---
 
@@ -74,7 +74,7 @@ uv pip install --python .venv/bin/python -r requirements.txt
 
 部品はすべて表面に配置し、信号線は 0.20 mm、電源・GND 配線は 0.36 mm、ビアは外径 0.60 mm・穴径 0.30 mm です。MX 用と Alps 用の端子は両方を接続しています。
 
-スイッチとダイオードの番号は Lean 仕様に従い、初代の欠番 61・62 を維持します。ロゴ LED は `D68`、電源スイッチは `K1`、電池コネクタは `J2` です。初代の電池ホルダー `BC1`・`BC2` とリセットスイッチ `SW68` は ver.5 の親基板には実装しません。
+スイッチとダイオードの番号は Lean 仕様に従い、初代の欠番 61・62 を維持します。電源スイッチは `K1`、電池コネクタは `J2` です。初代の電池ホルダー `BC1`・`BC2` とリセットスイッチ `SW68` は ver.5 の親基板には実装しません。
 
 atopile 0.2 は MPN で BOM を集約するため、スイッチは幅ごとに `MX-ALPS-SW-1U` などの内部品名を使います。`default.csv` の LCSC 欄には MPN が出力されます。発注には [JLCPCB 用の生成・検証手順](JLCPCB.md)で出力した BOM と CPL を使ってください。
 
@@ -108,7 +108,7 @@ atopile 0.2 は MPN で BOM を集約するため、スイッチは幅ごとに 
 | `antenna_keepout_clear_of_components` / `switches` | BLE アンテナ Keep-out 領域（`10.0 × 4.0 mm`）に部品・LiPo・スイッチが接近しすぎている |
 | `gasket_case_spec_valid` | ガスケット圧縮率・床厚・薄型 LiPo／ハンダピンたわみ余裕・天井余裕・M3 インサート肉厚のいずれかが破綻 |
 | `matrix_cells_unique` / `mcu_pins_valid_and_unique` | 同じ `(row, col)` や同じ `XIAO nRF52840` パッド／GPIO が重複割当されている |
-| `electrical_ratings_safe` | VDD 範囲・LiPo 0.5C 充電上限・ADC 分圧上限（≤ 3.1V）・`74HC595` LED 電流範囲（2〜6 mA）のいずれかが破綻 |
+| `electrical_ratings_safe` | VDD 範囲・LiPo 0.5C 充電上限・ADC 分圧上限（≤ 3.1V）のいずれかが破綻 |
 
 ### build123d の 3D 干渉チェックが失敗した場合
 `3D INTERFERENCE DETECTED: <partA> intersects <partB> by <vol> mm^3!` が表示されます。
@@ -145,7 +145,7 @@ cargo build --release
 # 生成された ELF を cargo-make / elf2uf2 等で .uf2 へ変換し、XIAO のリセット 2 回押しで出現するドライブへコピー
 ```
 
-`firmware/rmk/` 以下を直接編集すると再生成で変更が消えます。キーマップや LED 制御も生成元で変更します。
+`firmware/rmk/` 以下を直接編集すると再生成で変更が消えます。キーマップや SPI 制御も生成元で変更します。
 
 ## 5. Git 運用・ローカル検証方針・PR チェックリスト
 

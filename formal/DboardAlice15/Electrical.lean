@@ -48,10 +48,6 @@ structure ElectricalSpec where
   vbatDivTopKohm      : Int  -- 1000 kΩ XIAO onboard battery sense upper resistor
   vbatDivBotKohm      : Int  -- 510 kΩ XIAO onboard battery sense lower resistor (P0.31/AIN7)
   adcMaxMv            : Int  -- 3300 mV nRF52840 SAADC input ceiling (<= VDD)
-  ledVfMv             : Int  -- 2000 mV KT-0603R Logo LED forward voltage
-  ledResistorDeciOhm  : Int  -- 3300 = 330.0 Ω (3.94 mA @ 3.3V, safe for 74HC595 Q10 <= 6 mA)
-  ledMinMa            : Int  -- 2 mA
-  ledMaxMa            : Int  -- 6 mA (within 74HC595 recommended per-pin current at 3.3V)
   deriving Repr, DecidableEq
 
 /-- Whether a key requires a 2U Cherry MX PCB-mount stabilizer (width ≥ 2.0U). -/
@@ -97,18 +93,13 @@ def mcuPinBindingsValid (padCount : Nat) (bindings : List McuPinBinding) : Bool 
     1. Regulated VDD strictly inside shared nRF52840 + 74HC595 operating range [2.0V, 3.6V]
     2. LiPo charge current ≤ 0.5C (2 * chargeMa ≤ capacityMah) for safe charging of thin 250 mAh cell
     3. Onboard XIAO battery ADC voltage divider output at 4.2V full LiPo stays strictly ≤ 3.1V:
-         lipoFullMv * R_bot ≤ 3100 * (R_top + R_bot)
-    4. 74HC595 Q10-driven Logo LED current at 3.3V stays within [ledMinMa, ledMaxMa] ([2, 6] mA). -/
+         lipoFullMv * R_bot ≤ 3100 * (R_top + R_bot) -/
 def ElectricalSpec.isSafe (e : ElectricalSpec) : Prop :=
   e.mcuPadCount = 16 ∧
   e.vddMinMv ≤ e.vddMv ∧ e.vddMv ≤ e.vddMaxMv ∧
   e.lipoChargeMa > 0 ∧
   2 * e.lipoChargeMa ≤ e.lipoCapacityMah ∧
   e.vbatDivTopKohm > 0 ∧ e.vbatDivBotKohm > 0 ∧
-  e.lipoFullMv * e.vbatDivBotKohm ≤ 3100 * (e.vbatDivTopKohm + e.vbatDivBotKohm) ∧
-  e.ledResistorDeciOhm > 0 ∧
-  e.vddMv > e.ledVfMv ∧
-  e.ledMinMa * e.ledResistorDeciOhm ≤ 10 * (e.vddMv - e.ledVfMv) ∧
-  10 * (e.vddMv - e.ledVfMv) ≤ e.ledMaxMa * e.ledResistorDeciOhm
+  e.lipoFullMv * e.vbatDivBotKohm ≤ 3100 * (e.vbatDivTopKohm + e.vbatDivBotKohm)
 
 end DboardAlice15

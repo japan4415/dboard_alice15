@@ -1,6 +1,6 @@
 # Reusable JLCPCB PCBA components & circuit blocks for dboard_alice15 ver.5
 # MCU:      Seeed Studio XIAO nRF52840 (TELEC 211-220207, 14 castellated pins + BAT+/BAT-, onboard USB-C & BQ25101 LiPo charger)
-# Shifters: 2x 74HC595D (JLCPCB Basic C5947, SOIC-16) driving 10 matrix cols + Q10 Logo LED
+# Shifters: 2x 74HC595D (JLCPCB Basic C5947, SOIC-16) driving 10 matrix cols
 # Matrix:   8 rows (XIAO D0..D7) x 10 cols (2x 74HC595D), 65 keys with 1N4148W diodes (col2row, RMK Hc595Matrix native)
 
 component XIAO_nRF52840:
@@ -95,16 +95,6 @@ component Diode1N4148W:
     signal cathode ~ pin 1
     signal anode ~ pin 2
 
-component LogoLED:
-    description = "KT-0603R"
-    designator_prefix = "D"
-    designator = ""
-    footprint = "dboard_v4:LED_0603_1608Metric"
-    mpn = "KT-0603R"
-    lcsc_id = "C2286"  # JLCPCB Basic
-    signal cathode ~ pin 1
-    signal anode ~ pin 2
-
 component TestPointSMD:
     description = "TP-1.0MM"
     designator_prefix = "TP"
@@ -113,17 +103,6 @@ component TestPointSMD:
     mpn = "TP-1.0MM"
     lcsc_id = "TP-1MM"
     signal pad ~ pin 1
-
-component Resistor0603:
-    description = ""
-    designator_prefix = "R"
-    designator = ""
-    footprint = "dboard_v4:R_0603_1608Metric"
-    mpn = ""
-    lcsc_id = ""
-    value: resistance
-    signal p1 ~ pin 1
-    signal p2 ~ pin 2
 
 component Capacitor0603:
     designator_prefix = "C"
@@ -149,7 +128,7 @@ module KeyCell:
     d.cathode ~ row
 
 module ShiftRegisterColDriver:
-    """2x daisy-chained 74HC595D (Basic C5947) driving 10 matrix columns (col0..col9) + Q10 Logo LED."""
+    """2x daisy-chained 74HC595D (Basic C5947) driving 10 matrix columns (col0..col9)."""
     signal vdd
     signal gnd
     signal spi_sck
@@ -165,7 +144,6 @@ module ShiftRegisterColDriver:
     signal col7
     signal col8
     signal col9
-    signal led_q10
 
     u2 = new ShiftReg74HC595
     u2.designator = "U2"
@@ -211,7 +189,7 @@ module ShiftRegisterColDriver:
     spi_mosi ~ u2.ds
     u2.q7s ~ u3.ds
 
-    # 10 matrix column outputs (col0..col7 on U2, col8..col9 on U3) + Q10 Logo LED (U3.Q2)
+    # 10 matrix column outputs (col0..col7 on U2, col8..col9 on U3)
     u2.q0 ~ col0
     u2.q1 ~ col1
     u2.q2 ~ col2
@@ -222,7 +200,7 @@ module ShiftRegisterColDriver:
     u2.q7 ~ col7
     u3.q0 ~ col8
     u3.q1 ~ col9
-    u3.q2 ~ led_q10
+    # U3.Q2..Q7 and Q7S are unused outputs.
 
 module BatteryPowerSwitch:
     """1S thin LiPo (381634, 250 mAh) JST-PH connector + left-edge physical cut-off slide switch -> XIAO BAT+/BAT-."""
@@ -237,30 +215,6 @@ module BatteryPowerSwitch:
     j2.minus ~ gnd
     j2.plus ~ k1.com
     k1.a ~ vbat_raw
-
-module LogoLEDIndicator:
-    """Logo LED driven by spare 74HC595 #2 output Q10 (U3.Q2) via 330 ohm Basic resistor (3.94 mA <= 6 mA limit)."""
-    signal ctrl_in
-    signal gnd
-
-    r1 = new Resistor0603
-    r1.designator = "R1"
-    d68 = new LogoLED
-    d68.designator = "D68"
-
-    r1.mpn = "0603WAF3300T5E"
-    r1.description = "330R"
-    r1.lcsc_id = "C23138"
-    r1.value = 330ohm +/- 1%
-
-    ctrl_in ~ r1.p1
-    r1.p2 ~ d68.anode
-    d68.cathode ~ gnd
-
-    v_hc595 = 3.3V +/- 3%
-    v_led_f = 2.0V +/- 5%
-    i_led = (v_hc595 - v_led_f) / r1.value
-    assert i_led within 2.5mA to 5.5mA
 
 module PowerTestPoints:
     """5 SMD test pads on VBUS (5V), VDD (3V3), VBAT (BAT+), and dual GND clips (Sec 7)."""

@@ -1,4 +1,4 @@
-"""Exercise the finished-plate check with a rotated 2U cutout and a logo hole."""
+"""Exercise the finished-plate check with a rotated 2U cutout and no extra holes."""
 
 import unittest
 
@@ -14,11 +14,16 @@ class SwitchPlateTests(unittest.TestCase):
         if slots:
             for x in (-11.938, 11.938):
                 plate -= Box(slot_width, 15, 3).moved(Location((x, 0, 0)))
-        plate -= Box(2, 2, 3).moved(Location((20, 0, 0)))
         return plate.moved(Location((108.7, 29.05, 11.85), (0, 0, -15)))
 
     def test_rotated_opening(self):
         verify_plate_slots(self.plate(), [self.key], 11.85, 1.5)
+
+    def test_unexpected_window(self):
+        frame = Location((108.7, 29.05, 11.85), (0, 0, -15))
+        probe = Box(2, 2, 3).moved(frame * Location((20, 0, 0)))
+        with self.assertRaisesRegex(AssertionError, "exactly one enclosed cutout"):
+            verify_plate_slots(self.plate() - probe, [self.key], 11.85, 1.5)
 
     def test_missing_slots_or_restricted_links(self):
         for defect in (dict(slots=False), dict(link_height=3)):

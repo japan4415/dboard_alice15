@@ -1,12 +1,12 @@
 # Top-level atopile design for dboard_alice15 ver.5 (Seeed Studio XIAO nRF52840 + 2x 74HC595D + RMK)
-from "components.ato" import ShiftRegisterColDriver, BatteryPowerSwitch, LogoLEDIndicator, PowerTestPoints, Capacitor0603
+from "components.ato" import ShiftRegisterColDriver, BatteryPowerSwitch, PowerTestPoints, Capacitor0603
 from "matrix_generated.ato" import VerifiedKeyMatrix, VerifiedMcuWiring
 
 module DboardAlice15:
     """
     dboard_alice15 ver.5 — 65-key +-15 deg Alice USB-C + BLE wireless mechanical keyboard (Single-Side Economic PCBA)
     MCU:       Seeed Studio XIAO nRF52840 (TELEC 211-220207, castellated hand-solder OR JLCPCB C17209540 in-stock PCBA)
-    Matrix:    8 rows (XIAO D0..D7) x 10 cols (2x Basic 74HC595D C5947) + spare Q10 Logo LED (330R Basic)
+    Matrix:    8 rows (XIAO D0..D7) x 10 cols (2x Basic 74HC595D C5947)
     Power:     XIAO onboard USB-C / ESD / BQ25101 LiPo charger / 3.3V LDO + external PCM12SMTR cut-off switch
     Firmware:  RMK (Rust / Embassy / Vial) with Hc595Matrix (auto-generated in firmware/rmk/)
     """
@@ -14,7 +14,6 @@ module DboardAlice15:
     matrix = new VerifiedKeyMatrix
     shifter = new ShiftRegisterColDriver
     pwr = new BatteryPowerSwitch
-    led = new LogoLEDIndicator
     tps = new PowerTestPoints
 
     c_vdd_bulk = new Capacitor0603
@@ -29,7 +28,6 @@ module DboardAlice15:
     # Common GND rail
     shifter.gnd ~ mcu.gnd
     pwr.gnd ~ mcu.gnd
-    led.gnd ~ mcu.gnd
     tps.gnd ~ mcu.gnd
 
     # Power rails (3V3 VDD from XIAO onboard LDO, 5V VBUS, BAT+ through cut-off switch)
@@ -45,9 +43,6 @@ module DboardAlice15:
     mcu.spi_sck ~ shifter.spi_sck
     mcu.spi_latch ~ shifter.spi_latch
     mcu.spi_mosi ~ shifter.spi_mosi
-
-    # Spare 74HC595 #2 output Q10 -> Logo LED (330 ohm Basic, 3.94 mA)
-    shifter.led_q10 ~ led.ctrl_in
 
     # 8x10 key matrix (8 rows -> XIAO D0..D7 inputs, 10 cols <- 2x 74HC595D outputs)
     mcu.row0 ~ matrix.row0
