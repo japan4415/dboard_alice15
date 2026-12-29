@@ -171,6 +171,20 @@ def twoPinBetween (nl : Netlist) (atoPath netA netB : String) : Bool :=
   (pinOnNet nl atoPath "1" netA && pinOnNet nl atoPath "2" netB) ||
   (pinOnNet nl atoPath "1" netB && pinOnNet nl atoPath "2" netA)
 
+/-- A matching path alone cannot prove that K1 disconnects the battery. Check the
+    actual switch and require isolated nets for its common and unused throw. -/
+def batteryCutoffOk (nl : Netlist) : Bool :=
+  let common : NetNode := { ref := "K1", pin := "2" }
+  let positive : NetNode := { ref := "J2", pin := "2" }
+  let off : NetNode := { ref := "K1", pin := "3" }
+  nl.comps.any (fun c => c.atoPath == "pwr.k1" && c.ref == "K1" &&
+    c.part == "PCM12SMTR" && c.footprint == "dboard_v4:SW_SPDT_PCM12_Left") &&
+  refOf nl "pwr.j2" == some "J2" &&
+  pinOnNet nl "pwr.j2" "1" "gnd" &&
+  pinOnNet nl "pwr.k1" "1" "vbat_raw" &&
+  nl.nets.any (fun n => n.nodes == [common, positive] || n.nodes == [positive, common]) &&
+  nl.nets.any (fun n => n.nodes == [off])
+
 /-- Intentional single-pin NC net allowlist:
     1) SPDT power switch OFF throw (`pwr.k1` pin 3)
     2) Unused CMOS OUTPUT pins on 2nd 74HC595 (`shifter.u3` Q3..Q7 = pins 3,4,5,6,7 and Q7S = pin 9). -/
@@ -233,11 +247,7 @@ def runAllErc (nl : Netlist) : IO Bool := do
   allOk := (← runCheck "Sec 2/5| ERC-4: XIAO nRF52840 3V3/GND/5V/BAT+/BAT- pins connected" xiaoPowerOk) && allOk
 
   -- ERC-5 (Sec 2/6): Battery JST-PH (Seeed/Adafruit/Akizuki polarity: Pin 1=GND, Pin 2=VBAT+) -> SPDT switch -> XIAO BAT+
-  let batSwOk :=
-    pinOnNet nl "pwr.j2" "1" "gnd" &&
-    pinsConnected nl "pwr.j2" "2" "pwr.k1" "2" &&
-    pinOnNet nl "pwr.k1" "1" "vbat_raw"
-  allOk := (← runCheck "Sec 2/6| ERC-5: Battery JST-PH (Pin1=GND, Pin2=VBAT+) -> MSK12C02 cut-off -> XIAO BAT+" batSwOk) && allOk
+  allOk := (← runCheck "Sec 2/6| ERC-5: Battery JST-PH (Pin1=GND, Pin2=VBAT+) -> PCM12SMTR cut-off -> XIAO BAT+" (batteryCutoffOk nl)) && allOk
 
   -- ERC-6 (Sec 2/5): Both 74HC595D shift registers have VCC=vdd, GND=gnd, MR=vdd, OE=gnd
   let hcPowerOk :=

@@ -410,7 +410,7 @@ def main() -> None:
         extrude(amount=usb_h + 1.0)   # 9.0 mm tall (5.6 .. 14.6 mm) -> clears both rest and -1.5 mm flexed plug!
     bottom_solid = bottom_solid - p_usb_cut.part
 
-    # Left-edge Power Slide Switch (K1: MSK12C02 at y = 97.0) actuator cutout
+    # Left-edge Power Slide Switch (K1: PCM12SMTR at y = 97.0) actuator cutout
     k1 = comps["K1"]
     pwr_z_bot = z_pcb_top - 0.5   # 7.1 mm .. 12.1 mm
     with BuildPart() as p_pwr_cut:

@@ -191,10 +191,14 @@ def verify(board, spec, netlist, libraries):
     )
 
 
-def run_drc(required):
-    cli = shutil.which("kicad-cli") or shutil.which(
+def kicad_cli():
+    return shutil.which("kicad-cli") or shutil.which(
         "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"
     )
+
+
+def run_drc(required):
+    cli = kicad_cli()
     if not cli:
         check(not required, "kicad-cli is required for PCB DRC")
         print(

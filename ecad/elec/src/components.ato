@@ -65,13 +65,13 @@ component JST_PH_2P:
     signal minus ~ pin 1
     signal plus ~ pin 2
 
-component SlideSwitchMSK12C02:
-    description = "MSK12C02"
+component SlideSwitchPCM12SMTR:
+    description = "PCM12SMTR"
     designator_prefix = "K"
     designator = ""
     footprint = "dboard_v4:SW_SPDT_PCM12_Left"
-    mpn = "MSK12C02"
-    lcsc_id = "C431540"  # Left-edge battery cut-off switch, Min Qty 1, Economic PCBA OK
+    mpn = "PCM12SMTR"
+    lcsc_id = "C221841"  # C&K, 300 mA at 6 V DC
     signal a ~ pin 1
     signal com ~ pin 2
     signal b ~ pin 3
@@ -231,7 +231,7 @@ module BatteryPowerSwitch:
 
     j2 = new JST_PH_2P
     j2.designator = "J2"
-    k1 = new SlideSwitchMSK12C02
+    k1 = new SlideSwitchPCM12SMTR
     k1.designator = "K1"
 
     j2.minus ~ gnd

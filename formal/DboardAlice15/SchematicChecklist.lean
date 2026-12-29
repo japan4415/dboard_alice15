@@ -56,6 +56,9 @@ structure PowerAndProtectionSpec where
   usbPortMaxMa         : Int := 500
   sysPeakLoadMa        : Int := 35    -- nRF52840 TX (15 mA) + 2x 74HC595 + LED (4 mA) + scan (16 mA)
   chargerMaxMa         : Int := 100   -- XIAO onboard BQ25101 high-current mode (<= 0.5C for 250 mAh LiPo)
+  -- C&K PCM12SMTR contact rating, PCM Series datasheet (2025-03-14), p. 1
+  cutoffRatedMa        : Int := 300
+  cutoffRatedMv        : Int := 6000
   xiaoLdoVoutMinMv     : Int := 3200
   xiaoLdoVoutMaxMv     : Int := 3400
   xiaoLdoImaxMa        : Int := 250   -- XIAO onboard 3.3V LDO output capability
@@ -158,14 +161,21 @@ theorem sec5_mcu_and_shifter_pins_valid :
 
 /-! ### Section 6: Protection & Safety -/
 
-/-- Sec 6: Physical battery cut-off slide switch (K1: MSK12C02) present on parent PCB
-    and LiPo charge current strictly <= 0.5C. -/
+/-- Check the selected switch against full cell voltage, maximum charging
+    current and peak battery load. -/
+def cutoffRatingsOk : Prop :=
+    nonKeyComponents.any (fun c =>
+      c.ref == "K1" && c.part == "PCM12SMTR_PWR_SW" && c.lcsc == "C221841") = true ∧
+    electricalSpec.lipoFullMv ≤ powerProtSpec.cutoffRatedMv ∧
+    electricalSpec.lipoChargeMa = powerProtSpec.chargerMaxMa ∧
+    powerProtSpec.chargerMaxMa ≤ powerProtSpec.cutoffRatedMa ∧
+    powerProtSpec.sysPeakLoadMa ≤ powerProtSpec.cutoffRatedMa
+
+/-- Sec 6: K1 contact ratings and a LiPo charge rate at or below 0.5C. -/
 theorem sec6_protection_and_cutoff_valid :
-    nonKeyComponents.any (fun c => c.ref == "K1" && c.part == "MSK12C02_PWR_SW") = true ∧
-    2 * electricalSpec.lipoChargeMa ≤ electricalSpec.lipoCapacityMah := by
-  refine ⟨by decide, ?_⟩
-  dsimp only [electricalSpec]
-  omega
+    cutoffRatingsOk ∧ 2 * electricalSpec.lipoChargeMa ≤ electricalSpec.lipoCapacityMah := by
+  unfold cutoffRatingsOk
+  decide
 
 /-! ### Section 7: Testability & Status Indicators -/
 
@@ -221,7 +231,7 @@ structure VerifiedSchematicChecklist where
   sec4_cap    : allCapacitors.all capacitorDeratedAndDielectricOk = true
   sec4_semi   : 10 * powerProtSpec.xiaoLdoVoutMaxMv ≤ powerProtSpec.matrixDiodeVrMaxMv
   sec5_mcu    : mcuPinBindingsValid electricalSpec.mcuPadCount mcuPinBindings = true
-  sec6_prot   : 2 * electricalSpec.lipoChargeMa ≤ electricalSpec.lipoCapacityMah
+  sec6_prot   : cutoffRatingsOk ∧ 2 * electricalSpec.lipoChargeMa ≤ electricalSpec.lipoCapacityMah
   sec7_tp     : requiredTestPointNets.length = 4
   sec8_bom    : allResistors.all (fun r => r.pkg == "0603" && r.mpn != "" && r.lcsc != "") = true
   sec8_1side  : (nonKeyComponents.filter (fun c => c.ref != "BAT1")).all (fun c => c.side == .top) = true
@@ -235,7 +245,7 @@ theorem verifiedChecklistDboardAlice15 : VerifiedSchematicChecklist where
   sec4_cap    := sec4_all_capacitors_derated_and_dielectric
   sec4_semi   := sec4_active_semiconductors_safe.1
   sec5_mcu    := sec5_mcu_and_shifter_pins_valid.2.1
-  sec6_prot   := sec6_protection_and_cutoff_valid.2
+  sec6_prot   := sec6_protection_and_cutoff_valid
   sec7_tp     := sec7_testpoints_and_led_defined.1
   sec8_bom    := sec8_bom_standardization_and_consolidation.1
   sec8_1side  := sec8_single_side_economic_pcba
