@@ -43,6 +43,7 @@ from build123d import (
     export_stl,
     extrude,
     fillet,
+    import_step,
     insert,
     make_face,
     offset,
@@ -445,7 +446,7 @@ def generate(spec, out_dir):
     tab_width = cs["gasket_tab_width"]           # 18.0 mm
     gasket_comp = cs["gasket_compressed"]        # 2.0 mm
     m3_insert_dia = cs["m3_insert_hole_dia"]     # 4.2 mm
-    m3_offset = cs["m3_insert_radius_from_board"]# 5.5 mm
+    m3_offset = cs["m3_insert_radius_from_board"]
     tilt_deg = cs["typing_tilt_deg"]             # 5 deg
     usb_w = cs["usb_cutout_width"]               # 14.0 mm
     usb_h = cs["usb_cutout_height"]              # 8.0 mm
@@ -554,12 +555,12 @@ def generate(spec, out_dir):
             extrude(amount=gasket_comp)
         gasket_solids_upper.append(gu.part)
 
-    lower_gaskets = Compound(children=gasket_solids_lower)
-    upper_gaskets = Compound(children=gasket_solids_upper)
-    all_gaskets = Compound(children=gasket_solids_lower + gasket_solids_upper)
+    # A build123d solid can only have one parent. Export the very same
+    # compound used for collision checks, without reparenting the strips.
+    all_gaskets = Compound(children=gasket_solids_lower + gasket_solids_upper, label="Gaskets")
 
     # ------------------------------------------------------------------
-    # 3. One-Piece 3D-Printed Bottom Case (5 deg wedge + 9 gasket pockets + USB-C + K1 + 10 M3)
+    # 3. One-Piece 3D-Printed Bottom Case (5 deg wedge + gasket pockets + USB-C + K1 + M3)
     # ------------------------------------------------------------------
     wedge_extra_z = (y_max - y_min) * math.tan(math.radians(tilt_deg)) + cs["bottom_floor_min"] + 10.0
     with BuildPart() as bp_raw:
@@ -580,7 +581,7 @@ def generate(spec, out_dir):
 
     # Hollow out both the thick 5-deg solid wedge (below z = 0.0) AND the unused 8.2 mm solid wall interior
     # (z = z_desk + floor .. z = 7.1 mm, leaving full 2.5 mm outer shell, 2.5 mm uniform bottom floor,
-    # 2.0 mm solid top mating flange + gasket shelves, 10 solid M3 bosses, port reinforcement,
+    # 2.0 mm solid top mating flange + gasket shelves, solid M3 bosses, port reinforcement,
     # and 2.2 mm anti-warp floor ribs). Fully open upward into internal cavity -> 0 trapped MJF powder!
     rib_w = 2.2
     with BuildSketch() as sk_wedge_relief:
@@ -907,6 +908,18 @@ def generate(spec, out_dir):
     assert_zero_interference("all_gaskets", all_gaskets, "top_case", top_solid)
     assert_zero_interference("all_gaskets", all_gaskets, "switch_plate", plate_solid)
     assert_zero_interference("all_gaskets", all_gaskets, "m3_inserts", m3_inserts_compound)
+    # Probe both faces of every strip. Merely avoiding a collision does
+    # not ensure the plate tabs and the two case shelves support the strips.
+    if len(all_gaskets.solids()) != 2 * len(tabs):
+        raise AssertionError("Missing gasket in assembly")
+    depth = 0.1
+    contact = depth * gasket_len * gasket_depth * len(tabs)
+    for dz, case in ((depth, top_solid), (-depth, bottom_solid)):
+        probe = all_gaskets.moved(Location((0, 0, dz)))
+        for support in (plate_solid, case):
+            overlap = probe & support
+            if not overlap or abs(overlap.volume - contact) > 1e-3:
+                raise AssertionError("Incomplete support under a gasket")
     assert_zero_interference("switches", switches_compound, "switch_plate", plate_solid)
     verify_plate_slots(plate_solid, keys, (z_plate_0 + z_plate_top) / 2, cs["top_plate"])
     if hand:
@@ -975,7 +988,7 @@ def generate(spec, out_dir):
     full_assembly_local = Compound(
         children=[
             bottom_solid,
-            lower_gaskets,
+            all_gaskets,
             bat1_solid,
             pcb_solid,
             u1_solid,
@@ -984,7 +997,6 @@ def generate(spec, out_dir):
             access.assembly_model(),
             switches_compound,
             plate_solid,
-            upper_gaskets,
             top_solid,
         ]
     )
@@ -1030,6 +1042,21 @@ def generate(spec, out_dir):
     return half.moved(Location((cx_mid + spec["preview_x_mm"], 0, 0)))
 
 
+def verify_pair_gaskets(saved):
+    # STEP gives the assembly and its individual strips the same name
+    # with different numeric suffixes. Count the solids of each group once.
+    groups = {}
+    for half in saved.children:
+        hand = half.label.partition("-")[0]
+        if hand in groups:
+            raise AssertionError(f"Duplicate half in paired STEP: {hand}")
+        groups[hand] = [len(c.solids()) for c in half.descendants
+                        if c.children and c.label.partition("-")[0] == "Gaskets"]
+    expected = {hand: [2 * len(mounts["tabs"])] for hand, mounts in SPLIT_MOUNTS.items()}
+    if groups != expected:
+        raise AssertionError(f"Incomplete gasket groups in paired STEP: {groups}")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--split", action="store_true", help="Build both ver.6 halves")
@@ -1044,7 +1071,11 @@ def main():
     if abs(gap - spec["preview_gap_mm"]) > 0.01:
         raise AssertionError(f"Wrong split spacing: {gap} mm")
     pair = Compound(children=parts)
-    export_step(pair, str(OUT_DIR / "v6" / "pair.step"))
+    pair_path = OUT_DIR / "v6" / "pair.step"
+    export_step(pair, str(pair_path))
+    # Check the actual assembly tree after serialization. Building a second
+    # compound from the strips used to detach them from the exported assembly.
+    verify_pair_gaskets(import_step(pair_path))
     export_gltf(pair, str(OUT_DIR / "v6" / "pair.glb"), binary=True)
 
 

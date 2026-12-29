@@ -2,10 +2,25 @@
 import json
 import unittest
 
-from generate_cad import SPEC_PATH, make_offset_face, CORNER_FILLET_MM
+from build123d import Box, Compound, Location
+
+from generate_cad import SPEC_PATH, make_offset_face, CORNER_FILLET_MM, verify_pair_gaskets
 
 
 class SplitLayoutTests(unittest.TestCase):
+    def test_count_each_gasket_group_once_per_half(self):
+        def half(hand, count):
+            strips = [Box(1, 1, 1).moved(Location((2 * i, 0, 0))) for i in range(count)]
+            for i, strip in enumerate(strips, 1):
+                strip.label = f"Gaskets-{i}"
+            group = Compound(children=strips, label="Gaskets-0")
+            return Compound(children=[group], label=f"{hand}-0")
+
+        verify_pair_gaskets(Compound(children=[half("left", 12), half("right", 12)]))
+        for left, right in [(2, 2), (11, 13)]:
+            with self.assertRaisesRegex(AssertionError, "Incomplete gasket"):
+                verify_pair_gaskets(Compound(children=[half("left", left), half("right", right)]))
+
     def test_approved_split(self):
         base = json.loads(SPEC_PATH.read_text())
         retained, bounds = {}, []

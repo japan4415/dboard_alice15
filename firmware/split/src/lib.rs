@@ -9,6 +9,7 @@ use defmt::unwrap;
 use defmt_rtt as _;
 use embassy_executor::Spawner;
 use embassy_nrf::gpio::{Input, Level, Output, OutputDrive, Pull};
+use embassy_nrf::interrupt::{self, InterruptExt, Priority};
 use embassy_nrf::mode::Async;
 use embassy_nrf::peripherals::{RNG, SPI2, USBD};
 use embassy_nrf::usb::Driver;
@@ -106,7 +107,17 @@ macro_rules! matrix_pins {
 }
 
 pub async fn run<const CENTRAL: bool>(spawner: Spawner) {
-    let p = embassy_nrf::init(Default::default());
+    // MPSL reserves P0 for the radio, TIMER0 and RTC0. Embassy's timer
+    // and GPIO interrupts otherwise default to P0, as do the unconfigured IRQs.
+    let mut config = embassy_nrf::config::Config::default();
+    config.gpiote_interrupt_priority = Priority::P3;
+    config.time_interrupt_priority = Priority::P3;
+    let p = embassy_nrf::init(config);
+    interrupt::SPI2.set_priority(Priority::P3);
+    interrupt::RNG.set_priority(Priority::P3);
+    if CENTRAL {
+        interrupt::USBD.set_priority(Priority::P3);
+    }
     let mpsl_p =
         mpsl::Peripherals::new(p.RTC0, p.TIMER0, p.TEMP, p.PPI_CH19, p.PPI_CH30, p.PPI_CH31);
     let lfclk_cfg = mpsl::raw::mpsl_clock_lfclk_cfg_t {
@@ -166,7 +177,7 @@ pub async fn run<const CENTRAL: bool>(spawner: Spawner) {
             product_name: "alice15 v6 split",
             ..Default::default()
         },
-        vial_config: VialConfig::new(VIAL_KEYBOARD_ID, VIAL_KEYBOARD_DEF, &[(7, 0), (7, 9)]),
+        vial_config: VialConfig::new(VIAL_KEYBOARD_ID, VIAL_KEYBOARD_DEF, layout::VIAL_UNLOCK),
         ble_battery_config: Default::default(),
         storage_config,
     };

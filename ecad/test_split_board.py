@@ -3,8 +3,10 @@ import json
 import unittest
 from collections import Counter
 
+import sexpdata
+
 from generate_jlcpcb import BUILD, assembly_parts
-from verify_board import check_legend, verify
+from verify_board import check_legend, check_smooth_track_joins, verify
 from verify_footprints import child, children, field, load_footprints, project, read
 
 
@@ -12,6 +14,18 @@ class SplitBoardTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.libraries = load_footprints()
+
+    def test_reject_exposed_kink_between_segments(self):
+        # The original left row1 took a 0.125 mm detour between diagonals.
+        board = read(project("left")[0])
+        board.extend(sexpdata.loads("""
+            ((segment (start 164.875 124) (end 163.875 125)
+                      (width 0.2) (layer "F.Cu") (net 2))
+             (segment (start 163.875 125) (end 163.875 125.125)
+                      (width 0.2) (layer "F.Cu") (net 2)))
+        """))
+        with self.assertRaisesRegex(ValueError, "Sharp track join"):
+            check_smooth_track_joins(board, allow_pad_ends=True)
 
     def test_independent_boards(self):
         for hand, count in (("left", 30), ("right", 35)):

@@ -5,6 +5,7 @@ pub const COLS: usize = 5;
 pub const RIGHT_OFFSET: usize = 5;
 pub const LEFT_CENTRAL: bool = true;
 pub const RIGHT_CENTRAL: bool = false;
+pub const VIAL_UNLOCK: &[(u8, u8)] = &[(7, 0), (7, 9)];
 #[rustfmt::skip]
 macro_rules! scan_pins {
     ($p:ident) => {

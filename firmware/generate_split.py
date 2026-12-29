@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-from generate_rmk import PHYSICAL_KEY_ORDER, RMK_DIR, SPEC_PATH, nrf_to_embassy
+from generate_rmk import PHYSICAL_KEY_ORDER, SPEC_PATH, nrf_to_embassy, vial_definition
 
 OUT = Path(__file__).parent / "split"
 
@@ -16,18 +16,32 @@ def action(name):
 def generate(base, left, right):
     cells = {}
     for i, board in enumerate((left, right)):
+        hand = ("left", "right")[i]
         matrix = board["matrix"]
-        assert matrix == {"rows": 8, "cols": 5, "col_offset": 5*i}
-        assert board["role"] == ("central", "peripheral")[i]
-        assert board["mcu_pins"] == base["mcu_pins"]
+        if board["hand"] != hand or board["role"] != ("central", "peripheral")[i]:
+            raise ValueError(f"Unexpected hand or role for {hand}")
+        if matrix != {"rows": 8, "cols": 5, "col_offset": 5 * i}:
+            raise ValueError(f"Invalid {hand} matrix or column offset")
+        if board["mcu_pins"] != base["mcu_pins"]:
+            raise ValueError(f"Unexpected {hand} scanner pins")
         for key in board["keys"]:
-            assert key["ref"] not in cells
-            assert 0 <= key["col"] < 5 and 0 <= key["row"] < 8
+            if key["ref"] in cells or not (0 <= key["col"] < 5 and 0 <= key["row"] < 8):
+                raise ValueError(f"Duplicate or out-of-range switch {key['ref']}")
             cells[key["ref"]] = {**key, "col": key["col"] + matrix["col_offset"]}
-    assert cells == {k["ref"]: k for k in base["keys"]}
-    assert set(cells) == {ref for ref, _, _ in PHYSICAL_KEY_ORDER}
-    assert len({(k["row"], k["col"]) for k in cells.values()}) == len(cells) == 65
+    if len(base["keys"]) != 65 or cells != {k["ref"]: k for k in base["keys"]}:
+        raise ValueError("The two halves do not reconstruct the verified keyboard")
+    if len(PHYSICAL_KEY_ORDER) != 65 or set(cells) != {ref for ref, _, _ in PHYSICAL_KEY_ORDER}:
+        raise ValueError("Switch references differ from the keymap")
+    if len({(k["row"], k["col"]) for k in cells.values()}) != 65:
+        raise ValueError("Duplicate matrix address")
 
+    vial = vial_definition(cells, "dboard alice15 v6 split", "0x4116")
+    unlock = []
+    for name in ("Escape", "Backspace"):
+        matches = [cells[ref] for ref, key, _ in PHYSICAL_KEY_ORDER if key == name]
+        if len(matches) != 1:
+            raise ValueError(f"Expected exactly one {name} key for Vial unlock")
+        unlock.append((matches[0]["row"], matches[0]["col"]))
     pins = {p["net"]: nrf_to_embassy(p["nrf"]) for p in left["mcu_pins"]}
     rows = ", ".join(pins[f"row{i}"] for i in range(8))
     lines = [
@@ -38,6 +52,7 @@ def generate(base, left, right):
         f'pub const RIGHT_OFFSET: usize = {right["matrix"]["col_offset"]};',
         f'pub const LEFT_CENTRAL: bool = {str(left["role"] == "central").lower()};',
         f'pub const RIGHT_CENTRAL: bool = {str(right["role"] == "central").lower()};',
+        f"pub const VIAL_UNLOCK: &[(u8, u8)] = &{unlock};",
         "#[rustfmt::skip]",
         "macro_rules! scan_pins {",
         "    ($p:ident) => {",
@@ -55,14 +70,12 @@ def generate(base, left, right):
         lines.extend("        [" + ", ".join(map(action, row)) + "]," for row in grid)
         lines.append("    ],")
     lines.append("];")
-    return "\n".join(lines) + "\n"
+    return "\n".join(lines) + "\n", vial
 
 
 if __name__ == "__main__":
-    source = generate(*(json.loads(p.read_text()) for p in (
+    source, vial = generate(*(json.loads(p.read_text()) for p in (
         SPEC_PATH, SPEC_PATH.with_name("v6-left.verified.json"), SPEC_PATH.with_name("v6-right.verified.json"))))
     (OUT / "src/layout.rs").write_text(source)
-    vial = json.loads((RMK_DIR / "vial.json").read_text())
-    vial.update(name="dboard alice15 v6 split", productId="0x4116")
     (OUT / "vial.json").write_text(json.dumps(vial, indent=2) + "\n")
     print("[RMK] left central + right peripheral → 65 verified keys")

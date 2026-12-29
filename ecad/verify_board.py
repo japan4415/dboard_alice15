@@ -1,11 +1,12 @@
 """Check routed ver.5 and ver.6 boards against Lean, the netlist and KiCad's project rules."""
 
 import argparse
+import cmath
 import json
 import math
 import shutil
 import subprocess
-from collections import Counter
+from collections import Counter, defaultdict
 
 from verify_footprints import (
     ECAD,
@@ -153,6 +154,63 @@ def check_copper(board, nets, pins):
     check(not missing, f"Nets missing tracks: {sorted(missing)}")
 
 
+def check_smooth_track_joins(board, *, allow_pad_ends=False):
+    """Check tangent continuity except at branches, vias and optional pad endpoints."""
+    def point(item, tag):
+        return complex(*child(item, tag)[1:])
+
+    vias = {(field(v, "net"), point(v, "at")) for v in children(board, "via")}
+    # The split router can terminate two independent tracks inside the
+    # same land. Only exempt straight segment ends inside its inscribed
+    # circle, on the correct layer and net. Arc tangents are always checked.
+    pads = defaultdict(list)
+    if allow_pad_ends:
+        for fp in children(board, "footprint"):
+            at = child(fp, "at")
+            rotation = cmath.rect(1, -math.radians(at[3] if len(at) > 3 else 0))
+            for pad in children(fp, "pad"):
+                if not children(pad, "net"):
+                    continue
+                center = complex(*at[1:3]) + complex(*child(pad, "at")[1:3]) * rotation
+                radius = min(child(pad, "size")[1:]) / 2
+                layers = child(pad, "layers")[1:]
+                for layer in ("F.Cu", "B.Cu"):
+                    if layer in layers or "*.Cu" in layers:
+                        pads[layer, field(pad, "net")].append((center, radius))
+
+    joins = defaultdict(list)
+    arc_ends = set()
+    for kind in ("segment", "arc"):
+        for track in children(board, kind):
+            layer, net = field(track, "layer"), field(track, "net")
+            a, b = point(track, "start"), point(track, "end")
+            for start, end in ((a, b), (b, a)):
+                if (net, start) in vias:
+                    continue
+                check(a != b, f"Zero-length track at {start}")
+                tangent = end - start
+                if kind == "arc":
+                    arc_ends.add((layer, net, start))
+                    # Reflect the chord about the direction to the arc midpoint.
+                    tangent = (point(track, "mid") - start) ** 2 / tangent
+                joins[layer, net, start].append((tangent, child(track, "width")[1] / 2))
+
+    check(arc_ends, "Missing copper arcs")
+    for key in arc_ends:
+        check(len(joins[key]) == 2, f"Broken arc join: {key}")
+    for key, directions in joins.items():
+        if len(directions) == 2:  # Neither an endpoint nor a branch.
+            (a, wa), (b, wb) = directions
+            layer, net, start = key
+            if key not in arc_ends and any(
+                abs(start - center) + max(wa, wb) <= radius
+                for center, radius in pads.get((layer, net), ())
+            ):
+                continue
+            error = abs(math.degrees(cmath.phase(-a / b)))
+            check(error < 0.05, f"Sharp track join: {key} ({error:.3f} degrees)")
+
+
 def check_land_envelope(pos, library):
     """Check the local land bounds assumed by Lean before footprint rotation."""
     for pad in children(library, "pad"):
@@ -216,6 +274,8 @@ def verify(board, spec, netlist, libraries):
         set(nets.values()) - {""} == set(pins.values()), "PCB and netlist nets differ"
     )
     check_copper(board, nets, pins)
+    if spec.get("hand"):
+        check_smooth_track_joins(board, allow_pad_ends=True)
 
     physical_pads = 0
     seen = set()

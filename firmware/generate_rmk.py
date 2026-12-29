@@ -104,6 +104,27 @@ def nrf_to_embassy(nrf_name: str) -> str:
     return base.replace(".", "_")
 
 
+def vial_definition(keys_by_ref, name, product_id):
+    """Build the visual rows directly from the same cells used by the scanner."""
+    vial_rows = []
+    row_slices = [(0, 15), (15, 29), (29, 42), (42, 56), (56, 65)]
+    for start, end in row_slices:
+        vrow = []
+        for ref, _, _ in PHYSICAL_KEY_ORDER[start:end]:
+            k = keys_by_ref[ref]
+            if k["u"] != 1.0:
+                vrow.append({"w": k["u"]})
+            vrow.append(f"{k['row']},{k['col']}")
+        vial_rows.append(vrow)
+    return {
+        "name": name,
+        "vendorId": "0x4442",
+        "productId": product_id,
+        "matrix": {"rows": 8, "cols": 10},
+        "layouts": {"keymap": vial_rows},
+    }
+
+
 def main() -> None:
     spec = json.loads(SPEC_PATH.read_text(encoding="utf-8"))
     keys_by_ref = {k["ref"]: k for k in spec["keys"]}
@@ -233,23 +254,7 @@ keys = \"\"\"
     (RMK_DIR / "keyboard.toml").write_text(keyboard_toml, encoding="utf-8")
 
     # 5. vial.json (65-key layout matrix coordinates for Vial GUI)
-    vial_rows = []
-    row_slices = [(0, 15), (15, 29), (29, 42), (42, 56), (56, 65)]
-    for start, end in row_slices:
-        vrow = []
-        for ref, _, _ in PHYSICAL_KEY_ORDER[start:end]:
-            k = keys_by_ref[ref]
-            if k["u"] != 1.0:
-                vrow.append({"w": k["u"]})
-            vrow.append(f"{k['row']},{k['col']}")
-        vial_rows.append(vrow)
-    vial_doc = {
-        "name": "dboard_alice15 v5 (XIAO nRF52840 + RMK)",
-        "vendorId": "0x4442",
-        "productId": "0x4115",
-        "matrix": {"rows": 8, "cols": 10},
-        "layouts": {"keymap": vial_rows},
-    }
+    vial_doc = vial_definition(keys_by_ref, "dboard_alice15 v5 (XIAO nRF52840 + RMK)", "0x4115")
     (RMK_DIR / "vial.json").write_text(json.dumps(vial_doc, indent=2) + "\n", encoding="utf-8")
 
     # 6. src/main.rs (matrix scanning on the dedicated SPI bus)

@@ -1,14 +1,11 @@
 """Regression tests using the routed board and the netlist built by verify_all.sh."""
 
-import cmath
 import json
-import math
 import unittest
-from collections import defaultdict
 from copy import deepcopy
 
 import sexpdata
-from verify_board import PCB, check_legend, verify
+from verify_board import PCB, check_legend, check_smooth_track_joins, verify
 from verify_footprints import (
     ECAD,
     ROOT,
@@ -70,34 +67,7 @@ class BoardChecks(unittest.TestCase):
                 check_legend([sexpdata.loads(mark)])
 
     def test_smooth_track_joins(self):
-        def point(item, tag):
-            return complex(*child(item, tag)[1:])
-
-        vias = {(field(v, "net"), point(v, "at")) for v in children(self.board, "via")}
-        joins = defaultdict(list)
-        arc_ends = set()
-        for kind in ("segment", "arc"):
-            for track in children(self.board, kind):
-                layer, net = field(track, "layer"), field(track, "net")
-                a, b = point(track, "start"), point(track, "end")
-                for start, end in ((a, b), (b, a)):
-                    if (net, start) in vias:
-                        continue
-                    tangent = end - start
-                    if kind == "arc":
-                        arc_ends.add((layer, net, start))
-                        # Reflect the chord about the direction to the arc midpoint.
-                        tangent = (point(track, "mid") - start) ** 2 / tangent
-                    joins[layer, net, start].append(tangent)
-
-        self.assertTrue(arc_ends)
-        for key in arc_ends:
-            self.assertEqual(len(joins[key]), 2, key)
-        for key, directions in joins.items():
-            if len(directions) == 2:  # Neither an endpoint nor a branch.
-                a, b = directions
-                error = abs(math.degrees(cmath.phase(-a / b)))
-                self.assertLess(error, 0.05, key)
+        check_smooth_track_joins(self.board)
 
     def test_rear_usb_and_left_power_switch_clearance(self):
         refs = {
