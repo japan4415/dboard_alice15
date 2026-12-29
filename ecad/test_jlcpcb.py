@@ -2,6 +2,7 @@
 
 import json
 import re
+import subprocess
 import unittest
 from collections import Counter
 from importlib.util import find_spec
@@ -9,9 +10,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 
+import sexpdata
 from generate_jlcpcb import BOM, CPL, GERBERS, OUTPUT, assembly_parts, check_assembly
 from verify_board import PCB
-from verify_footprints import ROOT, read
+from verify_footprints import ECAD, ROOT, child, children, field, read
 
 
 class JlcpcbChecks(unittest.TestCase):
@@ -57,6 +59,40 @@ class JlcpcbChecks(unittest.TestCase):
         u1 = self.parts["U1"]
         self.assertEqual((u1.x, u1.y), (43.5, -100.0))
 
+    def test_battery_switch_netlist(self):
+        verifier = ROOT / "formal/.lake/build/bin/verify-netlist"
+        source = ECAD / "build/default.net"
+        subprocess.run([verifier, source], check=True, capture_output=True)
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "changed.net"
+            for fault in ("old part", "bypass", "grounded OFF"):
+                with self.subTest(fault=fault):
+                    netlist = read(source)
+                    if fault == "old part":
+                        comps = children(child(netlist, "components"), "comp")
+                        k1 = next(c for c in comps if field(c, "ref") == "K1")
+                        child(child(k1, "libsource"), "part")[1] = "MSK12C02"
+                    else:
+                        pin, target = ("2", "vbat_raw") if fault == "bypass" else ("3", "gnd")
+                        nets = child(netlist, "nets")
+                        by_name = {field(n, "name"): n for n in children(nets, "net")}
+                        original = next(
+                            net
+                            for net in by_name.values()
+                            if any(
+                                field(p, "ref") == "K1" and field(p, "pin") == pin
+                                for p in children(net, "node")
+                            )
+                        )
+                        nets.remove(original)
+                        by_name[target].extend(children(original, "node"))
+                    path.write_text(sexpdata.dumps(netlist))
+                    result = subprocess.run(
+                        [verifier, path], check=False, capture_output=True, text=True
+                    )
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("ERC-5:", result.stderr)
+
     def test_reject_wrong_code_rotation_and_duplicates(self):
         with TemporaryDirectory() as tmp:
             path = Path(tmp)
@@ -86,6 +122,28 @@ class JlcpcbChecks(unittest.TestCase):
     def test_reject_corrupt_uploads(self):
         from verify_fabrication import check_fabrication
 
+        # Alter the four corner centres in one tilted RoundRect definition.
+        # Both alterations leave the bounding box dimensions unchanged.
+        def change_aperture(match, transform):
+            params = match[1].split(b"X")
+            for i in (1, 3, 5, 7):
+                params[i] = b"%.6f" % transform(float(params[i]))
+            return b"RoundRect," + b"X".join(params)
+
+        def curve_edge(match):
+            # Replace the first polygon edge by a semicircle with the same endpoints.
+            x, y, u, v = map(int, match.groups())
+            return b"G36*\nX%dY%dD02*\nG75*\nG02*\nX%dY%dI%dJ%dD01*\nG01*" % (
+                x,
+                y,
+                u,
+                v,
+                round((u - x) / 2),
+                round((v - y) / 2),
+            )
+
+        first_edge = rb"G36\*\s+X(-?\d+)Y(-?\d+)D02\*\s+G01\*\s+X(-?\d+)Y(-?\d+)D01\*"
+        tilted = rb"RoundRect,(0\.225000X-0\.120276X[^*]+)"
         with ZipFile(OUTPUT / GERBERS) as source:
             files = {name: source.read(name) for name in source.namelist()}
         with TemporaryDirectory() as tmp:
@@ -95,11 +153,14 @@ class JlcpcbChecks(unittest.TestCase):
                 ("-PTH.drl", rb"(?m)^X[\d.]+Y", b"X0.0Y", "PTH:"),
                 ("-NPTH.drl", rb"T1C0\.900", b"T1C0.800", "NPTH:"),
                 (".gtp", rb"(?m)^X\d+Y-\d+D03\*", b"", "F.Paste:"),
+                (".gtp", tilted, lambda m: change_aperture(m, lambda x: -x), "F.Paste:"),
+                (".gtp", tilted, lambda m: change_aperture(m, lambda x: x + 0.2), "F.Paste:"),
                 (".gm1", rb"(?m)^X\d+Y", b"X0Y", "Edge.Cuts:"),
                 (".gtl", rb"(?m)^X\d+Y(-\d+)D03\*", rb"X0Y\1D03*", "F.Cu:"),
+                (".gbl", first_edge, curve_edge, "B.Cu:"),
                 (".gbs", rb"FilePolarity,Negative", b"FilePolarity,Positive", "polarity"),
             ]:
-                with self.subTest(suffix=suffix):
+                with self.subTest(suffix=suffix, replacement=replacement):
                     archive = path / GERBERS
                     with ZipFile(archive, "w") as out:
                         for name, data in files.items():

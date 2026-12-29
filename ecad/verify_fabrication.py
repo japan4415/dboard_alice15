@@ -6,6 +6,7 @@ from collections import Counter, defaultdict
 from zipfile import ZipFile
 
 from gerbonara import ExcellonFile, GerberFile
+from gerbonara import graphic_primitives as gp
 from gerbonara.graphic_objects import Flash, Line, Region
 from gerbonara.utils import MM
 from verify_footprints import check, child, children, field
@@ -28,8 +29,10 @@ def match_points(label, expected, actual):
     pending = list(actual)
     for item in expected:
         for i, candidate in enumerate(pending):
-            if abs(item[0] - candidate[0]) < 0.001 and all(
-                abs(a - b) < 0.001 for a, b in zip(item, candidate, strict=True)
+            if (
+                len(item) == len(candidate)
+                and abs(item[0] - candidate[0]) < 0.001
+                and all(abs(a - b) <= 0.000501 for a, b in zip(item, candidate, strict=True))
             ):
                 pending.pop(i)
                 break
@@ -37,20 +40,33 @@ def match_points(label, expected, actual):
             raise ValueError(f"{label}: missing or misplaced feature {item}")
 
 
-def pad_extent(pad):
-    """Axis-aligned bounds of a rotated rectangular, rounded or circular land."""
+def corner_profile(corners):
+    """Compare the four corner circles independently of the macro's starting vertex."""
+    ordered = sorted(corners, key=lambda p: math.atan2(p[1], p[0]))
+    return tuple(value for corner in ordered for value in corner)
+
+
+def pad_profile(pad, grow=0):
+    """Bounds and corner geometry in the Gerber frame (Y up, CCW positive)."""
     _, w, h = child(pad, "size")
+    w, h = w + grow, h + grow
     at = child(pad, "at")
     theta = math.radians(at[3] if len(at) > 3 else 0)
-    c, s = abs(math.cos(theta)), abs(math.sin(theta))
+    c, s = math.cos(theta), math.sin(theta)
     kind = str(pad[3])
     if kind == "circle":
-        return w, h
+        return w, h, w / 2
     check(kind in ("rect", "roundrect"), f"Unsupported land: {kind}")
-    diameter = 2 * min(w, h) * child(pad, "roundrect_rratio")[1] if kind == "roundrect" else 0
+    if kind == "rect":
+        return w * abs(c) + h * abs(s), h * abs(c) + w * abs(s)
+    # KiCad applies the radius ratio to the expanded solder mask aperture too.
+    r = min(w, h) * child(pad, "roundrect_rratio")[1]
+    a, b = w / 2 - r, h / 2 - r
+    corners = [(c * x - s * y, s * x + c * y, r) for x in (-a, a) for y in (-b, b)]
     return (
-        (w - diameter) * c + (h - diameter) * s + diameter,
-        (w - diameter) * s + (h - diameter) * c + diameter,
+        2 * (a * abs(c) + b * abs(s) + r),
+        2 * (b * abs(c) + a * abs(s) + r),
+        *corner_profile(corners),
     )
 
 
@@ -67,30 +83,40 @@ def board_features(board):
             if children(pad, "drill"):
                 _, drill = child(pad, "drill")
                 holes["NPTH" if npth else "PTH"].append((x, y, drill))
-            w, h = pad_extent(pad)
+            profile = pad_profile(pad)
             layers = child(pad, "layers")[1:]
             margins = children(pad, "solder_mask_margin")
             grow = 2 * margins[0][1] if margins else 0
             for side in ("F", "B"):
                 if not npth and ("*.Cu" in layers or side + ".Cu" in layers):
-                    lands[side + ".Cu"].append((x, y, w, h))
+                    lands[side + ".Cu"].append((x, y, *profile))
                 if "*.Mask" in layers or side + ".Mask" in layers:
-                    lands[side + ".Mask"].append((x, y, w + grow, h + grow))
+                    lands[side + ".Mask"].append((x, y, *pad_profile(pad, grow)))
             if "F.Paste" in layers:
-                lands["F.Paste"].append((x, y, w, h))
+                lands["F.Paste"].append((x, y, *profile))
             check("B.Paste" not in layers, "Unexpected bottom-side paste")
     for via in children(board, "via"):
         _, x, y = child(via, "at")
         holes["PTH"].append((x, -y, child(via, "drill")[1]))
         d = child(via, "size")[1]
         for layer in ("F.Cu", "B.Cu"):
-            lands[layer].append((x, -y, d, d))
+            lands[layer].append((x, -y, d, d, d / 2))
     return holes, lands
 
 
-def flash_bounds(obj):
+def flash_profile(obj):
     (x1, y1), (x2, y2) = obj.bounding_box()
-    return obj.x, obj.y, x2 - x1, y2 - y1
+    # The D03 command is the macro origin. A displaced macro can draw elsewhere.
+    bounds = ((x1 + x2) / 2, (y1 + y2) / 2, x2 - x1, y2 - y1)
+    primitives = list(obj.to_primitives())
+    check(all(p.polarity_dark for p in primitives), "Unexpected cutout in aperture")
+    if len(primitives) == 1 and isinstance(primitives[0], gp.Circle):
+        return (*bounds, primitives[0].r)
+    if len(primitives) == 1 and isinstance(primitives[0], gp.Rectangle):
+        return bounds
+    corners = [(p.x - obj.x, p.y - obj.y, p.r) for p in primitives if isinstance(p, gp.Circle)]
+    check(len(corners) == 4 and len(primitives) == 9, "Unexpected KiCad rounded rectangle")
+    return (*bounds, *corner_profile(corners))
 
 
 def check_lines(board, layer, objects):
@@ -116,7 +142,15 @@ def check_pours(board, layer, objects):
         for poly in children(zone, "filled_polygon")
         if field(poly, "layer") == layer
     )
-    actual = Counter(tuple(o.outline[:-1]) for o in objects if isinstance(o, Region))
+    actual = Counter()
+    for region in (o for o in objects if isinstance(o, Region)):
+        # KiCad's filled polygons contain straight edges. Vertices alone cannot
+        # distinguish a segment from an arc between the same two coordinates.
+        check(
+            region.outline[0] == region.outline[-1] and not any(region.arc_centers),
+            f"{layer}: expected a closed polygon with straight edges",
+        )
+        actual[tuple(region.outline[:-1])] += 1
     check(expected and actual == expected, f"{layer}: copper pour differs from PCB")
 
 
@@ -155,7 +189,7 @@ def check_fabrication(archive, board, tmp):
                 check(any(o.polarity_dark for o in objects), f"{layer}: missing silkscreen")
                 continue
             check(all(o.polarity_dark for o in objects), f"{layer}: unexpected clear primitives")
-            flashes = [flash_bounds(o) for o in objects if isinstance(o, Flash)]
+            flashes = [flash_profile(o) for o in objects if isinstance(o, Flash)]
             match_points(layer, lands[layer], flashes)
             if flashes:
                 counts[layer] = len(flashes)
