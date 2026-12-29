@@ -39,7 +39,7 @@ uv pip install --python .venv/bin/python -r requirements.txt
 **基本原則**: 座標・角度・外形・マトリクス・MCU ピン・スタックアップを変更する場合は、**必ず `formal/DboardAlice15/Spec.lean` を編集し、`./scripts/verify_all.sh` を実行**してください。
 
 ### ケース A：キー配置・傾斜角・外形・スタックアップを変更する
-1. `formal/DboardAlice15/Spec.lean` の `allKeys`, `boardOutline`, `nonKeyComponents`, `zStackup` 等を編集します。
+1. `formal/DboardAlice15/Spec.lean` の `allKeys`, `bodyOutline`, `raisedEdge`, `nonKeyComponents`, `gasketCaseSpec` 等を編集します。
 2. 一括検証を実行します：
    ```bash
    ./scripts/verify_all.sh
@@ -55,13 +55,13 @@ uv pip install --python .venv/bin/python -r requirements.txt
 1. `mcad/generate_cad.py` のパラメータ（`WALL_MARGIN_MM`, `CORNER_FILLET_MM`, `compute_mounting_holes` 等）や形状生成ロジックを編集します。
 2. 新しい部品や壁構造を追加した場合は、必ず `assert_zero_interference(...)` を追加して OpenCASCADE の 3D 干渉チェック対象に含めてください。
 3. `./scripts/verify_all.sh` を実行し、出力された `.step` / `.stl` / `.glb` / `.dxf` / `.svg` を確認します。
-4. 第6段階ではプレート開口と [K1 の操作位置](ARCHITECTURE.md#k1-のレバーと指の通り道)の回帰テストも実行します。`uv run -m unittest discover -s mcad -v` で個別に確認できます。プレートは回転したキーの左右の開口と連結部について、材料の残りや削り過ぎを検出できるかを検査します。K1 は旧開口との比較、可動域の両端、指がレバーの先端にしか触れない場合の検出を確認します。
+4. 第6段階では[キーの移動量と ANSI 配列の幅](VER5.md)、プレート開口と [K1 の操作位置](ARCHITECTURE.md#k1-のレバーと指の通り道)の回帰テストも実行します。`uv run -m unittest discover -s mcad -v` で個別に確認できます。プレートは回転したキーの左右の開口と連結部について、材料の残りや削り過ぎを検出できるかを検査します。K1 は旧開口との比較、可動域の両端、指がレバーの先端にしか触れない場合の検出を確認します。
 
 ---
 
 <a id="kicad"></a>
 
-### KiCad 9 で ver.4 の基板を開く・更新する
+### KiCad 9 で ver.5 の基板を開く・更新する
 
 [プロジェクト](../ecad/dboard_alice15.kicad_pro) から [配線済みの基板](../ecad/dboard_alice15.kicad_pcb) を開きます。[fp-lib-table](../ecad/fp-lib-table) は `${KIPRJMOD}` からの相対パスで [3つのライブラリ](../ecad/elec/footprints/) を参照します。閲覧時にネットリストの取り込みやグローバル登録は不要です。
 
@@ -74,7 +74,7 @@ uv pip install --python .venv/bin/python -r requirements.txt
 
 部品はすべて表面に配置し、信号線は 0.20 mm、電源・GND 配線は 0.36 mm、ビアは外径 0.60 mm・穴径 0.30 mm です。MX 用と Alps 用の端子は両方を接続しています。
 
-スイッチとダイオードの番号は Lean 仕様に従い、初代の欠番 61・62 を維持します。ロゴ LED は `D68`、電源スイッチは `K1`、電池コネクタは `J2` です。初代の電池ホルダー `BC1`・`BC2` とリセットスイッチ `SW68` は ver.4 の親基板には実装しません。
+スイッチとダイオードの番号は Lean 仕様に従い、初代の欠番 61・62 を維持します。ロゴ LED は `D68`、電源スイッチは `K1`、電池コネクタは `J2` です。初代の電池ホルダー `BC1`・`BC2` とリセットスイッチ `SW68` は ver.5 の親基板には実装しません。
 
 atopile 0.2 は MPN で BOM を集約するため、スイッチは幅ごとに `MX-ALPS-SW-1U` などの内部品名を使います。`default.csv` の LCSC 欄には MPN が出力されます。発注には [JLCPCB 用の生成・検証手順](JLCPCB.md)で出力した BOM と CPL を使ってください。
 
@@ -82,12 +82,12 @@ atopile 0.2 は MPN で BOM を集約するため、スイッチは幅ごとに 
 
 **配置時の注意**　ネットリストには配置座標が含まれません。`spec/dboard_alice15.verified.json` の `keys`、`components`（BAT1 を除く）、`pcb_placements` の中心を、`pcb_origin_mm` 基準で `(70 + x, 220 - y)` mm に変換します。回転角は維持します。各ダイオードは対応するキーの下に置き、斜めの基板端に近い D63 は 0.60 mm キー側に寄せています。K1 はレバーを左向きにした `SW_SPDT_PCM12_Left` です。U1 と K1 はどちらも本体中心が原点で、回転角は 0° です。
 
-| 部品 | 仕様上の中心座標（mm、Y 上向き） | 左端の銅箔クリアランス |
+| 部品 | 仕様上の中心座標（mm、Y 上向き） | 基板端の銅箔クリアランス |
 |---|---|---:|
-| U1（XIAO） | (−26.50, 120.00) | 0.53 mm |
-| K1（電源スイッチ） | (−34.40, 97.00) | 0.54 mm |
+| U1（XIAO） | (141.90, 132.00) | 背面 2.66 mm |
+| K1（電源スイッチ） | (−14.40, 97.00) | 左辺 0.54 mm |
 
-第3段階では上記2部品について、固定金具を含むパッドの左端と基板左辺の距離を KiCad プロジェクトの設定値（0.50 mm）と比較します。USB-C 開口とアンテナ禁止領域は U1 の位置に追従します。
+第3段階では上記2部品について、固定金具を含むパッドから該当する辺までの距離を KiCad プロジェクトの設定値（0.50 mm）と比較します。USB-C 開口とアンテナ禁止領域は U1 の位置に追従します。
 
 **U1 の RF 禁止領域**　U1 のフットプリントには、表裏の銅箔層で配線・ビア・パッド・銅箔ゾーン・他のフットプリントを禁止する `10 × 4 mm` の領域があります。第3段階でこの領域と Lean 仕様を照合し、U1 自身の全16パッドの外接矩形も検査します。最小の間隔は7番パッドの `0.13 mm` です。
 
@@ -100,6 +100,7 @@ atopile 0.2 は MPN で BOM を集約するため、スイッチは幅ごとに 
 
 | 失敗した定理 | 意味と対処 |
 |---|---|
+| `board_regions_valid` | 基板本体・背面の凸領域の向き、接続辺、下側の重なりを確認する |
 | `keycaps_separated_by_0_8mm` | いずれかの 2 キーのキーキャップ隙間が 0.80 mm 未満（衝突または近すぎ）。座標または `widthQtrU` / `angle` を見直す |
 | `plate_cutouts_separated_by_4_3mm` | プレート上のスイッチ・スタビライザー穴間リブが 4.30 mm 未満。プレート強度不足の恐れあり |
 | `plate_cutouts_inside_board_by_2_4mm` | スイッチ・スタビライザー穴が基板外枠に近すぎる（2.40 mm 未満）か外にはみ出している |
@@ -117,6 +118,8 @@ atopile 0.2 は MPN で BOM を集約するため、スイッチは幅ごとに 
 
 ## 4. 3D プリント・プレビュー・別体プレート発注
 
+[ver.5 の入稿ファイルと見積条件](VER5.md)を参照してください。
+
 `./scripts/verify_all.sh` 実行後、`mcad/outputs/` に以下が生成されます（Git 管理外）。
 
 - **3D プリンター用（そのままスライサーへ投入可能な印刷姿勢）**:
@@ -133,7 +136,7 @@ atopile 0.2 は MPN で BOM を集約するため、スイッチは幅ごとに 
 
 ## 4.5 RMK ファームウェア（Rust / Embassy / Vial）のビルドと書き込み
 
-`firmware/rmk/` は `./scripts/verify_all.sh` で自動生成されます。Rust ツールチェイン（`thumbv7em-none-eabihf`）でビルドし、Adafruit UF2 形式へ変換して `Seeed Studio XIAO nRF52840` へドラッグ＆ドロップ書き込みできます（出荷時 UF2 ブートローダー搭載のため SWD ライター不要）：
+`./scripts/verify_all.sh` は `firmware/rmk/` の生成とキー対応を検査します。実機向けのビルドと書き込みは検査対象外です。RMK の起動部は雛形なので、対象バージョンに合わせて `firmware/generate_rmk.py` で起動処理を実装して再生成してから、次の手順でビルドします。
 
 ```bash
 cd firmware/rmk
@@ -142,7 +145,7 @@ cargo build --release
 # 生成された ELF を cargo-make / elf2uf2 等で .uf2 へ変換し、XIAO のリセット 2 回押しで出現するドライブへコピー
 ```
 
-`firmware/rmk/src/main.rs` 内の `Hc595Matrix` や `LOGO_LED_BIT`（bit 10 = `74HC595` #2 `Q2`）を直接編集して、カスタム LED 演出・マクロ・BLE プロファイル等を自由にハックできます。
+`firmware/rmk/` 以下を直接編集すると再生成で変更が消えます。キーマップや LED 制御も生成元で変更します。
 
 ## 5. Git 運用・ローカル検証方針・PR チェックリスト
 
