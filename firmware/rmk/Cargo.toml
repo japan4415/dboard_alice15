@@ -1,9 +1,9 @@
 # AUTO-GENERATED FROM spec/dboard_alice15.verified.json — customize freely for RMK hacking!
 [package]
 name = "dboard-alice15-rmk"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2021"
-description = "RMK (Rust / Embassy / Vial) firmware for dboard_alice15 ver.4 (Seeed XIAO nRF52840 + 2x 74HC595D)"
+description = "RMK (Rust / Embassy / Vial) firmware for dboard_alice15 ver.5 (Seeed XIAO nRF52840 + 2x 74HC595D)"
 
 [dependencies]
 # Hc595Matrix requires RMK >= 0.8 (pure-Rust nrf-sdc / trouble-host BLE stack)

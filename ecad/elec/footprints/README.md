@@ -6,7 +6,7 @@
 |---|---|
 | `discord_original.pretty` | ver.1 の MX/Alps スイッチ7種類、BLEMicroPro、電池ホルダー、電源・リセットスイッチの計11種類 |
 | `dboard_logo.pretty` | ver.1 の `logo_LED_v1`、`test_name`、`test_cresit` の3種類。名前は元データに準拠 |
-| `dboard_v4.pretty` | ver.4 の XIAO、KiCad 標準ライブラリ由来の8種類、C3 用の別名の計10ファイル |
+| `dboard_v4.pretty` | ver.4・ver.5 共通の XIAO、KiCad 標準ライブラリ由来の8種類、C3 用の別名の計10ファイル |
 
 ## ver.1 の再抽出
 
@@ -21,7 +21,7 @@ diff -ru ecad/elec/footprints/discord_original.pretty "$out/discord_original.pre
 diff -ru ecad/elec/footprints/dboard_logo.pretty "$out/dboard_logo.pretty"
 ```
 
-## ver.4 の部品
+## ver.4・ver.5 共通の部品
 
 XIAO は [Seeed の SMD ランド寸法](https://github.com/Seeed-Studio/OPL_Kicad_Library/blob/master/Seeed%20Studio%20XIAO%20Series%20Library/XIAO-nRF52840-SMD.kicad_mod) と [端子配置図（4ページ）](https://www.seeedstudio.com/blog/wp-content/uploads/2022/08/Seeed-Studio-XIAO-Series-Package-and-PCB-Design.pdf#page=4) を参照し、基板中央が原点、USB-C が上になるよう作成しました。端面の 1〜14 に加えて、メーカーの 19・20 を本設計の 15（BAT+）・16（BAT−）として収録しています。未使用のデバッグパッドと NFC パッドは省いています。
 

@@ -6,7 +6,7 @@ from copy import deepcopy
 
 import sexpdata
 from verify_board import PCB, verify
-from verify_footprints import ECAD, ROOT, child, children, load_footprints, read
+from verify_footprints import ECAD, ROOT, check_edge_clearances, child, children, field, load_footprints, read
 
 
 class BoardChecks(unittest.TestCase):
@@ -22,6 +22,23 @@ class BoardChecks(unittest.TestCase):
 
     def test_routed_board(self):
         self.check_board(self.board)
+
+    def test_rear_usb_and_left_power_switch_clearance(self):
+        refs = {
+            field(comp, "ref"): field(comp, "footprint")
+            for comp in children(child(self.netlist, "components"), "comp")
+        }
+        # Move each part outward until the closest land is 0.49 mm from its edge.
+        for ref, axis, shift, edge in [
+            ("U1", "y_mm", 2.17, "rear"),
+            ("K1", "x_mm", -0.05, "left"),
+        ]:
+            with self.subTest(ref=ref):
+                spec = deepcopy(self.spec)
+                component = next(c for c in spec["components"] if c["ref"] == ref)
+                component[axis] += shift
+                with self.assertRaisesRegex(ValueError, f"{ref}: {edge} copper clearance 0.490"):
+                    check_edge_clearances(spec, self.libraries, refs)
 
     def test_unexpected_internal_cutout(self):
         circle = sexpdata.loads(

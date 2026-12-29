@@ -1,5 +1,5 @@
 """
-Parametric MCAD generator & Tier-2 3D interference verifier for dboard_alice15 ver.4:
+Parametric MCAD generator & Tier-2 3D interference verifier for dboard_alice15 ver.5:
   - XIAO nRF52840 PCBA + USB-C + 1S thin LiPo (381634)
   - Ultra-slim one-piece 3D-printed top_case & bottom_case (5 deg tilt, M3 heat-set inserts)
   - Gasket mount (9 perimeter tabs, 3.0 mm -> 2.0 mm compressed PORON/silicone gaskets)
@@ -52,8 +52,7 @@ SPEC_PATH = ROOT / "spec" / "dboard_alice15.verified.json"
 LOGO_SVG_PATH = ROOT / "mcad" / "assets" / "trasapi-logo-square-black.svg"
 OUT_DIR = ROOT / "mcad" / "outputs"
 
-LOGO_CENTER_MM = (-22.5, 50.0)   # Centered over Logo LED D68 (-22.21, 48.03) with >= 2.8 mm margin to plate edges & SW55
-LOGO_SIZE_MM = 22.0              # 22 x 22 mm stencil logo (min gap >= 1.04 mm > 0.8 mm MJF min wall)
+LOGO_SIZE_MM = 19.0
 LOGO_DIFFUSER_RECESS_MM = 0.8    # Underside recess for milky-white diffuser film (leaves 1.2 mm crisp top stencil)
 
 CORNER_FILLET_MM = 3.5
@@ -66,7 +65,7 @@ M3_CLEARANCE_DIA_MM = 3.4
 M3_COUNTERBORE_DIA_MM = 6.2
 M3_INSERT_DEPTH_MM = 5.5
 GASKET_POCKET_CLEARANCE_MM = 0.5
-KEYCAP_BEZEL_MARGIN_MM = 0.80  # Crisp 0.80 mm radial clearance around every keycap (min central Alice bridge 3.17 mm)
+KEYCAP_BEZEL_MARGIN_MM = 0.80  # Crisp 0.80 mm radial clearance around every keycap
 
 
 @dataclass(frozen=True)
@@ -212,18 +211,53 @@ def edge_frame(outline: list[tuple[float, float]], edge_idx: int, t: float):
     return px, py, nx, ny, ang_deg
 
 
+def battery_lead_gauge(edge, battery, connector, pcb_bottom, pcb_top):
+    """Continuous clearance envelope for two leads and the mated end of J2.
+
+    This checks space for a 3.5 × 2 mm bundle, not its minimum bend radius.
+    The 7.2 × 5 × 5 mm plug projection is a fit assumption for cable selection.
+    """
+    wx, wy, nx, ny, angle = edge
+    x, y = wx + 2 * nx, wy + 2 * ny
+    start = battery["x_mm"] - battery["width_mm"] / 2
+    end = connector["x_mm"]
+    mouth = connector["y_mm"] - connector["height_mm"] / 2
+    turn_x, turn_y = end - 9, mouth - 6.75
+    low, high = pcb_bottom - 1.9, pcb_top + 1.75
+    if abs(y - battery["y_mm"]) + 1.75 > battery["height_mm"] / 2:
+        raise AssertionError("Battery lead misses BAT1's left edge")
+    with BuildPart() as route:
+        # Exit BAT1 to the left. Wrap around the sloping edge, then turn
+        # under the plate and approach the plug from the front of the board.
+        with Locations(((start + x) / 2, y, low)):
+            Box(start - x, 3.5, 2)
+        with Locations(Location((x, y, (low + high) / 2), (0, 0, angle))):
+            Box(3.5, 2, high - low + 2)
+        with Locations(((turn_x + x) / 2, y, high)):
+            Box(turn_x - x, 3.5, 2)
+        with Locations((turn_x, (turn_y + y) / 2, high)):
+            Box(3.5, y - turn_y + 3.5, 2)
+        with Locations(((turn_x + end) / 2, turn_y, high)):
+            Box(end - turn_x + 3.5, 3.5, 2)
+        with Locations((end, mouth - 2.5, pcb_top + 2.8)):
+            Box(7.2, 5, 5)
+    if len(route.part.solids()) != 1:
+        raise AssertionError("Discontinuous wire path from BAT1 to J2")
+    return route.part
+
+
 def compute_gasket_tabs(outline: list[tuple[float, float]]) -> list[tuple[float, float, float, float, float]]:
-    """9 evenly balanced perimeter gasket tabs (left tab placed at t=0.58 below BLE antenna keepout)."""
+    """9 tabs, with the three rear supports flanking the raised electronics bay."""
     placements = [
-        (0, 0.58),  # Left lower-center (y=76.35 -> top 85.35, well below RF keepout y_min=90.75!)
+        (0, 0.58),  # Left side, below the K1 recess
         (1, 0.28),  # Bottom-left outer
         (1, 0.74),  # Bottom-left inner
         (3, 0.26),  # Bottom-right inner
         (3, 0.72),  # Bottom-right outer
         (4, 0.50),  # Right center
-        (5, 0.18),  # Rear right
-        (5, 0.50),  # Rear center
-        (5, 0.80),  # Rear left-center (clear of the USB-C opening)
+        (5, 0.40),  # Rear right
+        (5, 0.82),  # Rear, right of USB-C
+        (9, 0.51),  # Rear left-center (clear of the USB-C opening)
     ]
     return [edge_frame(outline, ei, t) for ei, t in placements]
 
@@ -240,9 +274,9 @@ def compute_m3_screw_positions(
         (3, 0.49),  # Bottom-right mid
         (4, 0.14),  # Right lower
         (4, 0.86),  # Right upper
-        (5, 0.06),  # Rear far-right
-        (5, 0.34),  # Rear right-mid
-        (5, 0.66),  # Rear left-mid
+        (5, 0.12),  # Rear far-right
+        (5, 0.61),  # Rear right-mid
+        (9, 0.18),  # Rear left-mid
     ]
     pts = []
     for ei, t in placements:
@@ -271,14 +305,14 @@ def make_offset_face(outline: list[tuple[float, float]], amount: float, fillet_r
 def build_trasapi_logo_cutter(
     svg_path: Path, cx: float, cy: float, size_mm: float, z_bot: float, height: float
 ):
-    """Import `trasapi-logo-square-black.svg`, add a 1.3 mm stencil bridge on letter `p`'s left stem
+    """Import `trasapi-logo-square-black.svg`, add a 1.1 mm stencil bridge on letter `p`'s left stem
     so its inner counter never detaches as a floating island, scale/center to `(cx, cy)`, and extrude."""
     raw_faces = import_svg(str(svg_path))
     bb = Compound(children=raw_faces).bounding_box()
     s = size_mm / max(bb.size.X, bb.size.Y)
 
     # Letter `p` spans X=[36.98, 65.18], Y=[0, 43.68] with inner counter X=[43.52, 58.28], Y=[16.62, 38.34].
-    # Subtract a horizontal stencil bridge across `p`'s left vertical stem (height 6.0 SVG units ≈ 1.3 mm @ 22 mm size)
+    # Subtract a horizontal stencil bridge across `p`'s left vertical stem (height 6.0 SVG units ≈ 1.1 mm @ 19 mm size)
     # so the inner island stays rigidly anchored to the MJF top case deck (zero floating solids!).
     with BuildSketch() as sk_raw:
         for f in raw_faces:
@@ -368,6 +402,9 @@ def main() -> None:
     outline = [(p["x_mm"], p["y_mm"]) for p in spec["board_outline"]]
     keys = spec["keys"]
     comps = {c["ref"]: c for c in spec["components"]}
+    u1, j2, k1, led = (comps[r] for r in ("U1", "J2", "K1", "D68"))
+    # Offset the stencil, diffuser and plate window together from the LED.
+    logo_center = (round(led["x_mm"] - 0.29, 3), round(led["y_mm"] + 1.97, 3))
     rf = spec["rf_keepout_mm"]
     cs = spec["case_spec_mm"]
 
@@ -428,27 +465,18 @@ def main() -> None:
                         Rectangle(STAB_SLOT_W_MM, STAB_SLOT_H_MM, mode=Mode.SUBTRACT)
                     Rectangle(STAB_OFFSET_MM * 2.0, STAB_LINK_H_MM, mode=Mode.SUBTRACT)
 
-        # Open top-left corner notch removing ALL metal/FR4 plate above XIAO nRF52840 BLE antenna keepout,
-        # XIAO USB-C, power switch K1, 2x 74HC595D (U2/U3), and top-side JST-PH battery connector J2.
-        # Upper zone (y >= 89.5, x <= -16.5) clears U1 (XIAO);
-        # lower-right pocket (y in [89.5, 110.0], x <= -2.0) clears K1, U2, U3, and J2 (-8.5, 96.5) below SW60.
-        notch_x_min = x_min - 2.0
-        notch_x_max = -16.5
-        notch_y_min = 89.5
-        notch_y_max = y_max + 2.0
-        with Locations(
-            Location(((notch_x_min + notch_x_max) / 2.0, (notch_y_min + notch_y_max) / 2.0), 0)
-        ):
-            Rectangle(notch_x_max - notch_x_min, notch_y_max - notch_y_min, mode=Mode.SUBTRACT)
-        j2_nx_min, j2_nx_max = -18.5, -2.0
-        j2_ny_min, j2_ny_max = 89.5, 110.0
-        with Locations(
-            Location(((j2_nx_min + j2_nx_max) / 2.0, (j2_ny_min + j2_ny_max) / 2.0), 0)
-        ):
-            Rectangle(j2_nx_max - j2_nx_min, j2_ny_max - j2_ny_min, mode=Mode.SUBTRACT)
+        # Open edge notches for K1, the XIAO with its antenna, and the
+        # JST housing and lead. Keep the 1.75 mm HC595s below solid plate.
+        for x0, x1, low, high in [
+            (x_min, k1["x_mm"] + 4.4, k1["y_mm"] - 7.5, k1["y_mm"] + 11.5),
+            (u1["x_mm"] - 10.6, u1["x_mm"] + 10.6, rf["y_mm"] - 3.7, y_max),
+            (j2["x_mm"] - 12.6, j2["x_mm"] + 5.6, j2["y_mm"] - 11, y_max),
+        ]:
+            with Locations(Location(((x0 + x1) / 2, (low + high) / 2), 0)):
+                Rectangle(x1 - x0, high - low, mode=Mode.SUBTRACT)
 
-        # Logo LED backlight pass-through window (22 x 22 mm centered under trasapi stencil logo)
-        with Locations(Location(LOGO_CENTER_MM, 0)):
+        # LED pass-through window under the stencil.
+        with Locations(Location(logo_center, 0)):
             Rectangle(LOGO_SIZE_MM, LOGO_SIZE_MM, mode=Mode.SUBTRACT)
 
     with BuildPart() as part_plate:
@@ -565,8 +593,7 @@ def main() -> None:
         gasket_pockets.append(gp.part)
 
     # Align the rear USB-C opening and both plug checks with the XIAO centre from the spec.
-    u1 = comps["U1"]
-    usb_z_bot = z_pcb_top - 2.0   # 5.6 mm .. 13.6 mm (clears rest 7.4..13.8 and flexed 5.9..12.3 mm!)
+    usb_z_bot = z_pcb_top - 2.0   # 5.6 mm .. 14.6 mm (clears rest 7.4..13.8 and flexed 5.9..12.3 mm!)
     with BuildPart() as p_usb_cut:
         with BuildSketch(Location((u1["x_mm"], y_max - wall_margin / 2.0, usb_z_bot))):
             Rectangle(usb_w, wall_margin + 6.0)
@@ -574,7 +601,6 @@ def main() -> None:
     bottom_solid = bottom_solid - p_usb_cut.part
 
     # K1: round mouth narrowing towards the PCB. Keep the complete deck above it.
-    k1 = comps["K1"]
     if (k1["lcsc"], k1["angle_deg"], k1["side"]) != ("C221841", 0, "top"):
         raise ValueError("Update the K1 actuator model for this switch or orientation")
     access = K1Access(k1["x_mm"], k1["y_mm"], z_pcb_top, max_flex, cs["pwr_sw_finger_below_pcb"])
@@ -585,6 +611,15 @@ def main() -> None:
     print(f"[K1] tip X={access.tip_x:.2f}, beyond PCB={pcb_left - access.tip_x:.2f}, "
           f"below outer face={access.tip_x - x_min:.2f} mm")
     bottom_solid = bottom_solid - pwr_cut
+
+    # Feed the two battery wires around the sloping PCB edge to J2.
+    # The normal 0.8 mm board-to-wall gap would pinch the leads.
+    wire_edge = edge_frame(outline, 8, 0.5)
+    wx, wy, nx, ny, angle = wire_edge
+    wire_channel = Box(8, 6, 15).moved(
+        Location((wx + 1.5 * nx, wy + 1.5 * ny, 8.5), (0, 0, angle))
+    )
+    bottom_solid = bottom_solid - wire_channel
 
     # 10 M3 through-holes + bottom counterbores + 45 deg FDM support-free transition cones
     cb_top_z = 4.0
@@ -610,7 +645,7 @@ def main() -> None:
     # ------------------------------------------------------------------
     # Build fitted top deck face: outer_face minus all 65 keycaps expanded by KEYCAP_BEZEL_MARGIN_MM.
     # Taking the single largest connected face fills the central Alice V-valley, Esc framing,
-    # spacebar/arrow corner blockers, and left electronics deck while discarding tiny floating islands.
+    # spacebar/arrow corner blockers, and rear electronics deck while discarding tiny floating islands.
     with BuildSketch() as sk_top_deck_raw:
         insert(outer_face)
         for k in keys:
@@ -668,12 +703,12 @@ def main() -> None:
     # Upper portions of rear USB-C & left power switch cutouts
     top_solid = top_solid - p_usb_cut.part - pwr_cut
 
-    # Stencil-bridged trasapi logo backlight cutout (22 x 22 mm centered over D68; zero floating islands)
+    # Stencil-bridged trasapi logo backlight cutout (19 x 19 mm above D68; zero floating islands)
     vol_before_logo = top_solid.volume
     logo_cutter = build_trasapi_logo_cutter(
         LOGO_SVG_PATH,
-        LOGO_CENTER_MM[0],
-        LOGO_CENTER_MM[1],
+        logo_center[0],
+        logo_center[1],
         LOGO_SIZE_MM,
         z_bot=z_elec_ceiling - 0.5,
         height=cs["electronics_deck"] + 1.0,
@@ -682,10 +717,10 @@ def main() -> None:
     logo_cut_vol = vol_before_logo - top_solid.volume
     assert logo_cut_vol > 100.0, f"Logo cutout removed only {logo_cut_vol:.2f} mm^3 (expected > 100 mm^3)!"
 
-    # Underside diffuser sheet recess (25 x 25 x 0.8 mm) under the trasapi logo cutout
+    # Underside diffuser sheet recess (22 x 22 x 0.8 mm) under the trasapi logo cutout
     # Leaves 1.2 mm crisp stencil wall on top surface and seats a 0.5–0.8 mm milky diffuser sheet underneath
     with BuildPart() as p_diffuser_recess:
-        with BuildSketch(Location((LOGO_CENTER_MM[0], LOGO_CENTER_MM[1], z_elec_ceiling - 0.1))):
+        with BuildSketch(Location((logo_center[0], logo_center[1], z_elec_ceiling - 0.1))):
             Rectangle(LOGO_SIZE_MM + 3.0, LOGO_SIZE_MM + 3.0)
         extrude(amount=LOGO_DIFFUSER_RECESS_MM + 0.1)
     top_solid = top_solid - p_diffuser_recess.part
@@ -704,6 +739,8 @@ def main() -> None:
             extrude(amount=M3_INSERT_DEPTH_MM - 0.2)
         m3_insert_solids.append(ins_mock.part)
     m3_inserts_compound = Compound(children=m3_insert_solids)
+
+    top_solid = top_solid - wire_channel
 
     # ------------------------------------------------------------------
     # 5. PCB + Onboard PCBA Components + Thin LiPo + RF Keepout + Switches + Keycaps
@@ -728,11 +765,13 @@ def main() -> None:
             extrude(amount=9.5)
         keycap_solids.append(kp.part)
 
-        # Keycap + 0.50 mm radial lateral shift envelope (proves bezel never rubs even under lateral flex)
+        # Sweep the cap through 4 mm of switch travel and full gasket flex.
+        # This conservative envelope only tests the bezel, not the interior of a hollow cap.
+        drop = 4.0 + max_flex
         with BuildPart() as kpm:
-            with BuildSketch(Location((k["x_mm"], k["y_mm"], z_plate_top + 1.0), (0, 0, k["angle_deg"]))):
+            with BuildSketch(Location((k["x_mm"], k["y_mm"], z_plate_top + 1.0 - drop), (0, 0, k["angle_deg"]))):
                 Rectangle(cap_w + 1.0, 19.0)
-            extrude(amount=9.5)
+            extrude(amount=9.5 + drop)
         keycap_margin_solids.append(kpm.part)
 
         with BuildPart() as pinp:
@@ -776,7 +815,6 @@ def main() -> None:
     k1_solid = p_k1.part
 
     # Top-side JST-PH 2P battery connector J2 (5.6 mm tall)
-    j2 = comps["J2"]
     with BuildPart() as p_j2:
         with BuildSketch(Location((j2["x_mm"], j2["y_mm"], z_pcb_top))):
             Rectangle(j2["width_mm"], j2["height_mm"])
@@ -831,7 +869,7 @@ def main() -> None:
         n_solids = len(ssolid.solids())
         assert n_solids == 1, f"{sname} split into {n_solids} disconnected solids (floating island detected)!"
 
-    print("[build123d] Running Tier-2 3D B-Rep boolean interference checks (v4 XIAO nRF52840 + 2x 74HC595D + RMK)...")
+    print("[build123d] Running Tier-2 3D B-Rep boolean interference checks (v5 XIAO nRF52840 + 2x 74HC595D + RMK)...")
     assert_zero_interference("top_case", top_solid, "bottom_case", bottom_solid)
     assert_zero_interference("switch_plate", plate_solid, "bottom_case", bottom_solid)
     assert_zero_interference("switch_plate", plate_solid, "top_case", top_solid)
@@ -849,7 +887,15 @@ def main() -> None:
     verify_plate_slots(plate_solid, keys, (z_plate_0 + z_plate_top) / 2, cs["top_plate"])
     assert_zero_interference("65_switches", switches_compound, "top_case", top_solid)
     assert_zero_interference("65_keycaps", keycaps_compound, "top_case", top_solid)
-    assert_zero_interference("65_keycaps_plus_0.5mm", keycaps_shifted_compound, "top_case", top_solid)
+    assert_zero_interference("65_caps_travel_plus_0.5mm", keycaps_shifted_compound, "top_case", top_solid)
+    leads = battery_lead_gauge(wire_edge, bat1, j2, z_pcb_0, z_pcb_top)
+    for name, solid in (("pcb", pcb_solid), ("switch_plate", plate_solid),
+                        ("65_switches", switches_compound), ("bottom_case", bottom_solid),
+                        ("top_case", top_solid)):
+        assert_zero_interference("battery_leads", leads, name, solid)
+    flexed_leads = leads.moved(Location((0, 0, -max_flex)))
+    assert_zero_interference("flexed_battery_leads", flexed_leads, "bottom_case", bottom_solid)
+    assert_zero_interference("flexed_battery_leads", flexed_leads, "top_case", top_solid)
     assert_zero_interference("xiao_U1", u1_solid, "switch_plate", plate_solid)
     assert_zero_interference("xiao_U1", u1_solid, "top_case", top_solid)
     assert_zero_interference("hc595_U2", u2_solid, "switch_plate", plate_solid)
@@ -930,11 +976,12 @@ def main() -> None:
     export_stl(full_assembly_desk, str(OUT_DIR / "full_assembly.stl"))
     export_gltf(full_assembly_desk, str(OUT_DIR / "full_assembly.glb"), binary=True)
 
+    print(f"[build123d] Case volumes: top={top_solid.volume / 1000:.2f}, bottom={bottom_solid.volume / 1000:.2f} cm³")
     bb_desk = full_assembly_desk.bounding_box()
     bb_bot = bottom_print.bounding_box()
     bb_top = top_print.bounding_box()
     print(
-        f"[build123d] Exported v4 MJF slim print-ready CAD to {OUT_DIR.relative_to(ROOT)}/\n"
+        f"[build123d] Exported v5 MJF slim print-ready CAD to {OUT_DIR.relative_to(ROOT)}/\n"
         f"            assembled (5 deg desk): {bb_desk.size.X:.2f} x {bb_desk.size.Y:.2f} x {bb_desk.size.Z:.2f} mm\n"
         f"            bottom_case_print.stl : {bb_bot.size.X:.2f} x {bb_bot.size.Y:.2f} x {bb_bot.size.Z:.2f} mm (Z_min={bb_bot.min.Z:.3f})\n"
         f"            top_case_print.stl    : {bb_top.size.X:.2f} x {bb_top.size.Y:.2f} x {bb_top.size.Z:.2f} mm (Z_min={bb_top.min.Z:.3f})"
