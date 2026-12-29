@@ -101,8 +101,8 @@ def bleAntennaKeepOut : KeepOutZone :=
     Only non-soldered plug-in `BAT1` (381634 thin LiPo) sits on `.bottom`. -/
 def nonKeyComponents : List ComponentSpec :=
   [ { ref := "U1",   part := "XIAO_nRF52840",      lcsc := "C17209540", center := xiaoCenter, widthUm := 17800, heightUm := 21000, angle := .deg0, side := .top }
-  -- MSK12C02 body including side tabs. The actuator uses a separate access cutout.
-  , { ref := "K1",   part := "MSK12C02_PWR_SW",    lcsc := "C431540",   center := { x := -34400, y := 97000  }, widthUm := 2800,  heightUm := 8000,  angle := .deg0, side := .top }
+  -- Conservative PCM12SMTR envelope including side tabs. The actuator uses a separate access cutout.
+  , { ref := "K1",   part := "PCM12SMTR_PWR_SW",   lcsc := "C221841",   center := { x := -34400, y := 97000  }, widthUm := 2800,  heightUm := 8000,  angle := .deg0, side := .top }
   , { ref := "U2",   part := "74HC595D_COL0_7",    lcsc := "C5947",     center := { x := -26000, y := 96500  }, widthUm := 6000,  heightUm := 10000, angle := .deg0, side := .top }
   , { ref := "U3",   part := "74HC595D_COL8_9_LED",lcsc := "C5947",     center := { x := -17000, y := 96500  }, widthUm := 6000,  heightUm := 10000, angle := .deg0, side := .top }
   -- J2's footprint origin is offset from the housing centre. Include the mounting pads

@@ -75,7 +75,7 @@ uv pip install --python .venv/bin/python -r requirements.txt
 
 スイッチとダイオードの番号は Lean 仕様に従い、初代の欠番 61・62 を維持します。ロゴ LED は `D68`、電源スイッチは `K1`、電池コネクタは `J2` です。初代の電池ホルダー `BC1`・`BC2` とリセットスイッチ `SW68` は ver.4 の親基板には実装しません。
 
-atopile 0.2 は MPN で BOM を集約するため、スイッチは幅ごとに `MX-ALPS-SW-1U` などの内部品名を使います。`default.csv` の LCSC 欄には MPN が出力されます。発注時は部品コードと照合してください。
+atopile 0.2 は MPN で BOM を集約するため、スイッチは幅ごとに `MX-ALPS-SW-1U` などの内部品名を使います。`default.csv` の LCSC 欄には MPN が出力されます。発注には [JLCPCB 用の生成・検証手順](JLCPCB.md)で出力した BOM と CPL を使ってください。
 
 第3段階の `ecad/verify_footprints.py` は、BOM とネットリストの採番・型番・表示値・フットプリントを照合し、キー幅、端子番号、ローカル参照、初代のパッド形状とロゴのポリゴンも検査します。単独で再確認するには、ビルド後に `uv run python ecad/verify_footprints.py` を実行します。
 

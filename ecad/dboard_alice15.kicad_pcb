@@ -26967,7 +26967,7 @@
 				)
 			)
 		)
-		(property "Value" "MSK12C02"
+		(property "Value" "PCM12SMTR"
 			(at -3.95 0 90)
 			(layer "F.Fab")
 			(uuid "c5e3a7a0-9c04-4c75-a710-8d5d4d3001a6")

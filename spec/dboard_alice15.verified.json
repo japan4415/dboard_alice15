@@ -133,7 +133,7 @@
   ],
   "components": [
     {"ref": "U1", "part": "XIAO_nRF52840", "lcsc": "C17209540", "x_mm": -26.500, "y_mm": 120.000, "width_mm": 17.800, "height_mm": 21.000, "angle_deg": 0, "side": "top"},
-    {"ref": "K1", "part": "MSK12C02_PWR_SW", "lcsc": "C431540", "x_mm": -34.400, "y_mm": 97.000, "width_mm": 2.800, "height_mm": 8.000, "angle_deg": 0, "side": "top"},
+    {"ref": "K1", "part": "PCM12SMTR_PWR_SW", "lcsc": "C221841", "x_mm": -34.400, "y_mm": 97.000, "width_mm": 2.800, "height_mm": 8.000, "angle_deg": 0, "side": "top"},
     {"ref": "U2", "part": "74HC595D_COL0_7", "lcsc": "C5947", "x_mm": -26.000, "y_mm": 96.500, "width_mm": 6.000, "height_mm": 10.000, "angle_deg": 0, "side": "top"},
     {"ref": "U3", "part": "74HC595D_COL8_9_LED", "lcsc": "C5947", "x_mm": -17.000, "y_mm": 96.500, "width_mm": 6.000, "height_mm": 10.000, "angle_deg": 0, "side": "top"},
     {"ref": "J2", "part": "XY_S2B_PH_SM4_TB", "lcsc": "C54582899", "x_mm": -8.500, "y_mm": 96.500, "width_mm": 8.200, "height_mm": 9.200, "angle_deg": 0, "side": "top"},

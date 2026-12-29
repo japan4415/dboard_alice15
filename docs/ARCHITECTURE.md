@@ -42,7 +42,7 @@
 | **Sec 3 信号品質** | `sec3_signal_integrity_valid` | `74HC595` `V_OH` − `1N4148W` 1 段降下 > nRF52840 `V_IH`（2.31 V）、330 Ω 抵抗配置、XIAO 内蔵分圧 ≤ 3.1 V |
 | **Sec 4 部品定格・ディレーティング** | `sec4_all_resistors_power_derated`, `sec4_all_capacitors_derated_and_dielectric`, `sec4_active_semiconductors_safe` | 全抵抗 ≤ 定格電力 50%、全 MLCC 耐圧 ≥ 2 倍かつ X5R/X7R/C0G、`1N4148W`・`74HC595D` 絶対最大定格余裕 |
 | **Sec 5 MCU・シフタ** | `sec5_mcu_and_shifter_pins_valid` | XIAO 16 パッド＆11 GPIO 無衝突、8×10 マトリクス単射 |
-| **Sec 6 保護・安全** | `sec6_protection_and_cutoff_valid` | 左側面物理バッテリー遮断 SW（`K1: MSK12C02`）配置・充電 ≤ 0.5C |
+| **Sec 6 保護・安全** | `sec6_protection_and_cutoff_valid` | K1（PCM12SMTR）の品番、電圧・電流定格と充電 ≤ 0.5C |
 | **Sec 7 テスト・表示** | `sec7_testpoints_and_led_defined` | 主要 4 レールテスト対象・`Q10` ロゴ LED 定義 |
 | **Sec 8 製造性・BOM** | `sec8_bom_standardization_and_consolidation`, `sec8_single_side_economic_pcba` | 全 0603 受動部品の規格統一・LCSC 統合、全ハンダ実装部品の `.top` 片面統一（JLCPCB Economic PCBA 対応） |
 | **Sec 9 EMC・RF** | `sec9_emc_and_telec_valid` | XIAO BLE アンテナ Keep-out 制約・技適 `211-220207` 準拠 TX 電力（0 dBm ≤ 4 dBm） |
