@@ -12,6 +12,14 @@ ECAD = Path(__file__).resolve().parent
 ROOT = ECAD.parent
 
 
+def project(hand=None):
+    if hand is None:
+        return ECAD / "dboard_alice15.kicad_pcb", ROOT / "spec/dboard_alice15.verified.json", "default"
+    if hand not in ("left", "right"):
+        raise ValueError(f"Unexpected half: {hand}")
+    return ECAD / f"v6_{hand}.kicad_pcb", ROOT / f"spec/v6-{hand}.verified.json", f"v6_{hand}"
+
+
 def read(path: Path) -> list:
     return sexpdata.loads(path.read_text(encoding="utf-8"))
 
@@ -118,14 +126,16 @@ def check_connector_envelope(spec, fp):
 
 def check_edge_clearances(spec, footprints, references):
     """Check copper beyond the body envelopes used by Lean, including K1's mounting tabs."""
-    project = json.loads((ECAD / "dboard_alice15.kicad_pro").read_text(encoding="utf-8"))
-    limit = project["board"]["design_settings"]["rules"]["min_copper_edge_clearance"]
+    pcb, _, _ = project(spec.get("hand"))
+    settings = json.loads(pcb.with_suffix(".kicad_pro").read_text())
+    limit = settings["board"]["design_settings"]["rules"]["min_copper_edge_clearance"]
     outline = spec["board_outline"]
-    start, end = outline[:2]
+    left_x = min(point["x_mm"] for point in outline)
+    left = [p["y_mm"] for p in outline if p["x_mm"] == left_x]
     rear_y = max(point["y_mm"] for point in outline)
     rear = [point["x_mm"] for point in outline if point["y_mm"] == rear_y]
     check(len(rear) == 2, "Expected a horizontal USB edge")
-    check(start["x_mm"] == end["x_mm"], "Expected a vertical left edge")
+    check(len(left) == 2, "Expected a vertical left edge")
     for ref in ("U1", "K1"):
         component = next(c for c in spec["components"] if c["ref"] == ref)
         fp = footprints[references[ref]]
@@ -144,7 +154,8 @@ def check_edge_clearances(spec, footprints, references):
                 check(min(rear) <= x - w / 2 and x + w / 2 <= max(rear), "U1 outside USB bay")
                 gaps.append(rear_y - (y + h / 2))
             else:
-                gaps.append(x - w / 2 - start["x_mm"])
+                check(min(left) <= y - h / 2 and y + h / 2 <= max(left), "K1 outside vertical edge")
+                gaps.append(x - w / 2 - left_x)
         gap = min(gaps)
         check(gap + 1e-9 >= limit, f"{ref}: {edge} copper clearance {gap:.3f} mm below {limit} mm")
         print(f"[ecad] {ref} {edge} copper clearance: {gap:.3f} mm")
@@ -198,9 +209,11 @@ def check_rf_zone(fp, rf, x, y):
         )
 
 
-def verify():
+def verify(hand=None):
     footprints = load_footprints()
-    spec = json.loads((ROOT / "spec/dboard_alice15.verified.json").read_text(encoding="utf-8"))
+    _, spec_path, build = project(hand)
+    spec = json.loads(spec_path.read_text())
+    check(spec.get("hand") == hand, "Unexpected board specification")
     expected = {
         "mcu.u1": "U1",
         "shifter.u2": "U2",
@@ -216,12 +229,14 @@ def verify():
         "tps.tp_gnd1": "TP4",
         "tps.tp_gnd2": "TP5",
     }
+    if hand:
+        del expected["shifter.u3"], expected["shifter.c_u3"]
     for key in spec["keys"]:
         base = "matrix.k_" + key["ref"].lower()
         expected[base + ".sw"] = key["ref"]
         expected[base + ".d"] = key["diode"]
 
-    netlist = read(ECAD / "build/default.net")
+    netlist = read(ECAD / "build" / f"{build}.net")
     pins = {
         field(part, "part"): {field(pin, "num") for pin in children(child(part, "pins"), "pin")}
         for part in children(child(netlist, "libparts"), "libpart")
@@ -256,7 +271,7 @@ def verify():
         fid = f"discord_original:Switch_MX_Alps_{key['u']:g}U"
         check(actual[key["ref"]] == fid, f"{key['ref']}: expected {fid}")
 
-    with (ECAD / "build/default.csv").open(newline="", encoding="utf-8") as file:
+    with (ECAD / "build" / f"{build}.csv").open(newline="", encoding="utf-8") as file:
         for row in csv.DictReader(file):
             # atopile 0.2 writes the MPN into the column named LCSC.
             item = (row["Footprint"], row["LCSC"], row["Comment"])
@@ -271,4 +286,5 @@ def verify():
 
 
 if __name__ == "__main__":
-    verify()
+    for target in (None, "left", "right"):
+        verify(target)

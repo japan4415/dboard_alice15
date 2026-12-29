@@ -7,4 +7,10 @@ builds:
       - bom
       - assertions-report
       - variable-report
+  v6_left:
+    entry: elec/src/v6_left_generated.ato:SplitBoard
+    targets: [netlist, bom, assertions-report, variable-report]
+  v6_right:
+    entry: elec/src/v6_right_generated.ato:SplitBoard
+    targets: [netlist, bom, assertions-report, variable-report]
 dependencies: []

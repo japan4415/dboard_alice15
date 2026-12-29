@@ -1,8 +1,14 @@
 # dboard_alice15
 
-**`Seeed Studio XIAO nRF52840`（技適 `211-220207`・端面スルーホール直付け）＋ `74HC595D` × 2（Basic）＋ RMK（Rust / Embassy / Vial）＋ 65 キー Alice 風（±15°）MJF 3D プリントガスケットマウント自作キーボード**のハードウェア＋ファームウェア設計リポジトリです。
+65 キーの Alice 配列（±15°）を使った自作キーボードです。分割型の **ver.6** と一体型の **ver.5** を同じ Lean 4 のキー定義から生成します。両方とも XIAO nRF52840、74HC595D、RMK、ガスケットマウントを採用しています。
 
-オリジナルの ver.1（BLE Micro Pro 無線版 KiCad 5 / DXF / DWG / Illustrator）資産をそのまま保持しつつ、AI との協調開発・JLCPCB 片面 Economic PCBA・JLC3DP MJF 造形・JLCCNC アルミプレート・RMK 自動生成・形式検証を一気通貫で行う **ver.5 Code-First パイプライン（Lean 4 × atopile × RMK × build123d）** を実装しています。
+## ver.6 左右分割・完全無線
+
+![ver.6 の上面図。左30キー、右35キーでケースの間隔は60 mm](docs/ver6-layout.png)
+
+左右に電池と USB-C をそれぞれ搭載し、右手側の入力を BLE で左手側に送ります。PC との接続は左手側で BLE または USB を使います。上面図はケースの CAD と全キーの設計座標から描きました。左右の間隔と向きは自由に変えられます。
+
+[ver.6 の設計、ビルド、製造ファイル、実機での確認項目](docs/VER6.md)を参照してください。左右の基板とケースの設計検証、ファームウェアのビルドまで完了し、実機での動作は未確認です。
 
 ---
 
@@ -29,7 +35,9 @@
 
 ---
 
-## Code-First 6 ステージ検証パイプライン
+## 6 ステージの検証手順
+
+次の図は ver.5 のファイル構成です。`./scripts/verify_all.sh` は [ver.6 の左右](docs/VER6.md)も一緒に検証します。初代の KiCad 5、DXF、DWG、Illustrator 資産はそのまま残しています。
 
 ```text
 formal/ (Lean 4)            仕様定義（SSOT）＋ 20 個の幾何/RF/電気定理 ＋ 12 個の回路レビュー定理（Sec 2-9）
@@ -56,11 +64,11 @@ formal/NetlistErc.lean      実 KiCad ネットリストに対する 12 ルー�
 uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -r requirements.txt
 
-# 2. 全 6 ステージの一括検証・生成（所要約 10 秒）
+# 2. 全 6 ステージの一括検証・生成
 ./scripts/verify_all.sh
 ```
 
-成功すると以下が出力されます：
+ver.6 では `spec/v6-{left,right}.verified.json`、`ecad/build/v6_{left,right}.{net,csv}`、`firmware/split/` の配列定義、`mcad/outputs/v6/` の CAD が生成されます。ver.5 の出力先は以下の通りです。
 - `spec/dboard_alice15.verified.json` — Lean 4 証明済みマスターデータ
 - `ecad/build/default.net`, `ecad/build/default.csv` — KiCad ネットリストと全143点の設計用部品表（発注用 BOM は別途生成）
 - `firmware/rmk/` — RMK（Rust / Embassy / Vial）プロジェクト（`Cargo.toml`, `keyboard.toml`, `vial.json`, `src/main.rs`）
@@ -79,8 +87,8 @@ uv pip install --python .venv/bin/python -r requirements.txt
 | `formal/` | **Lean 4** プロジェクト（SSOT・幾何/RF Keep-out/回路レビュー Sec 2-9 形式証明・実ネットリスト ERC 検証器 `NetlistErc.lean`・JSON エクスポータ） |
 | `spec/` | Lean 4 が証明通過後にのみ出力する検証済みマスター JSON |
 | `ecad/` | **atopile** JLCPCB 片面 Economic PCBA 回路プロジェクト（`.ato` 定義・仕様同期スクリプト） |
-| `firmware/` | **RMK（Rust / Vial）** プロジェクト自動生成スクリプトおよび生成物（`firmware/rmk/`） |
-| `mcad/` | **build123d** パラメトリック CAD 生成スクリプト・50 項目 3D 干渉検査 |
+| `firmware/` | **RMK（Rust / Vial）** 一体型の生成物（`rmk/`）と左右分割版の実装（`split/`） |
+| `mcad/` | **build123d** パラメトリック CAD 生成スクリプト・3D 干渉検査 |
 | `scripts/` | 一括検証スクリプト（`verify_all.sh`） |
 | `docs/` | 設計アーキテクチャ・開発ガイド |
 | `AGENTS.md` | AI コーディングエージェント向けの編集ルール・検証手順 |
@@ -90,6 +98,7 @@ uv pip install --python .venv/bin/python -r requirements.txt
 
 ## ドキュメント
 
+- [ver.6 の分割設計、組立モデル、ファームウェアと製造データ](docs/VER6.md)
 - [ver.5 のキーキャップ、入稿条件、旧仕様の見積記録](docs/VER5.md)
 - [アーキテクチャ・検証モデル詳細（docs/ARCHITECTURE.md）](docs/ARCHITECTURE.md)
 - [開発ワークフロー・変更手順ガイド（docs/DEVELOPMENT.md）](docs/DEVELOPMENT.md)

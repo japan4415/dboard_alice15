@@ -48,17 +48,49 @@ private def pinToJson (b : McuPinBinding) : String :=
 private def joinLines (indent : String) (items : List String) : String :=
   String.intercalate (",\n" ++ indent) items
 
+private def caseJson : String :=
+  let gc := gasketCaseSpec
+  s!"\"case_spec_mm\": \{
+    \"typing_tilt_deg\": {gc.typingTiltDeg},
+    \"bottom_floor_min\": {umToMmJson gc.bottomFloorMinUm},
+    \"under_pcb_cavity\": {umToMmJson gc.underPcbCavityUm},
+    \"pcb_thickness\": {umToMmJson gc.pcbThicknessUm},
+    \"switch_plate_gap\": {umToMmJson gc.switchPlateGapUm},
+    \"top_plate\": {umToMmJson gc.topPlateUm},
+    \"top_bezel_above_plate\": {umToMmJson gc.topBezelAbovePlateUm},
+    \"electronics_deck\": {umToMmJson gc.electronicsDeckUm},
+    \"board_local_height\": {umToMmJson gc.boardLocalHeightUm},
+    \"gasket_uncompressed\": {umToMmJson gc.gasketUncompressedUm},
+    \"gasket_compressed\": {umToMmJson gc.gasketCompressedUm},
+    \"gasket_max_travel\": {umToMmJson gc.gasketMaxTravelUm},
+    \"lipo_thickness\": {umToMmJson gc.lipoThicknessUm},
+    \"onboard_max_top_height\": {umToMmJson gc.onboardMaxTopHeightUm},
+    \"wall_margin\": {umToMmJson gc.wallMarginUm},
+    \"pcb_clearance\": {umToMmJson gc.pcbClearanceUm},
+    \"gasket_tab_protrusion\": {umToMmJson gc.gasketTabProtrusionUm},
+    \"gasket_tab_width\": {umToMmJson gc.gasketTabWidthUm},
+    \"m3_insert_hole_dia\": {umToMmJson gc.m3InsertHoleDiaUm},
+    \"m3_insert_radius_from_board\": {umToMmJson gc.m3InsertRadiusFromBoardUm},
+    \"usb_cutout_width\": {umToMmJson gc.usbCutoutWidthUm},
+    \"usb_cutout_height\": {umToMmJson gc.usbCutoutHeightUm},
+    \"pwr_sw_cutout_width\": {umToMmJson gc.pwrSwCutoutWidthUm},
+    \"pwr_sw_cutout_height\": {umToMmJson gc.pwrSwCutoutHeightUm},
+    \"pwr_sw_finger_below_pcb\": {umToMmJson gc.pwrSwFingerBelowPcbUm}
+  }"
+
+private def outlineString (corners : List Pt) : String :=
+  joinLines "    " ((polyCorners corners).map fun (a, p, b) =>
+    let r := pcbCornerRadius a p b
+    s!"\{\"x_mm\": {umToMmJson p.x}, \"y_mm\": {umToMmJson p.y}, \"pcb_radius_mm\": {umToMmJson r}}")
+
 /-- Export the ver.5 XIAO, PCB, RMK and gasket case specification.
     Requires a `VerifiedDesign` proof certificate so unverified specs cannot be exported. -/
 def renderVerifiedJson (_cert : VerifiedDesign) : String :=
-  let outlineJson := joinLines "    " ((polyCorners boardOutline).map fun (a, p, b) =>
-    let r := pcbCornerRadius a p b
-    s!"\{\"x_mm\": {umToMmJson p.x}, \"y_mm\": {umToMmJson p.y}, \"pcb_radius_mm\": {umToMmJson r}}")
+  let outlineJson := outlineString boardOutline
   let keysJson    := joinLines "    " (allKeys.map keyToJson)
   let compsJson   := joinLines "    " (nonKeyComponents.map compToJson)
   let placementsJson := joinLines "    " (pcbPlacements.map placementToJson)
   let pinsJson    := joinLines "    " (mcuPinBindings.map pinToJson)
-  let gc := gasketCaseSpec
   let rf := bleAntennaKeepOut
   s!"\{
   \"project\": \"dboard_alice15\",
@@ -92,33 +124,7 @@ def renderVerifiedJson (_cert : VerifiedDesign) : String :=
     \"width_mm\": {umToMmJson rf.widthUm},
     \"height_mm\": {umToMmJson rf.heightUm}
   },
-  \"case_spec_mm\": \{
-    \"typing_tilt_deg\": {gc.typingTiltDeg},
-    \"bottom_floor_min\": {umToMmJson gc.bottomFloorMinUm},
-    \"under_pcb_cavity\": {umToMmJson gc.underPcbCavityUm},
-    \"pcb_thickness\": {umToMmJson gc.pcbThicknessUm},
-    \"switch_plate_gap\": {umToMmJson gc.switchPlateGapUm},
-    \"top_plate\": {umToMmJson gc.topPlateUm},
-    \"top_bezel_above_plate\": {umToMmJson gc.topBezelAbovePlateUm},
-    \"electronics_deck\": {umToMmJson gc.electronicsDeckUm},
-    \"board_local_height\": {umToMmJson gc.boardLocalHeightUm},
-    \"gasket_uncompressed\": {umToMmJson gc.gasketUncompressedUm},
-    \"gasket_compressed\": {umToMmJson gc.gasketCompressedUm},
-    \"gasket_max_travel\": {umToMmJson gc.gasketMaxTravelUm},
-    \"lipo_thickness\": {umToMmJson gc.lipoThicknessUm},
-    \"onboard_max_top_height\": {umToMmJson gc.onboardMaxTopHeightUm},
-    \"wall_margin\": {umToMmJson gc.wallMarginUm},
-    \"pcb_clearance\": {umToMmJson gc.pcbClearanceUm},
-    \"gasket_tab_protrusion\": {umToMmJson gc.gasketTabProtrusionUm},
-    \"gasket_tab_width\": {umToMmJson gc.gasketTabWidthUm},
-    \"m3_insert_hole_dia\": {umToMmJson gc.m3InsertHoleDiaUm},
-    \"m3_insert_radius_from_board\": {umToMmJson gc.m3InsertRadiusFromBoardUm},
-    \"usb_cutout_width\": {umToMmJson gc.usbCutoutWidthUm},
-    \"usb_cutout_height\": {umToMmJson gc.usbCutoutHeightUm},
-    \"pwr_sw_cutout_width\": {umToMmJson gc.pwrSwCutoutWidthUm},
-    \"pwr_sw_cutout_height\": {umToMmJson gc.pwrSwCutoutHeightUm},
-    \"pwr_sw_finger_below_pcb\": {umToMmJson gc.pwrSwFingerBelowPcbUm}
-  },
+  {caseJson},
   \"board_outline\": [
     {outlineJson}
   ],
@@ -134,6 +140,44 @@ def renderVerifiedJson (_cert : VerifiedDesign) : String :=
   ],
   \"mcu_pins\": [
     {pinsJson}
+  ]
+}
+"
+
+
+def renderSplitJson (_base : VerifiedDesign) (_split : Split.splitValid = true)
+    (h : Split.Hand) : String :=
+  let rf := Split.antenna h
+  let hand := if h == .left then "left" else "right"
+  let role := if h == .left then "central" else "peripheral"
+  let dx := if h == .left then 0 else Split.translation
+  s!"\{
+  \"version\": \"6.0-wireless-split\",
+  \"hand\": \"{hand}\", \"role\": \"{role}\",
+  \"matrix\": \{\"rows\": 8, \"cols\": 5, \"col_offset\": {Split.colOffset h}},
+  \"preview_x_mm\": {umToMmJson dx},
+  \"preview_gap_mm\": {umToMmJson Split.gap},
+  \"rf_keepout_mm\": \{
+    \"name\": \"{rf.name}\",
+    \"x_mm\": {umToMmJson rf.center.x}, \"y_mm\": {umToMmJson rf.center.y},
+    \"width_mm\": {umToMmJson rf.widthUm}, \"height_mm\": {umToMmJson rf.heightUm}
+  },
+  {caseJson},
+  \"board_outline\": [
+    {outlineString (Split.outline h)}
+  ],
+  \"keys\": [
+    {joinLines "    " ((Split.keys h).map keyToJson)}
+  ],
+  \"components\": [
+    {joinLines "    " ((Split.components h).map compToJson)}
+  ],
+  \"pcb_origin_mm\": {ptToJson pcbOrigin},
+  \"pcb_placements\": [
+    {joinLines "    " ((Split.placements h).map placementToJson)}
+  ],
+  \"mcu_pins\": [
+    {joinLines "    " (mcuPinBindings.map pinToJson)}
   ]
 }
 "

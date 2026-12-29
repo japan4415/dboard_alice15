@@ -186,3 +186,42 @@ theorem verifiedDboardAlice15 : VerifiedDesign where
   elecSafe         := electrical_ratings_safe
 
 end DboardAlice15
+
+namespace DboardAlice15.Split
+
+def fits (h : Hand) (margin : Int) (b : OBB) : Bool :=
+  insideRoundedConvex (body h) pcbOuterRadius margin b ||
+  insideRoundedConvex (bay h) pcbOuterRadius margin b
+
+def geometryOK (h : Hand) : Bool :=
+  let cc := components h
+  let ks := keys h
+  let rf := (antenna h).toOBB
+  let pp := placements h
+  let top := cc.filter (·.side == .top)
+  let refs := ks.map (·.ref) ++ top.map (·.ref) ++ pp.map (·.ref)
+  isStrictlyConvexCCW (body h) && isStrictlyConvexCCW (bay h) &&
+  [body h, bay h, outline h].all (fun v => filletsFit v pcbOuterRadius) &&
+  refs.length == 2 * ks.length + 11 && refs.eraseDups.length == refs.length &&
+  ks.all (fun k => fits h 2400 k.plateCutoutOBB &&
+                    obbSeparatedBy rf k.plateCutoutOBB 10000) &&
+  allPairs cc (fun a b => a.side != b.side || obbSeparatedBy a.bodyOBB b.bodyOBB 1000) &&
+  cc.all (fun c => fits h 300 c.bodyOBB &&
+    (c.ref == "U1" || obbSeparatedBy rf c.bodyOBB 2000) &&
+    ks.all (fun k => obbSeparatedBy c.bodyOBB k.plateCutoutOBB 3000 &&
+                      obbSeparatedBy c.bodyOBB k.keycapOBB 1000)) &&
+  allPairs pp (fun a b => obbSeparatedBy a.bounds b.bounds 500) &&
+  pp.all (fun p => fits h 500 p.bounds && obbSeparatedBy rf p.bounds 2000 &&
+    top.all (fun c => obbSeparatedBy c.bodyOBB p.bounds 500) &&
+    ks.all (fun k => obbSeparatedBy k.plateCutoutOBB p.bounds 500))
+
+def splitValid : Bool :=
+  (keys .left).length == 30 && (keys .right).length == 35 &&
+  hands.all (fun h => allKeysInMatrixBounds (keys h) 8 5 &&
+                       allMatrixCellsUnique (keys h) && geometryOK h) &&
+  allKeys.all (fun k => hands.any (fun h =>
+    (keys h).any (fun localKey => { localKey with col := localKey.col + colOffset h } == k)))
+
+theorem verifiedSplit : splitValid = true := by native_decide
+
+end DboardAlice15.Split

@@ -1,4 +1,4 @@
-"""Generate atopile 65-key 8x10 matrix & Seeed Studio XIAO nRF52840 wiring from Lean-verified spec JSON."""
+"""Generate atopile single-board and split matrices & Seeed Studio XIAO nRF52840 wiring from Lean-verified spec JSON."""
 import json
 from pathlib import Path
 
@@ -26,23 +26,27 @@ PAD_TO_SIGNAL = {
 }
 
 
-def main() -> None:
-    spec = json.loads(SPEC_PATH.read_text(encoding="utf-8"))
+def generate(spec_path: Path, output: Path) -> None:
+    spec = json.loads(spec_path.read_text(encoding="utf-8"))
+    columns = spec.get("matrix", {}).get("cols", 10)
     keys = spec["keys"]
     mcu_pins = spec["mcu_pins"]
 
+    imports = "KeyCell, XIAO_nRF52840"
+    if "hand" in spec:
+        imports += ", SplitColDriver, BatteryPowerSwitch, PowerTestPoints, Capacitor0603"
     lines = [
-        "# AUTO-GENERATED FROM spec/dboard_alice15.verified.json",
+        f"# AUTO-GENERATED FROM spec/{spec_path.name}",
         "# Do not edit manually; update formal/DboardAlice15/Spec.lean and re-verify with Lean 4.",
-        'from "components.ato" import KeyCell, XIAO_nRF52840',
+        f'from "components.ato" import {imports}',
         "",
         "module VerifiedKeyMatrix:",
-        '    """65-key 8x10 switch matrix verified by Lean 4 (col2row, RMK Hc595Matrix native)."""',
+        f'    """{len(keys)}-key 8x{columns} switch matrix verified by Lean 4 (col2row, RMK Hc595Matrix native)."""',
     ]
 
     for r in range(8):
         lines.append(f"    signal row{r}")
-    for c in range(10):
+    for c in range(columns):
         lines.append(f"    signal col{c}")
     lines.append("")
 
@@ -86,9 +90,15 @@ def main() -> None:
         sig = PAD_TO_SIGNAL[pad]
         lines.append(f"    {net} ~ u1.{sig}")
 
-    OUT_PATH.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    print(f"[ecad] Generated {OUT_PATH.relative_to(ROOT)} ({len(keys)} keys, {len(mcu_pins)} XIAO pads)")
+    if "hand" in spec:
+        lines.append((OUT_PATH.parent / "split_board.ato.in").read_text().rstrip())
+
+    output.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"[ecad] Generated {output.relative_to(ROOT)} ({len(keys)} keys, {len(mcu_pins)} XIAO pads)")
 
 
 if __name__ == "__main__":
-    main()
+    generate(SPEC_PATH, OUT_PATH)
+    for hand in ("left", "right"):
+        generate(SPEC_PATH.with_name(f"v6-{hand}.verified.json"),
+                 OUT_PATH.with_name(f"v6_{hand}_generated.ato"))

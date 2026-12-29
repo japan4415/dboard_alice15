@@ -1,11 +1,12 @@
-"""Check the routed ver.5 board against Lean, the netlist and KiCad's project rules."""
+"""Check routed ver.5 and ver.6 boards against Lean, the netlist and KiCad's project rules."""
 
 import argparse
+import cmath
 import json
 import math
 import shutil
 import subprocess
-from collections import Counter
+from collections import Counter, defaultdict
 
 from verify_footprints import (
     ECAD,
@@ -17,6 +18,7 @@ from verify_footprints import (
     field,
     load_footprints,
     pad_geometry,
+    project,
     read,
 )
 
@@ -77,7 +79,7 @@ def assigned_layers(item):
     }
 
 
-def check_legend(board):
+def check_legend(board, hand=None):
     """Reject back artwork before plotting a front-only silkscreen."""
     labels = Counter()
     for owner in [board, *children(board, "footprint")]:
@@ -100,8 +102,9 @@ def check_legend(board):
             for effects in children(item, "effects"):
                 for flags in children(effects, "justify"):
                     check("mirror" not in map(str, flags), "Mirrored text on F.SilkS")
+    revision = {"left": "V6 L", "right": "V6 R", None: "V5"}[hand]
     required = Counter(
-        ["USB-C", "1S LiPo", "dboard / ALICE 15", "V5", "+", "-",
+        ["USB-C", "1S LiPo", "dboard / ALICE 15", revision, "+", "-",
          "3V3", "5V", "BAT", "GND", "GND"]
     )
     for label, count in required.items():
@@ -151,6 +154,63 @@ def check_copper(board, nets, pins):
     check(not missing, f"Nets missing tracks: {sorted(missing)}")
 
 
+def check_smooth_track_joins(board, *, allow_pad_ends=False):
+    """Check tangent continuity except at branches, vias and optional pad endpoints."""
+    def point(item, tag):
+        return complex(*child(item, tag)[1:])
+
+    vias = {(field(v, "net"), point(v, "at")) for v in children(board, "via")}
+    # The split router can terminate two independent tracks inside the
+    # same land. Only exempt straight segment ends inside its inscribed
+    # circle, on the correct layer and net. Arc tangents are always checked.
+    pads = defaultdict(list)
+    if allow_pad_ends:
+        for fp in children(board, "footprint"):
+            at = child(fp, "at")
+            rotation = cmath.rect(1, -math.radians(at[3] if len(at) > 3 else 0))
+            for pad in children(fp, "pad"):
+                if not children(pad, "net"):
+                    continue
+                center = complex(*at[1:3]) + complex(*child(pad, "at")[1:3]) * rotation
+                radius = min(child(pad, "size")[1:]) / 2
+                layers = child(pad, "layers")[1:]
+                for layer in ("F.Cu", "B.Cu"):
+                    if layer in layers or "*.Cu" in layers:
+                        pads[layer, field(pad, "net")].append((center, radius))
+
+    joins = defaultdict(list)
+    arc_ends = set()
+    for kind in ("segment", "arc"):
+        for track in children(board, kind):
+            layer, net = field(track, "layer"), field(track, "net")
+            a, b = point(track, "start"), point(track, "end")
+            for start, end in ((a, b), (b, a)):
+                if (net, start) in vias:
+                    continue
+                check(a != b, f"Zero-length track at {start}")
+                tangent = end - start
+                if kind == "arc":
+                    arc_ends.add((layer, net, start))
+                    # Reflect the chord about the direction to the arc midpoint.
+                    tangent = (point(track, "mid") - start) ** 2 / tangent
+                joins[layer, net, start].append((tangent, child(track, "width")[1] / 2))
+
+    check(arc_ends, "Missing copper arcs")
+    for key in arc_ends:
+        check(len(joins[key]) == 2, f"Broken arc join: {key}")
+    for key, directions in joins.items():
+        if len(directions) == 2:  # Neither an endpoint nor a branch.
+            (a, wa), (b, wb) = directions
+            layer, net, start = key
+            if key not in arc_ends and any(
+                abs(start - center) + max(wa, wb) <= radius
+                for center, radius in pads.get((layer, net), ())
+            ):
+                continue
+            error = abs(math.degrees(cmath.phase(-a / b)))
+            check(error < 0.05, f"Sharp track join: {key} ({error:.3f} degrees)")
+
+
 def check_land_envelope(pos, library):
     """Check the local land bounds assumed by Lean before footprint rotation."""
     for pad in children(library, "pad"):
@@ -176,7 +236,7 @@ def verify(board, spec, netlist, libraries):
             round(origin["y_mm"] - point["y_mm"], 3),
         )
 
-    check_legend(board)
+    check_legend(board, spec.get("hand"))
     corners = list(map(xy, spec["board_outline"]))
     expected = rounded_outline(corners, [p["pcb_radius_mm"] for p in spec["board_outline"]])
     actual = outline_edges(board)
@@ -214,6 +274,8 @@ def verify(board, spec, netlist, libraries):
         set(nets.values()) - {""} == set(pins.values()), "PCB and netlist nets differ"
     )
     check_copper(board, nets, pins)
+    if spec.get("hand"):
+        check_smooth_track_joins(board, allow_pad_ends=True)
 
     physical_pads = 0
     seen = set()
@@ -275,7 +337,11 @@ def kicad_cli():
     )
 
 
-def run_drc(required):
+def drc_report(pcb):
+    return ECAD / "build" / ("drc.json" if pcb == PCB else f"{pcb.stem}-drc.json")
+
+
+def run_drc(required, pcb=PCB):
     cli = kicad_cli()
     if not cli:
         check(not required, "kicad-cli is required for PCB DRC")
@@ -284,7 +350,7 @@ def run_drc(required):
         )
         return
 
-    report = ECAD / "build/drc.json"
+    report = drc_report(pcb)
     subprocess.run(
         [
             cli,
@@ -297,7 +363,7 @@ def run_drc(required):
             "json",
             "--output",
             str(report),
-            str(PCB),
+            str(pcb),
         ],
         cwd=ECAD,
         check=True,
@@ -312,9 +378,12 @@ if __name__ == "__main__":
     parser.add_argument(
         "--require-drc", action="store_true", help="Fail if kicad-cli is unavailable"
     )
+    parser.add_argument("--split", action="store_true", help="Check both ver.6 boards")
     args = parser.parse_args()
-    spec = json.loads(
-        (ROOT / "spec/dboard_alice15.verified.json").read_text(encoding="utf-8")
-    )
-    verify(read(PCB), spec, read(ECAD / "build/default.net"), load_footprints())
-    run_drc(args.require_drc)
+    libraries = load_footprints()
+    for hand in (("left", "right") if args.split else (None,)):
+        pcb, path, build = project(hand)
+        spec = json.loads(path.read_text())
+        check(spec.get("hand") == hand, "Unexpected board specification")
+        verify(read(pcb), spec, read(ECAD / "build" / f"{build}.net"), libraries)
+        run_drc(args.require_drc, pcb)

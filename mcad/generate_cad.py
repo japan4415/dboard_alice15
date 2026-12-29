@@ -1,16 +1,17 @@
 """
-Parametric MCAD generator & Tier-2 3D interference verifier for dboard_alice15 ver.5:
+Parametric MCAD generator & Tier-2 3D interference verifier for dboard_alice15 ver.5 and ver.6:
   - XIAO nRF52840 PCBA + USB-C + 1S thin LiPo (381634)
   - Ultra-slim one-piece 3D-printed top_case & bottom_case (5 deg tilt, M3 heat-set inserts)
-  - Gasket mount (9 perimeter tabs, 3.0 mm -> 2.0 mm compressed PORON/silicone gaskets)
+  - Gasket mount (9 tabs for ver.5, 6 per half for ver.6, 3.0 mm -> 2.0 mm compressed)
   - Separate 1.5 mm switch_plate (65 MX cutouts + 5 2U stabilizers + open RF antenna keepout notch)
   - Rear USB-C port cutout + left-edge power slide switch (K1) finger recess
 
 Consumes ONLY the Lean 4 formally verified specification:
-    spec/dboard_alice15.verified.json
+    spec/dboard_alice15.verified.json or spec/v6-{left,right}.verified.json
 """
 from __future__ import annotations
 
+import argparse
 import json
 import math
 from dataclasses import dataclass
@@ -23,6 +24,7 @@ from build123d import (
     BuildPart,
     BuildSketch,
     Circle,
+    Color,
     Compound,
     Cone,
     ExportDXF,
@@ -41,6 +43,7 @@ from build123d import (
     export_stl,
     extrude,
     fillet,
+    import_step,
     insert,
     make_face,
     offset,
@@ -216,6 +219,15 @@ def battery_lead_gauge(edge, battery, connector, pcb_bottom, pcb_top):
     The 7.2 × 5 × 5 mm plug projection is a fit assumption for cable selection.
     """
     wx, wy, nx, ny, angle = edge
+    if nx > 0:
+        # J2 still faces the front. Reflect only the cable path, entering
+        # from BAT1's right side around the right-hand sloping edge.
+        return battery_lead_gauge(
+            (-wx, wy, -nx, ny, 180 - angle),
+            dict(battery, x_mm=-battery["x_mm"]),
+            dict(connector, x_mm=-connector["x_mm"]),
+            pcb_bottom, pcb_top,
+        ).mirror(Plane.YZ)
     x, y = wx + 2 * nx, wy + 2 * ny
     start = battery["x_mm"] - battery["width_mm"] / 2
     end = connector["x_mm"]
@@ -368,10 +380,59 @@ def export_sketch_svg(sketch, path: Path) -> None:
     exporter.write(str(path))
 
 
-def main() -> None:
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    spec = json.loads(SPEC_PATH.read_text(encoding="utf-8"))
+# Edge indices follow Split.outline in Spec.lean, counter-clockwise.
+# Each half has six supports and seven screws. Keep both K1 recesses on
+# left-facing edges, clear of the rear battery cable and USB-C connector.
+SPLIT_MOUNTS = {
+    "left": {
+        "tabs": [(0, .63), (1, .25), (1, .76), (3, .30), (3, .72), (6, .59)],
+        "screws": [(0, .04), (0, .88), (1, .51), (3, .06), (3, .52), (3, .91), (6, .20)],
+        "wire": 5,
+    },
+    "right": {
+        "tabs": [(1, .26), (1, .74), (2, .51), (3, .48), (6, .27), (6, .81)],
+        "screws": [(1, .50), (2, .12), (2, .88), (3, .81), (6, .08), (6, .43), (6, .95)],
+        "wire": 4,
+    },
+}
 
+
+def preview_caps(keys, plate_top):
+    """Schematic keycaps for the paired view only. Fit checks use full travel envelopes."""
+    blanks, caps = {}, []
+    for key in keys:
+        units, ref = key["u"], key["ref"]
+        if units not in blanks:
+            with BuildPart() as blank:
+                with BuildSketch():
+                    RectangleRounded(19.05 * units - 1.05, 18, 1.45)
+                extrude(amount=9.5, taper=8)
+                fillet(blank.faces().sort_by(Axis.Z)[-1].edges(), radius=0.8)
+                with BuildSketch():
+                    Rectangle(14.5, 14.5)
+                extrude(amount=4, mode=Mode.SUBTRACT)
+            blanks[units] = blank.part
+        cap = blanks[units].moved(Location(
+            (key["x_mm"], key["y_mm"], plate_top + 1), (0, 0, key["angle_deg"])
+        ))
+        cap.label = ref
+        if ref in ("SW5", "SW6"):
+            cap.color = Color(0.15, 0.62, 0.6)
+        elif ref in ("SW23", "SW64"):
+            cap.color = Color(1, 0.69, 0.28)
+        elif ref == "SW60":
+            cap.color = Color(0.50, 0.59, 0.58)
+        elif units > 1 or ref in ("SW47", "SW57", "SW63"):
+            cap.color = Color(0.77, 0.81, 0.82)
+        else:
+            cap.color = Color(0.96, 0.95, 0.90)
+        caps.append(cap)
+    return Compound(children=caps, label="Keycaps")
+
+
+def generate(spec, out_dir):
+    out_dir.mkdir(parents=True, exist_ok=True)
+    hand = spec.get("hand")
     outline = [(p["x_mm"], p["y_mm"]) for p in spec["board_outline"]]
     keys = spec["keys"]
     comps = {c["ref"]: c for c in spec["components"]}
@@ -385,7 +446,7 @@ def main() -> None:
     tab_width = cs["gasket_tab_width"]           # 18.0 mm
     gasket_comp = cs["gasket_compressed"]        # 2.0 mm
     m3_insert_dia = cs["m3_insert_hole_dia"]     # 4.2 mm
-    m3_offset = cs["m3_insert_radius_from_board"]# 5.5 mm
+    m3_offset = cs["m3_insert_radius_from_board"]
     tilt_deg = cs["typing_tilt_deg"]             # 5 deg
     usb_w = cs["usb_cutout_width"]               # 14.0 mm
     usb_h = cs["usb_cutout_height"]              # 8.0 mm
@@ -414,8 +475,16 @@ def main() -> None:
     # MJF 2.5 mm structural shell inner boundary (keeps >= 2.5 mm outer wall, > 3x MJF 0.8 mm min)
     shell_inner_face = make_offset_face(outline, wall_margin - 2.5, fillet_r=max(1.5, CORNER_FILLET_MM - 2.5))
 
-    tabs = compute_gasket_tabs(outline)
-    screws = compute_m3_screw_positions(outline, m3_offset)
+    if hand:
+        mounts = SPLIT_MOUNTS[hand]
+        tabs = [edge_frame(outline, i, t) for i, t in mounts["tabs"]]
+        screws = []
+        for i, t in mounts["screws"]:
+            x, y, nx, ny, _ = edge_frame(outline, i, t)
+            screws.append((x + nx * m3_offset, y + ny * m3_offset))
+    else:
+        tabs = compute_gasket_tabs(outline)
+        screws = compute_m3_screw_positions(outline, m3_offset)
 
     obbox = outer_face.bounding_box()
     y_min, y_max = obbox.min.Y, obbox.max.Y
@@ -423,7 +492,7 @@ def main() -> None:
     cx_mid, cy_mid = (x_min + x_max) / 2.0, (y_min + y_max) / 2.0
 
     # ------------------------------------------------------------------
-    # 1. Separate 1.5 mm Switch Plate (65 MX + 5 stabilizers + 9 gasket tabs + RF keepout open notch)
+    # 1. Separate 1.5 mm switch plate, stabilizers, gasket tabs and open antenna notch
     # ------------------------------------------------------------------
     with BuildSketch() as sk_plate:
         insert(plate_face)
@@ -444,10 +513,18 @@ def main() -> None:
 
         # Open edge notches for K1, the XIAO with its antenna, and the
         # JST housing and lead. Keep the 1.75 mm HC595s below solid plate.
+        # Extend the antenna notch to the inner edge instead of leaving
+        # a narrow, unsupported aluminium finger next to the USB module.
+        usb_left = x_min if hand == "right" else u1["x_mm"] - 10.6
+        usb_right = x_max if hand == "left" else u1["x_mm"] + 10.6
+        plug_left, plug_right = (5.6, 12.6) if hand == "right" else (12.6, 5.6)
+        # The inner-edge switch is close to Y (SW9). Stop the notch
+        # above the PCM12 body and its tabs to preserve the retaining web.
+        reach, rear = (3.0, 7.0) if hand == "right" else (4.4, 11.5)
         for x0, x1, low, high in [
-            (x_min, k1["x_mm"] + 4.4, k1["y_mm"] - 7.5, k1["y_mm"] + 11.5),
-            (u1["x_mm"] - 10.6, u1["x_mm"] + 10.6, rf["y_mm"] - 3.7, y_max),
-            (j2["x_mm"] - 12.6, j2["x_mm"] + 5.6, j2["y_mm"] - 11, y_max),
+            (x_min, k1["x_mm"] + reach, k1["y_mm"] - 7.5, k1["y_mm"] + rear),
+            (usb_left, usb_right, rf["y_mm"] - 3.7, y_max),
+            (j2["x_mm"] - plug_left, j2["x_mm"] + plug_right, j2["y_mm"] - 11, y_max),
         ]:
             with Locations(Location(((x0 + x1) / 2, (low + high) / 2), 0)):
                 Rectangle(x1 - x0, high - low, mode=Mode.SUBTRACT)
@@ -457,7 +534,7 @@ def main() -> None:
     plate_solid = part_plate.part.locate(Location((0, 0, z_plate_0)))
 
     # ------------------------------------------------------------------
-    # 2. Compressed PORON / Silicone Gasket Strips (9 lower + 9 upper, 2.0 mm compressed)
+    # 2. Compressed PORON / Silicone Gasket Strips (2.0 mm compressed)
     # ------------------------------------------------------------------
     gasket_solids_lower = []
     gasket_solids_upper = []
@@ -478,12 +555,12 @@ def main() -> None:
             extrude(amount=gasket_comp)
         gasket_solids_upper.append(gu.part)
 
-    lower_gaskets = Compound(children=gasket_solids_lower)
-    upper_gaskets = Compound(children=gasket_solids_upper)
-    all_gaskets = Compound(children=gasket_solids_lower + gasket_solids_upper)
+    # A build123d solid can only have one parent. Export the very same
+    # compound used for collision checks, without reparenting the strips.
+    all_gaskets = Compound(children=gasket_solids_lower + gasket_solids_upper, label="Gaskets")
 
     # ------------------------------------------------------------------
-    # 3. One-Piece 3D-Printed Bottom Case (5 deg wedge + 9 gasket pockets + USB-C + K1 + 10 M3)
+    # 3. One-Piece 3D-Printed Bottom Case (5 deg wedge + gasket pockets + USB-C + K1 + M3)
     # ------------------------------------------------------------------
     wedge_extra_z = (y_max - y_min) * math.tan(math.radians(tilt_deg)) + cs["bottom_floor_min"] + 10.0
     with BuildPart() as bp_raw:
@@ -504,12 +581,12 @@ def main() -> None:
 
     # Hollow out both the thick 5-deg solid wedge (below z = 0.0) AND the unused 8.2 mm solid wall interior
     # (z = z_desk + floor .. z = 7.1 mm, leaving full 2.5 mm outer shell, 2.5 mm uniform bottom floor,
-    # 2.0 mm solid top mating flange + gasket shelves, 10 solid M3 bosses, port reinforcement,
+    # 2.0 mm solid top mating flange + gasket shelves, solid M3 bosses, port reinforcement,
     # and 2.2 mm anti-warp floor ribs). Fully open upward into internal cavity -> 0 trapped MJF powder!
     rib_w = 2.2
     with BuildSketch() as sk_wedge_relief:
         insert(shell_inner_face)
-        # Keep all 10 M3 screw bosses solid (R=4.5 mm around Ø6.2 mm counterbore)
+        # Keep all M3 screw bosses solid (R=4.5 mm around Ø6.2 mm counterbore)
         for sx, sy in screws:
             with Locations(Location((sx, sy), 0)):
                 Circle(4.5, mode=Mode.SUBTRACT)
@@ -521,7 +598,7 @@ def main() -> None:
         # Longitudinal spine rib + 4 transverse anti-warp ribs across the floor
         with Locations(Location((cx_mid, cy_mid), 0)):
             Rectangle(x_max - x_min + 10.0, rib_w, mode=Mode.SUBTRACT)
-        for rx in (15.0, 95.0, 175.0, 255.0):
+        for rx in ((cx_mid - 40, cx_mid + 40) if hand else (15.0, 95.0, 175.0, 255.0)):
             with Locations(Location((rx, cy_mid), 0)):
                 Rectangle(rib_w, y_max - y_min + 10.0, mode=Mode.SUBTRACT)
     with BuildPart() as p_wedge_raw:
@@ -535,7 +612,7 @@ def main() -> None:
     bottom_solid = bottom_solid - wedge_relief_solid
 
     # Hollow out the thick perimeter wall band between z = 0.0 and z = 7.1 mm (2.0 mm below gasket shelf z = 9.1)
-    # preserving 2.5 mm outer shell, all 10 M3 bosses, and port cutout walls (no cavity_face sliver).
+    # preserving 2.5 mm outer shell, all M3 bosses, and port cutout walls (no cavity_face sliver).
     with BuildSketch() as sk_wall_relief:
         insert(shell_inner_face)
         for sx, sy in screws:
@@ -551,7 +628,7 @@ def main() -> None:
         extrude(amount=(z_plate_0 - gasket_comp - 2.0) - z_floor_0)
     bottom_solid = bottom_solid - p_wall_relief.part
 
-    # Subtract 9 lower gasket pockets
+    # Subtract lower gasket pockets
     gasket_pockets = []
     for px, py, nx, ny, ang in tabs:
         p_depth = tab_protrusion + GASKET_POCKET_CLEARANCE_MM + 1.0
@@ -587,14 +664,14 @@ def main() -> None:
 
     # Feed the two battery wires around the sloping PCB edge to J2.
     # The normal 0.8 mm board-to-wall gap would pinch the leads.
-    wire_edge = edge_frame(outline, 8, 0.5)
+    wire_edge = edge_frame(outline, SPLIT_MOUNTS[hand]["wire"] if hand else 8, 0.5)
     wx, wy, nx, ny, angle = wire_edge
     wire_channel = Box(8, 6, 15).moved(
         Location((wx + 1.5 * nx, wy + 1.5 * ny, 8.5), (0, 0, angle))
     )
     bottom_solid = bottom_solid - wire_channel
 
-    # 10 M3 through-holes + bottom counterbores + 45 deg FDM support-free transition cones
+    # M3 through-holes + bottom counterbores + 45 deg FDM support-free transition cones
     cb_top_z = 4.0
     cb_cone_h = (M3_COUNTERBORE_DIA_MM - M3_CLEARANCE_DIA_MM) / 2.0
     for sx, sy in screws:
@@ -616,7 +693,7 @@ def main() -> None:
     # ------------------------------------------------------------------
     # 4. One-Piece 3D-Printed Top Case (keycap-hugging fitted bezel + ultra-slim 7.5 mm, support-free!)
     # ------------------------------------------------------------------
-    # Build fitted top deck face: outer_face minus all 65 keycaps expanded by KEYCAP_BEZEL_MARGIN_MM.
+    # Build fitted top deck face: outer_face minus all keycaps expanded by KEYCAP_BEZEL_MARGIN_MM.
     # Taking the single largest connected face fills the central Alice V-valley, Esc framing,
     # spacebar/arrow corner blockers, and rear electronics deck while discarding tiny floating islands.
     with BuildSketch() as sk_top_deck_raw:
@@ -659,7 +736,7 @@ def main() -> None:
 
     top_solid = top_deck_solid + top_rim_solid
 
-    # 9 Upper Gasket + Plate Tab pockets
+    # Upper Gasket + Plate Tab pockets
     upper_pocket_h = cs["top_plate"] + gasket_comp
     for px, py, nx, ny, ang in tabs:
         p_depth = tab_protrusion + GASKET_POCKET_CLEARANCE_MM + 1.0
@@ -676,7 +753,7 @@ def main() -> None:
     # Upper portions of rear USB-C & left power switch cutouts
     top_solid = top_solid - p_usb_cut.part - pwr_cut
 
-    # 10 M3 brass heat-set insert blind bores (Ø4.2 mm × 5.5 mm upward from z_plate_0 -> 2.0 mm top wall!)
+    # M3 brass heat-set insert blind bores (Ø4.2 mm × 5.5 mm upward from z_plate_0 -> 2.0 mm top wall!)
     m3_insert_solids = []
     for sx, sy in screws:
         with BuildPart() as ih:
@@ -738,26 +815,19 @@ def main() -> None:
     keycaps_shifted_compound = Compound(children=keycap_margin_solids)
     flexed_pins_compound = Compound(children=pin_solids_flexed)
 
-    # Seeed Studio XIAO nRF52840 (5.0 mm tall), 2x 74HC595D (1.75 mm), Power SW K1 (2.0 mm), JST-PH J2 (5.6 mm)
+    # Seeed Studio XIAO nRF52840 (5.0 mm tall), 74HC595D (1.75 mm), Power SW K1 (2.0 mm), JST-PH J2 (5.6 mm)
     with BuildPart() as p_u1:
         with BuildSketch(Location((u1["x_mm"], u1["y_mm"], z_pcb_top))):
             Rectangle(u1["width_mm"], u1["height_mm"])
         extrude(amount=5.0)
     u1_solid = p_u1.part
 
-    u2 = comps["U2"]
-    with BuildPart() as p_u2:
-        with BuildSketch(Location((u2["x_mm"], u2["y_mm"], z_pcb_top))):
-            Rectangle(u2["width_mm"], u2["height_mm"])
-        extrude(amount=1.75)
-    u2_solid = p_u2.part
-
-    u3 = comps["U3"]
-    with BuildPart() as p_u3:
-        with BuildSketch(Location((u3["x_mm"], u3["y_mm"], z_pcb_top))):
-            Rectangle(u3["width_mm"], u3["height_mm"])
-        extrude(amount=1.75)
-    u3_solid = p_u3.part
+    shift_chips = {}
+    for ref in (("U2",) if hand else ("U2", "U3")):
+        chip = comps[ref]
+        shift_chips[ref] = Box(chip["width_mm"], chip["height_mm"], 1.75).moved(
+            Location((chip["x_mm"], chip["y_mm"], z_pcb_top + 0.875))
+        )
 
     with BuildPart() as p_k1:
         with BuildSketch(Location((k1["x_mm"], k1["y_mm"], z_pcb_top))):
@@ -824,7 +894,7 @@ def main() -> None:
         n_solids = len(ssolid.solids())
         assert n_solids == 1, f"{sname} split into {n_solids} disconnected solids (floating island detected)!"
 
-    print("[build123d] Running Tier-2 3D B-Rep boolean interference checks (v5 XIAO nRF52840 + 2x 74HC595D + RMK)...")
+    print(f"[build123d] Checking {spec['version']} {hand or ''} ({len(keys)} keys)...")
     assert_zero_interference("top_case", top_solid, "bottom_case", bottom_solid)
     assert_zero_interference("switch_plate", plate_solid, "bottom_case", bottom_solid)
     assert_zero_interference("switch_plate", plate_solid, "top_case", top_solid)
@@ -838,14 +908,34 @@ def main() -> None:
     assert_zero_interference("all_gaskets", all_gaskets, "top_case", top_solid)
     assert_zero_interference("all_gaskets", all_gaskets, "switch_plate", plate_solid)
     assert_zero_interference("all_gaskets", all_gaskets, "m3_inserts", m3_inserts_compound)
-    assert_zero_interference("65_switches", switches_compound, "switch_plate", plate_solid)
+    # Probe both faces of every strip. Merely avoiding a collision does
+    # not ensure the plate tabs and the two case shelves support the strips.
+    if len(all_gaskets.solids()) != 2 * len(tabs):
+        raise AssertionError("Missing gasket in assembly")
+    depth = 0.1
+    contact = depth * gasket_len * gasket_depth * len(tabs)
+    for dz, case in ((depth, top_solid), (-depth, bottom_solid)):
+        probe = all_gaskets.moved(Location((0, 0, dz)))
+        for support in (plate_solid, case):
+            overlap = probe & support
+            if not overlap or abs(overlap.volume - contact) > 1e-3:
+                raise AssertionError("Incomplete support under a gasket")
+    assert_zero_interference("switches", switches_compound, "switch_plate", plate_solid)
     verify_plate_slots(plate_solid, keys, (z_plate_0 + z_plate_top) / 2, cs["top_plate"])
-    assert_zero_interference("65_switches", switches_compound, "top_case", top_solid)
-    assert_zero_interference("65_keycaps", keycaps_compound, "top_case", top_solid)
-    assert_zero_interference("65_caps_travel_plus_0.5mm", keycaps_shifted_compound, "top_case", top_solid)
+    if hand:
+        plate_top = plate_solid.faces().sort_by(Axis.Z)[-1]
+        web = min(w.distance_to(plate_top.outer_wire()) for w in plate_top.inner_wires())
+        if web < 2.4 - 1e-6:
+            raise AssertionError(f"Split plate opening is only {web:.3f} mm from a notch")
+        print(f"[plate] {hand} minimum switch opening to outer edge: {web:.3f} mm")
+        assert_zero_interference("K1", k1_solid, "plate", plate_solid)
+        assert_zero_interference("flexed pins", flexed_pins_compound, "flexed LiPo", bat1_flexed_solid)
+    assert_zero_interference("switches", switches_compound, "top_case", top_solid)
+    assert_zero_interference("keycaps", keycaps_compound, "top_case", top_solid)
+    assert_zero_interference("caps_travel_plus_0.5mm", keycaps_shifted_compound, "top_case", top_solid)
     leads = battery_lead_gauge(wire_edge, bat1, j2, z_pcb_0, z_pcb_top)
     for name, solid in (("pcb", pcb_solid), ("switch_plate", plate_solid),
-                        ("65_switches", switches_compound), ("bottom_case", bottom_solid),
+                        ("switches", switches_compound), ("bottom_case", bottom_solid),
                         ("top_case", top_solid)):
         assert_zero_interference("battery_leads", leads, name, solid)
     flexed_leads = leads.moved(Location((0, 0, -max_flex)))
@@ -853,16 +943,16 @@ def main() -> None:
     assert_zero_interference("flexed_battery_leads", flexed_leads, "top_case", top_solid)
     assert_zero_interference("xiao_U1", u1_solid, "switch_plate", plate_solid)
     assert_zero_interference("xiao_U1", u1_solid, "top_case", top_solid)
-    assert_zero_interference("hc595_U2", u2_solid, "switch_plate", plate_solid)
-    assert_zero_interference("hc595_U2", u2_solid, "top_case", top_solid)
-    assert_zero_interference("hc595_U3", u3_solid, "switch_plate", plate_solid)
-    assert_zero_interference("hc595_U3", u3_solid, "top_case", top_solid)
+    for ref, chip_solid in shift_chips.items():
+        assert_zero_interference(ref, chip_solid, "switch_plate", plate_solid)
+        assert_zero_interference(ref, chip_solid, "top_case", top_solid)
+        assert_zero_interference(ref, chip_solid, "battery_leads", leads)
     assert_zero_interference("pwr_sw_K1", k1_solid, "top_case", top_solid)
     assert_zero_interference("jst_ph_J2", j2_solid, "switch_plate", plate_solid)
     assert_zero_interference("jst_ph_J2", j2_solid, "top_case", top_solid)
     assert_zero_interference("rf_antenna_keepout_3d", rf_keepout_column, "switch_plate", plate_solid)
     assert_zero_interference("rf_antenna_keepout_3d", rf_keepout_column, "lipo_BAT1", bat1_solid)
-    assert_zero_interference("rf_antenna_keepout_3d", rf_keepout_column, "65_switches", switches_compound)
+    assert_zero_interference("rf_antenna_keepout_3d", rf_keepout_column, "switches", switches_compound)
     assert_zero_interference("usb_plug_clearance", usb_plug_clearance, "bottom_case", bottom_solid)
     assert_zero_interference("usb_plug_clearance", usb_plug_clearance, "top_case", top_solid)
     assert_zero_interference("usb_plug_flexed", usb_plug_flexed, "bottom_case", bottom_solid)
@@ -892,55 +982,101 @@ def main() -> None:
     # Exact half-turn keeps shared STL vertices on the bed at the same Z.
     top_print = top_solid.moved(Plane(origin=(0, 0, z_case_top), x_dir=(1, 0, 0), z_dir=(0, 0, -1)).location)
 
+    if hand:
+        top_solid.color = bottom_solid.color = Color(0.16, 0.21, 0.23)
+        pcb_solid.color = Color(0.09, 0.33, 0.26)
     full_assembly_local = Compound(
         children=[
             bottom_solid,
-            lower_gaskets,
+            all_gaskets,
             bat1_solid,
             pcb_solid,
             u1_solid,
-            u2_solid,
-            u3_solid,
+            *shift_chips.values(),
             j2_solid,
             access.assembly_model(),
             switches_compound,
             plate_solid,
-            upper_gaskets,
             top_solid,
         ]
     )
     full_assembly_desk = full_assembly_local.moved(desk_frame.inverse())
 
-    export_step(bottom_print, str(OUT_DIR / "bottom_case.step"))
-    export_stl(bottom_print, str(OUT_DIR / "bottom_case_print.stl"))
-    export_step(top_print, str(OUT_DIR / "top_case.step"))
-    export_stl(top_print, str(OUT_DIR / "top_case_print.stl"))
+    export_step(bottom_print, str(out_dir / "bottom_case.step"))
+    export_stl(bottom_print, str(out_dir / "bottom_case_print.stl"))
+    export_step(top_print, str(out_dir / "top_case.step"))
+    export_stl(top_print, str(out_dir / "top_case_print.stl"))
     # Keep the installed deck in place and bring only its SVG copy onto the XY plane.
     top_outer_deck_faces = [
         f.moved(Location((0, 0, -z_case_top)))
         for f in top_solid.faces() if abs(f.center().Z - z_case_top) < 0.05
     ]
-    export_sketch_svg(Compound(children=top_outer_deck_faces), OUT_DIR / "top_case_deck.svg")
+    export_sketch_svg(Compound(children=top_outer_deck_faces), out_dir / "top_case_deck.svg")
 
-    export_step(plate_solid, str(OUT_DIR / "switch_plate.step"))
-    export_stl(plate_solid, str(OUT_DIR / "switch_plate.stl"))
-    export_sketch_dxf(sk_plate.sketch, OUT_DIR / "switch_plate.dxf")
-    export_sketch_svg(sk_plate.sketch, OUT_DIR / "switch_plate.svg")
+    export_step(plate_solid, str(out_dir / "switch_plate.step"))
+    export_stl(plate_solid, str(out_dir / "switch_plate.stl"))
+    export_sketch_dxf(sk_plate.sketch, out_dir / "switch_plate.dxf")
+    export_sketch_svg(sk_plate.sketch, out_dir / "switch_plate.svg")
 
-    export_step(full_assembly_desk, str(OUT_DIR / "full_assembly.step"))
-    export_stl(full_assembly_desk, str(OUT_DIR / "full_assembly.stl"))
-    export_gltf(full_assembly_desk, str(OUT_DIR / "full_assembly.glb"), binary=True)
+    export_step(full_assembly_desk, str(out_dir / "full_assembly.step"))
+    export_stl(full_assembly_desk, str(out_dir / "full_assembly.stl"))
+    export_gltf(full_assembly_desk, str(out_dir / "full_assembly.glb"), binary=True)
 
     print(f"[build123d] Case volumes: top={top_solid.volume / 1000:.2f}, bottom={bottom_solid.volume / 1000:.2f} cm³")
     bb_desk = full_assembly_desk.bounding_box()
     bb_bot = bottom_print.bounding_box()
     bb_top = top_print.bounding_box()
     print(
-        f"[build123d] Exported v5 MJF slim print-ready CAD to {OUT_DIR.relative_to(ROOT)}/\n"
+        f"[build123d] Exported MJF slim print-ready CAD to {out_dir.relative_to(ROOT)}/\n"
         f"            assembled (5 deg desk): {bb_desk.size.X:.2f} x {bb_desk.size.Y:.2f} x {bb_desk.size.Z:.2f} mm\n"
         f"            bottom_case_print.stl : {bb_bot.size.X:.2f} x {bb_bot.size.Y:.2f} x {bb_bot.size.Z:.2f} mm (Z_min={bb_bot.min.Z:.3f})\n"
         f"            top_case_print.stl    : {bb_top.size.X:.2f} x {bb_top.size.Y:.2f} x {bb_top.size.Z:.2f} mm (Z_min={bb_top.min.Z:.3f})"
     )
+
+    if not hand:
+        return
+    # Keep the common CAD reference in the paired assembly, undoing only
+    # the individual STEP's centring. Both front edges touch the same desk.
+    caps = preview_caps(keys, z_plate_top).moved(desk_frame.inverse())
+    half = Compound(children=[full_assembly_desk, caps], label=hand)
+    return half.moved(Location((cx_mid + spec["preview_x_mm"], 0, 0)))
+
+
+def verify_pair_gaskets(saved):
+    # STEP gives the assembly and its individual strips the same name
+    # with different numeric suffixes. Count the solids of each group once.
+    groups = {}
+    for half in saved.children:
+        hand = half.label.partition("-")[0]
+        if hand in groups:
+            raise AssertionError(f"Duplicate half in paired STEP: {hand}")
+        groups[hand] = [len(c.solids()) for c in half.descendants
+                        if c.children and c.label.partition("-")[0] == "Gaskets"]
+    expected = {hand: [2 * len(mounts["tabs"])] for hand, mounts in SPLIT_MOUNTS.items()}
+    if groups != expected:
+        raise AssertionError(f"Incomplete gasket groups in paired STEP: {groups}")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--split", action="store_true", help="Build both ver.6 halves")
+    if not parser.parse_args().split:
+        generate(json.loads(SPEC_PATH.read_text()), OUT_DIR)
+        return
+    parts = []
+    for hand in ("left", "right"):
+        spec = json.loads(SPEC_PATH.with_name(f"v6-{hand}.verified.json").read_text())
+        parts.append(generate(spec, OUT_DIR / "v6" / hand))
+    gap = parts[1].bounding_box().min.X - parts[0].bounding_box().max.X
+    if abs(gap - spec["preview_gap_mm"]) > 0.01:
+        raise AssertionError(f"Wrong split spacing: {gap} mm")
+    pair = Compound(children=parts)
+    pair_path = OUT_DIR / "v6" / "pair.step"
+    export_step(pair, str(pair_path))
+    # Check the actual assembly tree after serialization. Building a second
+    # compound from the strips used to detach them from the exported assembly.
+    verify_pair_gaskets(import_step(pair_path))
+    export_gltf(pair, str(OUT_DIR / "v6" / "pair.glb"), binary=True)
 
 
 if __name__ == "__main__":

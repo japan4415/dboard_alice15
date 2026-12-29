@@ -1,0 +1,51 @@
+
+module SplitBoard:
+    mcu = new VerifiedMcuWiring
+    matrix = new VerifiedKeyMatrix
+    shifter = new SplitColDriver
+    pwr = new BatteryPowerSwitch
+    tps = new PowerTestPoints
+
+    c_vdd_bulk = new Capacitor0603
+    c_vdd_bulk.designator = "C3"
+    # atopile 0.2 shares one netlist libpart (including its MPN) per footprint ID.
+    c_vdd_bulk.footprint = "dboard_v4:C_0603_1608Metric_Bulk"
+    c_vdd_bulk.description = "1uF"
+    c_vdd_bulk.mpn = "CL10A105KB8NNNC"
+    c_vdd_bulk.lcsc_id = "C15849"
+    c_vdd_bulk.value = 1uF +/- 10%
+
+    # Common GND rail
+    shifter.gnd ~ mcu.gnd
+    pwr.gnd ~ mcu.gnd
+    tps.gnd ~ mcu.gnd
+
+    # Power rails (3V3 VDD from XIAO onboard LDO, 5V VBUS, BAT+ through cut-off switch)
+    mcu.vdd ~ shifter.vdd
+    mcu.vdd ~ tps.vdd
+    mcu.vdd ~ c_vdd_bulk.p1
+    c_vdd_bulk.p2 ~ mcu.gnd
+    mcu.vbus ~ tps.vbus
+    pwr.vbat_raw ~ mcu.vbat_raw
+    pwr.vbat_raw ~ tps.vbat_raw
+
+    # Hardware SPI (D8=SCK, D9=LATCH, D10=MOSI) -> single 74HC595D
+    mcu.spi_sck ~ shifter.spi_sck
+    mcu.spi_latch ~ shifter.spi_latch
+    mcu.spi_mosi ~ shifter.spi_mosi
+
+    # 8x5 key matrix (8 rows -> XIAO D0..D7 inputs, 5 cols <- 1x 74HC595D outputs)
+    mcu.row0 ~ matrix.row0
+    mcu.row1 ~ matrix.row1
+    mcu.row2 ~ matrix.row2
+    mcu.row3 ~ matrix.row3
+    mcu.row4 ~ matrix.row4
+    mcu.row5 ~ matrix.row5
+    mcu.row6 ~ matrix.row6
+    mcu.row7 ~ matrix.row7
+
+    shifter.col0 ~ matrix.col0
+    shifter.col1 ~ matrix.col1
+    shifter.col2 ~ matrix.col2
+    shifter.col3 ~ matrix.col3
+    shifter.col4 ~ matrix.col4

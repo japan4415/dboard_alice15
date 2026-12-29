@@ -2,7 +2,7 @@
 # requires-python = ">=3.12"
 # dependencies = ["gerbonara==1.6.3", "sexpdata==1.0.2"]
 # ///
-"""Build the ver.5 JLCPCB upload files from the verified KiCad project."""
+"""Build ver.5 or ver.6 JLCPCB upload files from the verified KiCad project."""
 
 import argparse
 import csv
@@ -54,7 +54,8 @@ class Placement(NamedTuple):
 
 
 def assembly_parts(board, spec):
-    with (BUILD / "default.csv").open(newline="", encoding="utf-8") as f:
+    _, _, build = verify_footprints.project(spec.get("hand"))
+    with (BUILD / f"{build}.csv").open(newline="", encoding="utf-8") as f:
         source = {r: row for row in csv.DictReader(f) for r in row["Designator"].split(",")}
     codes = {c["ref"]: c["lcsc"] for c in spec["components"]}
     hand = {k["ref"] for k in spec["keys"]}
@@ -89,7 +90,10 @@ def assembly_parts(board, spec):
         result[ref] = Placement(
             comment, package, code, at[1], -at[2], (angle + round(correction)) % 360, angle
         )
-    check(set(source) == set(result) | hand | test and len(result) == 73, "Unexpected assembly set")
+    expected = {"U1", "U2", "C1", "C3", "K1", "J2"} | {key["diode"] for key in spec["keys"]}
+    if "hand" not in spec:
+        expected |= {"U3", "C2"}
+    check(set(source) == set(result) | hand | test and set(result) == expected, "Unexpected assembly set")
     check(
         {p.code for p in result.values()} == {p[0] for p in PARTS.values()}, "Unexpected BOM groups"
     )
@@ -150,7 +154,7 @@ def check_assembly(directory, parts):
         check(not remaining, f"{filename}: missing {sorted(remaining)}")
 
 
-def export(directory, parts):
+def export(directory, parts, pcb, archive_name):
     from verify_fabrication import LAYERS
 
     cli = verify_board.kicad_cli()
@@ -187,9 +191,9 @@ def export(directory, parts):
         ["pos", "--smd-only", "--exclude-dnp", "--units", "mm", "--format", "csv", "-o", str(pos)],
     ]:
         subprocess.run(
-            [cli, "pcb", "export", *command, str(verify_board.PCB)], cwd=ECAD, check=True
+            [cli, "pcb", "export", *command, str(pcb)], cwd=ECAD, check=True
         )
-    with ZipFile(directory / GERBERS, "w", ZIP_DEFLATED) as archive:
+    with ZipFile(directory / archive_name, "w", ZIP_DEFLATED) as archive:
         for path in sorted(plots.iterdir()):
             if path.suffix != ".gbrjob":
                 archive.write(path, path.name)
@@ -203,22 +207,27 @@ def main():
     parser.add_argument(
         "--check-only", action="store_true", help="Check existing upload files without regenerating"
     )
+    parser.add_argument("--hand", choices=["left", "right"], help="Export one ver.6 board")
     args = parser.parse_args()
-    verify_footprints.verify()
-    board = read(verify_board.PCB)
-    spec = json.loads((ROOT / "spec/dboard_alice15.verified.json").read_text())
+    pcb, path, build = verify_footprints.project(args.hand)
+    output = BUILD / f"jlcpcb-{build}" if args.hand else OUTPUT
+    archive = f"dboard_alice15_{build}-Gerber.zip" if args.hand else GERBERS
+    verify_footprints.verify(args.hand)
+    board = read(pcb)
+    spec = json.loads(path.read_text())
+    check(spec.get("hand") == args.hand, "Unexpected board specification")
     verify_board.verify(
-        board, spec, read(BUILD / "default.net"), verify_footprints.load_footprints()
+        board, spec, read(BUILD / f"{build}.net"), verify_footprints.load_footprints()
     )
-    verify_board.run_drc(required=True)
+    verify_board.run_drc(required=True, pcb=pcb)
     parts = assembly_parts(board, spec)
     with TemporaryDirectory(dir=BUILD) as tmp:
-        directory = OUTPUT if args.check_only else Path(tmp)
+        directory = output if args.check_only else Path(tmp)
         if not args.check_only:
-            export(directory, parts)
+            export(directory, parts, pcb, archive)
         check_assembly(directory, parts)
-        results = check_fabrication(directory / GERBERS, board, Path(tmp))
-        drc = json.loads((BUILD / "drc.json").read_text())
+        results = check_fabrication(directory / archive, board, Path(tmp))
+        drc = json.loads(verify_board.drc_report(pcb).read_text())
         results["drc"] = {key: len(drc[key]) for key in ("violations", "unconnected_items")}
         results["board_mm"] = {
             dim: round(max(coords) - min(coords), 3)
@@ -230,19 +239,19 @@ def main():
         results["board_mm"]["thickness"] = spec["case_spec_mm"]["pcb_thickness"]
         results["top_placements"] = len(parts)
         results["parts_per_board"] = dict(sorted(Counter(p.code for p in parts.values()).items()))
-        results["board_sha256"] = hashlib.sha256(verify_board.PCB.read_bytes()).hexdigest()
+        results["board_sha256"] = hashlib.sha256(pcb.read_bytes()).hexdigest()
         results["sha256"] = {
             name: hashlib.sha256((directory / name).read_bytes()).hexdigest()
-            for name in (GERBERS, BOM, CPL)
+            for name in (archive, BOM, CPL)
         }
         if not args.check_only:
-            OUTPUT.mkdir(exist_ok=True)
-            for name in (GERBERS, BOM, CPL):
-                shutil.copyfile(directory / name, OUTPUT / name)
-            (OUTPUT / "verification.json").write_text(json.dumps(results, indent=2) + "\n")
+            output.mkdir(exist_ok=True)
+            for name in (archive, BOM, CPL):
+                shutil.copyfile(directory / name, output / name)
+            (output / "verification.json").write_text(json.dumps(results, indent=2) + "\n")
         else:
             check(
-                results == json.loads((OUTPUT / "verification.json").read_text()),
+                results == json.loads((output / "verification.json").read_text()),
                 "Upload files differ from the verified export",
             )
         print(
