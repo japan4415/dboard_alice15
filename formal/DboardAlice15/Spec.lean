@@ -83,11 +83,15 @@ def allKeys : List KeySpec :=
   , { ref := "SW67", diodeRef := "D67", widthQtrU := 8, center := { x := 281070, y := 120080 }, angle := .deg0, row := 7, col := 9 }
   ]
 
+/-- U1 body centre. Its left castellated lands extend 9.44 mm from the centre,
+    leaving 0.53 mm to the left board edge at x = -36.47 mm. -/
+def xiaoCenter : Pt := { x := -26500, y := 120000 }
+
 /-- Seeed Studio XIAO nRF52840 onboard BLE chip antenna Keep-Out Zone (bottom end of XIAO at y ≈ 109.5 mm).
     No copper, no switches, no LiPo, no other components inside keep-out margin. -/
 def bleAntennaKeepOut : KeepOutZone :=
   { name     := "XIAO_BLE_Antenna_KeepOut"
-  , center   := { x := -29500, y := 109500 }
+  , center   := { x := xiaoCenter.x - 2500, y := xiaoCenter.y - 10500 }
   , widthUm  := 10000
   , heightUm := 4000
   }
@@ -96,11 +100,14 @@ def bleAntennaKeepOut : KeepOutZone :=
     Every soldered SMD component sits on `.top` (Extended: ONLY K1 + J2, or +U1 if JLCPCB mounts in-stock XIAO).
     Only non-soldered plug-in `BAT1` (381634 thin LiPo) sits on `.bottom`. -/
 def nonKeyComponents : List ComponentSpec :=
-  [ { ref := "U1",   part := "XIAO_nRF52840",      lcsc := "C17209540", center := { x := -27000, y := 120000 }, widthUm := 17800, heightUm := 21000, angle := .deg0, side := .top }
-  , { ref := "K1",   part := "MSK12C02_PWR_SW",    lcsc := "C431540",   center := { x := -34800, y := 97000  }, widthUm := 2700,  heightUm := 6700,  angle := .deg0, side := .top }
+  [ { ref := "U1",   part := "XIAO_nRF52840",      lcsc := "C17209540", center := xiaoCenter, widthUm := 17800, heightUm := 21000, angle := .deg0, side := .top }
+  -- MSK12C02 body including side tabs. The actuator uses a separate access cutout.
+  , { ref := "K1",   part := "MSK12C02_PWR_SW",    lcsc := "C431540",   center := { x := -34400, y := 97000  }, widthUm := 2800,  heightUm := 8000,  angle := .deg0, side := .top }
   , { ref := "U2",   part := "74HC595D_COL0_7",    lcsc := "C5947",     center := { x := -26000, y := 96500  }, widthUm := 6000,  heightUm := 10000, angle := .deg0, side := .top }
   , { ref := "U3",   part := "74HC595D_COL8_9_LED",lcsc := "C5947",     center := { x := -17000, y := 96500  }, widthUm := 6000,  heightUm := 10000, angle := .deg0, side := .top }
-  , { ref := "J2",   part := "XY_S2B_PH_SM4_TB",   lcsc := "C54582899", center := { x := -8500,  y := 96500  }, widthUm := 7600,  heightUm := 5600,  angle := .deg0, side := .top }
+  -- J2's footprint origin is offset from the housing centre. Include the mounting pads
+  -- (±4.10 mm X, ±4.60 mm Y) in the envelope. 5.6 mm is the Z height.
+  , { ref := "J2",   part := "XY_S2B_PH_SM4_TB",   lcsc := "C54582899", center := { x := -8500,  y := 96500  }, widthUm := 8200,  heightUm := 9200,  angle := .deg0, side := .top }
   , { ref := "D68",  part := "Logo_LED",           lcsc := "C2286",     center := { x := -22210, y := 48030  }, widthUm := 5000,  heightUm := 5000,  angle := .deg0, side := .top }
   , { ref := "R1",   part := "R_0603_330R",        lcsc := "C23138",    center := { x := -17500, y := 48030  }, widthUm := 1600,  heightUm := 3200,  angle := .deg0, side := .top }
   , { ref := "BAT1", part := "LiPo_381634",        lcsc := "LIPO-250",  center := { x := -24500, y := 64000  }, widthUm := 16000, heightUm := 34000, angle := .deg0, side := .bottom }

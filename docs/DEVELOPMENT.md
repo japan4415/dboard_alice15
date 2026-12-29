@@ -58,6 +58,33 @@ uv pip install --python .venv/bin/python -r requirements.txt
 
 ---
 
+<a id="kicad"></a>
+
+### KiCad 9 以降で ver.4 の基板を作成・更新する
+
+1. リポジトリ直下で `./scripts/verify_all.sh` を実行します。既存環境では初回に `uv pip install --python .venv/bin/python -r requirements.txt` で検証用の `sexpdata` を追加します。
+2. [ecad/dboard_alice15.kicad_pro](../ecad/dboard_alice15.kicad_pro) を開いて PCB エディターを起動します。初回は同じディレクトリに新規基板を作成します。[fp-lib-table](../ecad/fp-lib-table) は `${KIPRJMOD}` からの相対パスで [3つのライブラリ](../ecad/elec/footprints/) を参照します。グローバルのライブラリ登録は不要です。
+3. 「ネットリストをインポート」で `ecad/build/default.net` を選び、リファレンスで照合します。「ネットリストの読み込みとテスト」で差分を確認し、PCB を更新して保存します。次回も同じ手順で更新できます。旧出力の `U1`〜`U145` を使った試作基板では同じ番号が別の部品を指すので、新規基板で始めてください。
+
+スイッチとダイオードの番号は Lean 仕様に従い、初代の欠番 61・62 を維持します。ロゴ LED は `D68`、電源スイッチは `K1`、電池コネクタは `J2` です。初代の電池ホルダー `BC1`・`BC2` とリセットスイッチ `SW68` は ver.4 の親基板には実装しません。
+
+atopile 0.2 は MPN で BOM を集約するため、スイッチは幅ごとに `MX-ALPS-SW-1U` などの内部品名を使います。`default.csv` の LCSC 欄には MPN が出力されます。発注時は部品コードと照合してください。
+
+第3段階の `ecad/verify_footprints.py` は、BOM とネットリストの採番・型番・表示値・フットプリントを照合し、キー幅、端子番号、ローカル参照、初代のパッド形状とロゴのポリゴンも検査します。単独で再確認するには、ビルド後に `uv run python ecad/verify_footprints.py` を実行します。
+
+**配置時の注意**　ネットリストには配置座標が含まれません。基板外形と部品中心は `spec/dboard_alice15.verified.json` を参照し、KiCad では Y 座標の符号を反転します。K1 はレバーを左向きにした `SW_SPDT_PCM12_Left` を使います。U1 と K1 はどちらも本体中心が原点で、回転角は 0° です。
+
+| 部品 | 仕様上の中心座標（mm、Y 上向き） | 左端の銅箔クリアランス |
+|---|---|---:|
+| U1（XIAO） | (−26.50, 120.00) | 0.53 mm |
+| K1（電源スイッチ） | (−34.40, 97.00) | 0.54 mm |
+
+第3段階では上記2部品について、固定金具を含むパッドの左端と基板左辺の距離を KiCad プロジェクトの設定値（0.50 mm）と比較します。USB-C 開口とアンテナ禁止領域は U1 の位置に追従します。
+
+**U1 の RF 禁止領域**　U1 のフットプリントには、表裏の銅箔層で配線・ビア・パッド・銅箔ゾーン・他のフットプリントを禁止する `10 × 4 mm` の領域があります。第3段階でこの領域と Lean 仕様を照合し、U1 自身の全16パッドの外接矩形も検査します。最小の間隔は7番パッドの `0.13 mm` です。
+
+旧版の U1 をすでに配置した基板では、PCB エディターの「ツール」→「ライブラリからフットプリントを更新」でリファレンス `U1` を指定してください。ネットリストの再取り込みだけでは同名のフットプリントの形状が更新されないことがあります。配線後は銅箔ゾーンを再塗りつぶしして DRC を実行し、製造前に [7番パッドの変更点](../ecad/elec/footprints/README.md#xiao-rf) を確認してください。
+
 ## 3. 検証エラーが出たときの読み方
 
 ### Lean 4 で証明が失敗した場合
@@ -123,7 +150,7 @@ cargo build --release
 - **コミットする**:
   - `formal/` ソースコード
   - `spec/dboard_alice15.verified.json`（PR 差分で設計変更をレビューしやすくするため）
-  - `ecad/ato.yaml`, `ecad/sync_from_spec.py`, `ecad/elec/src/*.ato`
+  - `ecad/ato.yaml`, `ecad/*.py`, `ecad/elec/src/*.ato`, `ecad/elec/footprints/`, `ecad/fp-lib-table`, `ecad/*.kicad_pro`
   - `mcad/generate_cad.py`, `scripts/`, `docs/`, `requirements.txt`
 - **コミットしない（`.gitignore` 管理）**:
   - `.venv/`, `formal/.lake/`, `ecad/build/`, `ecad/.ato/`, `mcad/outputs/`

@@ -14,6 +14,7 @@ echo "=== [2/6] Sync atopile 8x10 matrix & XIAO nRF52840 wiring from Lean-verifi
 echo ""
 echo "=== [3/6] atopile: Single-Side Economic PCBA Circuit Build, Physical Assertions, BOM & Netlist ==="
 (cd "$ROOT/ecad" && "$ROOT/.venv/bin/ato" --non-interactive build)
+"$ROOT/.venv/bin/python" "$ROOT/ecad/verify_footprints.py"
 
 echo ""
 echo "=== [4/6] Lean 4: Real-Netlist ERC Verifier (12 Rules, Schemalyzer Checklist Sec 2-10) ==="
@@ -24,7 +25,7 @@ echo "=== [5/6] RMK: Generate & Validate Rust/Embassy/Vial Firmware (XIAO nRF528
 "$ROOT/.venv/bin/python" "$ROOT/firmware/generate_rmk.py"
 
 echo ""
-echo "=== [6/6] build123d: Ultra-Slim 369.8mm MJF Gasket CAD & 34-Item 3D Interference Check ==="
+echo "=== [6/6] build123d: Ultra-Slim 369.8mm MJF Gasket CAD & 36-Item 3D Interference Check ==="
 "$ROOT/.venv/bin/python" "$ROOT/mcad/generate_cad.py"
 
 echo ""

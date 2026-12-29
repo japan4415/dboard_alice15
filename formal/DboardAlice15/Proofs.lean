@@ -57,7 +57,7 @@ theorem components_disjoint_from_keycaps :
       allKeys.all (fun k => obbSeparatedBy c.bodyOBB k.keycapOBB 1000)) = true := by
   native_decide
 
-/-- 9. BLE RF Antenna Keep-Out Zone (Raytac MDBT50Q-1MV2):
+/-- 9. BLE RF Antenna Keep-Out Zone (XIAO nRF52840):
     - Strictly clear of ALL other components (top AND bottom sides, including LiPo BAT1 & SWD pads!) by ≥ 2.00 mm
     - Strictly clear of ALL 65 switch cutouts by ≥ 10.00 mm. -/
 theorem antenna_keepout_clear_of_components :
