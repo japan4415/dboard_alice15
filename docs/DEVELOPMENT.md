@@ -118,7 +118,7 @@ atopile 0.2 は MPN で BOM を集約するため、スイッチは幅ごとに 
 
 ## 4. 3D プリント・プレビュー・別体プレート発注
 
-[ver.5 の入稿ファイルと見積条件](VER5.md)を参照してください。
+**ver.6** は `mcad/outputs/v6/left/` と `mcad/outputs/v6/right/` を使います。[Bambu Lab A1 でのケース印刷、プレートの発注、ガスケットの準備](VER6.md#製造と組み立て)を参照してください。以下は一体型の [ver.5 の入稿ファイルと見積条件](VER5.md)です。
 
 `./scripts/verify_all.sh` 実行後、`mcad/outputs/` に以下が生成されます（Git 管理外）。
 
