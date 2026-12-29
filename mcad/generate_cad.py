@@ -52,7 +52,6 @@ SPEC_PATH = ROOT / "spec" / "dboard_alice15.verified.json"
 LOGO_SVG_PATH = ROOT / "mcad" / "assets" / "trasapi-logo-square-black.svg"
 OUT_DIR = ROOT / "mcad" / "outputs"
 
-LOGO_CENTER_MM = (117.5, 130.9)  # D68 is offset from the stencil centre
 LOGO_SIZE_MM = 19.0
 LOGO_DIFFUSER_RECESS_MM = 0.8    # Underside recess for milky-white diffuser film (leaves 1.2 mm crisp top stencil)
 
@@ -212,6 +211,41 @@ def edge_frame(outline: list[tuple[float, float]], edge_idx: int, t: float):
     return px, py, nx, ny, ang_deg
 
 
+def battery_lead_gauge(edge, battery, connector, pcb_bottom, pcb_top):
+    """Continuous clearance envelope for two leads and the mated end of J2.
+
+    This checks space for a 3.5 × 2 mm bundle, not its minimum bend radius.
+    The 7.2 × 5 × 5 mm plug projection is a fit assumption for cable selection.
+    """
+    wx, wy, nx, ny, angle = edge
+    x, y = wx + 2 * nx, wy + 2 * ny
+    start = battery["x_mm"] - battery["width_mm"] / 2
+    end = connector["x_mm"]
+    mouth = connector["y_mm"] - connector["height_mm"] / 2
+    turn_x, turn_y = end - 9, mouth - 6.75
+    low, high = pcb_bottom - 1.9, pcb_top + 1.75
+    if abs(y - battery["y_mm"]) + 1.75 > battery["height_mm"] / 2:
+        raise AssertionError("Battery lead misses BAT1's left edge")
+    with BuildPart() as route:
+        # Exit BAT1 to the left. Wrap around the sloping edge, then turn
+        # under the plate and approach the plug from the front of the board.
+        with Locations(((start + x) / 2, y, low)):
+            Box(start - x, 3.5, 2)
+        with Locations(Location((x, y, (low + high) / 2), (0, 0, angle))):
+            Box(3.5, 2, high - low + 2)
+        with Locations(((turn_x + x) / 2, y, high)):
+            Box(turn_x - x, 3.5, 2)
+        with Locations((turn_x, (turn_y + y) / 2, high)):
+            Box(3.5, y - turn_y + 3.5, 2)
+        with Locations(((turn_x + end) / 2, turn_y, high)):
+            Box(end - turn_x + 3.5, 3.5, 2)
+        with Locations((end, mouth - 2.5, pcb_top + 2.8)):
+            Box(7.2, 5, 5)
+    if len(route.part.solids()) != 1:
+        raise AssertionError("Discontinuous wire path from BAT1 to J2")
+    return route.part
+
+
 def compute_gasket_tabs(outline: list[tuple[float, float]]) -> list[tuple[float, float, float, float, float]]:
     """9 tabs, with the three rear supports flanking the raised electronics bay."""
     placements = [
@@ -368,6 +402,9 @@ def main() -> None:
     outline = [(p["x_mm"], p["y_mm"]) for p in spec["board_outline"]]
     keys = spec["keys"]
     comps = {c["ref"]: c for c in spec["components"]}
+    u1, j2, k1, led = (comps[r] for r in ("U1", "J2", "K1", "D68"))
+    # Offset the stencil, diffuser and plate window together from the LED.
+    logo_center = (round(led["x_mm"] - 0.29, 3), round(led["y_mm"] + 1.97, 3))
     rf = spec["rf_keepout_mm"]
     cs = spec["case_spec_mm"]
 
@@ -430,18 +467,16 @@ def main() -> None:
 
         # Open edge notches for K1, the XIAO with its antenna, and the
         # JST housing and lead. Keep the 1.75 mm HC595s below solid plate.
-        j2 = comps["J2"]
-        u1 = comps["U1"]
         for x0, x1, low, high in [
-            (x_min, comps["K1"]["x_mm"] + 4.4, 89.5, 108.5),
+            (x_min, k1["x_mm"] + 4.4, k1["y_mm"] - 7.5, k1["y_mm"] + 11.5),
             (u1["x_mm"] - 10.6, u1["x_mm"] + 10.6, rf["y_mm"] - 3.7, y_max),
-            (84.0, j2["x_mm"] + 5.6, j2["y_mm"] - 11, y_max),
+            (j2["x_mm"] - 12.6, j2["x_mm"] + 5.6, j2["y_mm"] - 11, y_max),
         ]:
             with Locations(Location(((x0 + x1) / 2, (low + high) / 2), 0)):
                 Rectangle(x1 - x0, high - low, mode=Mode.SUBTRACT)
 
         # LED pass-through window under the stencil.
-        with Locations(Location(LOGO_CENTER_MM, 0)):
+        with Locations(Location(logo_center, 0)):
             Rectangle(LOGO_SIZE_MM, LOGO_SIZE_MM, mode=Mode.SUBTRACT)
 
     with BuildPart() as part_plate:
@@ -558,8 +593,7 @@ def main() -> None:
         gasket_pockets.append(gp.part)
 
     # Align the rear USB-C opening and both plug checks with the XIAO centre from the spec.
-    u1 = comps["U1"]
-    usb_z_bot = z_pcb_top - 2.0   # 5.6 mm .. 13.6 mm (clears rest 7.4..13.8 and flexed 5.9..12.3 mm!)
+    usb_z_bot = z_pcb_top - 2.0   # 5.6 mm .. 14.6 mm (clears rest 7.4..13.8 and flexed 5.9..12.3 mm!)
     with BuildPart() as p_usb_cut:
         with BuildSketch(Location((u1["x_mm"], y_max - wall_margin / 2.0, usb_z_bot))):
             Rectangle(usb_w, wall_margin + 6.0)
@@ -567,7 +601,6 @@ def main() -> None:
     bottom_solid = bottom_solid - p_usb_cut.part
 
     # K1: round mouth narrowing towards the PCB. Keep the complete deck above it.
-    k1 = comps["K1"]
     if (k1["lcsc"], k1["angle_deg"], k1["side"]) != ("C221841", 0, "top"):
         raise ValueError("Update the K1 actuator model for this switch or orientation")
     access = K1Access(k1["x_mm"], k1["y_mm"], z_pcb_top, max_flex, cs["pwr_sw_finger_below_pcb"])
@@ -581,11 +614,11 @@ def main() -> None:
 
     # Feed the two battery wires around the sloping PCB edge to J2.
     # The normal 0.8 mm board-to-wall gap would pinch the leads.
-    wx, wy, nx, ny, angle = edge_frame(outline, 8, 0.5)
+    wire_edge = edge_frame(outline, 8, 0.5)
+    wx, wy, nx, ny, angle = wire_edge
     wire_channel = Box(8, 6, 15).moved(
         Location((wx + 1.5 * nx, wy + 1.5 * ny, 8.5), (0, 0, angle))
     )
-    leads = Box(3.5, 2.0, 13.0).moved(Location((wx + 2 * nx, wy + 2 * ny, 8.0), (0, 0, angle)))
     bottom_solid = bottom_solid - wire_channel
 
     # 10 M3 through-holes + bottom counterbores + 45 deg FDM support-free transition cones
@@ -674,8 +707,8 @@ def main() -> None:
     vol_before_logo = top_solid.volume
     logo_cutter = build_trasapi_logo_cutter(
         LOGO_SVG_PATH,
-        LOGO_CENTER_MM[0],
-        LOGO_CENTER_MM[1],
+        logo_center[0],
+        logo_center[1],
         LOGO_SIZE_MM,
         z_bot=z_elec_ceiling - 0.5,
         height=cs["electronics_deck"] + 1.0,
@@ -687,7 +720,7 @@ def main() -> None:
     # Underside diffuser sheet recess (22 x 22 x 0.8 mm) under the trasapi logo cutout
     # Leaves 1.2 mm crisp stencil wall on top surface and seats a 0.5–0.8 mm milky diffuser sheet underneath
     with BuildPart() as p_diffuser_recess:
-        with BuildSketch(Location((LOGO_CENTER_MM[0], LOGO_CENTER_MM[1], z_elec_ceiling - 0.1))):
+        with BuildSketch(Location((logo_center[0], logo_center[1], z_elec_ceiling - 0.1))):
             Rectangle(LOGO_SIZE_MM + 3.0, LOGO_SIZE_MM + 3.0)
         extrude(amount=LOGO_DIFFUSER_RECESS_MM + 0.1)
     top_solid = top_solid - p_diffuser_recess.part
@@ -782,7 +815,6 @@ def main() -> None:
     k1_solid = p_k1.part
 
     # Top-side JST-PH 2P battery connector J2 (5.6 mm tall)
-    j2 = comps["J2"]
     with BuildPart() as p_j2:
         with BuildSketch(Location((j2["x_mm"], j2["y_mm"], z_pcb_top))):
             Rectangle(j2["width_mm"], j2["height_mm"])
@@ -856,10 +888,14 @@ def main() -> None:
     assert_zero_interference("65_switches", switches_compound, "top_case", top_solid)
     assert_zero_interference("65_keycaps", keycaps_compound, "top_case", top_solid)
     assert_zero_interference("65_caps_travel_plus_0.5mm", keycaps_shifted_compound, "top_case", top_solid)
-    # Clearance for two leads alongside the board, through the plate and the seam.
+    leads = battery_lead_gauge(wire_edge, bat1, j2, z_pcb_0, z_pcb_top)
     for name, solid in (("pcb", pcb_solid), ("switch_plate", plate_solid),
-                        ("bottom_case", bottom_solid), ("top_case", top_solid)):
+                        ("65_switches", switches_compound), ("bottom_case", bottom_solid),
+                        ("top_case", top_solid)):
         assert_zero_interference("battery_leads", leads, name, solid)
+    flexed_leads = leads.moved(Location((0, 0, -max_flex)))
+    assert_zero_interference("flexed_battery_leads", flexed_leads, "bottom_case", bottom_solid)
+    assert_zero_interference("flexed_battery_leads", flexed_leads, "top_case", top_solid)
     assert_zero_interference("xiao_U1", u1_solid, "switch_plate", plate_solid)
     assert_zero_interference("xiao_U1", u1_solid, "top_case", top_solid)
     assert_zero_interference("hc595_U2", u2_solid, "switch_plate", plate_solid)

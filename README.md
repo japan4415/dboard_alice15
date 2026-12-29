@@ -41,7 +41,7 @@ spec/dboard_alice15.verified.json   証明書付きマスターデータ（直�
 ecad/ (atopile)                  firmware/ (RMK)              mcad/ (build123d / OCCT)
  ・145 点の設計用 BOM            ・Rust/Embassy Hc595Matrix   ・MJF 肉抜き上下 STL/STEP
  ・74HC595 LED 電流アサーション    ・keyboard.toml / vial.json  ・別体 1.5 mm アルミプレート DXF
- ・KiCad ネットリスト出力          ・65 キー BLE/USB + Vial     ・47 項目の 3D B-Rep 干渉検査
+ ・KiCad ネットリスト出力          ・65 キー BLE/USB + Vial     ・50 項目の 3D B-Rep 干渉検査
    │
    ▼  lake exe verify-netlist
 formal/NetlistErc.lean      実 KiCad ネットリストに対する 12 ルール ERC 検証（Sec 2-10）
@@ -80,7 +80,7 @@ uv pip install --python .venv/bin/python -r requirements.txt
 | `spec/` | Lean 4 が証明通過後にのみ出力する検証済みマスター JSON |
 | `ecad/` | **atopile** JLCPCB 片面 Economic PCBA 回路プロジェクト（`.ato` 定義・仕様同期スクリプト） |
 | `firmware/` | **RMK（Rust / Vial）** プロジェクト自動生成スクリプトおよび生成物（`firmware/rmk/`） |
-| `mcad/` | **build123d** パラメトリック CAD 生成スクリプト・47 項目 3D 干渉検査 |
+| `mcad/` | **build123d** パラメトリック CAD 生成スクリプト・50 項目 3D 干渉検査 |
 | `scripts/` | 一括検証スクリプト（`verify_all.sh`） |
 | `docs/` | 設計アーキテクチャ・開発ガイド |
 | `AGENTS.md` | AI コーディングエージェント向けの編集ルール・検証手順 |

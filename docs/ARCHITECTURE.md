@@ -51,7 +51,7 @@
 1. **atopile（`ecad/`）**: 145 部品（JLCPCB 実在庫・Economic PCBA 照合済 Basic 6 種＋Extended 2〜3 種）・101 ネットの BOM・KiCad ネットリスト生成＋`74HC595` `Q10` ロゴ LED 電流アサーション（`i_led = 3.95 mA within 2.5mA to 5.5mA`）。
 2. **Lean 4 実ネットリスト ERC 検証器（`formal/NetlistErc.lean`、Sec 2–10・12 ルール）**: `atopile` が出力した実ファイル `ecad/build/default.net` を純 Lean 4 の型付き S 式パーサで解析し、未命名/重複ネット・意図しないフローティングピン・4 レール間ショート・XIAO 全電源/BAT ピン・バッテリー JST/SW 経路・`74HC595D` × 2 の VCC/GND/MR/OE・SPI デイジーチェーン（`D8`/`D9`/`D10` → `U2` → `U3`）・10 列出力・`Q10` ロゴ LED 極性・デカップリング容量・5 テストポイント・全 65 キーマトリクス＋8 XIAO 行ピン＋4 受動部品 SSOT 同期＋145 BOM フットプリントを全数検証。
 3. **RMK 生成（`firmware/`）**: `firmware/generate_rmk.py` が `firmware/rmk/`（`Cargo.toml`, `.cargo/config.toml`, `memory.x`, `keyboard.toml`, `vial.json`, `src/main.rs` による `Hc595Matrix` + `LOGO_LED_U3_MASK`）を生成し、65 キー 1:1 整合を検証。
-4. **build123d / OpenCASCADE（`mcad/`）**: 47 項目の 3D B-Rep 干渉チェック（XIAO `U1`・`74HC595D` `U2`/`U3`・`J2`・`K1`・RF Keep-out 空間 vs プレート／LiPo／スイッチ・5 キー左右 10 か所のスタビライザー開口 vs プレート・最大たわみ時 LiPo／ハンダピン・電池線の通路・全 65 キーキャップの押下と0.5 mm 横ずれ余裕 vs 密着トップケース・USB-C ＆ 電源 SW アクセス空間）ですべて `0.000000 mm³` を検証。外幅 `349.82 mm`（MJF PA12 枠内）・上下ケース徹底肉抜き済（Bottom `187.98 cm³`・Top `51.40 cm³`、計 `239.38 cm³`）。
+4. **build123d / OpenCASCADE（`mcad/`）**: 50 項目の 3D B-Rep 干渉チェック（XIAO `U1`・`74HC595D` `U2`/`U3`・`J2`・`K1`・RF Keep-out 空間 vs プレート／LiPo／スイッチ・5 キー左右 10 か所のスタビライザー開口 vs プレート・最大たわみ時 LiPo／ハンダピン・電池線の通路・全 65 キーキャップの押下と0.5 mm 横ずれ余裕 vs 密着トップケース・USB-C ＆ 電源 SW アクセス空間）ですべて `0.000000 mm³` を検証。外幅 `349.82 mm`（MJF PA12 枠内）・上下ケース徹底肉抜き済（Bottom `187.98 cm³`・Top `51.40 cm³`、計 `239.38 cm³`）。
 
 ### K1 のレバーと指の通り道
 

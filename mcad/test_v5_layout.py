@@ -6,6 +6,9 @@ import unittest
 from collections import Counter
 from pathlib import Path
 
+from build123d import Box, Location
+from generate_cad import battery_lead_gauge, edge_frame
+
 ROOT = Path(__file__).resolve().parents[1]
 PITCH = 19.05
 
@@ -14,6 +17,7 @@ class LayoutTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         spec = json.loads((ROOT / "spec/dboard_alice15.verified.json").read_text())
+        cls.spec = spec
         cls.keys = {k["ref"]: k for k in spec["keys"]}
 
     def test_space_and_fn_anchors(self):
@@ -31,6 +35,19 @@ class LayoutTests(unittest.TestCase):
                 a = math.radians(angle)
                 self.assertAlmostEqual(k["x_mm"], x + PITCH * shift * math.cos(a), delta=0.001)
                 self.assertAlmostEqual(k["y_mm"], y + PITCH * shift * math.sin(a), delta=0.001)
+
+    def test_leads_reach_both_ends_and_pass_under_plate(self):
+        outline = [(p["x_mm"], p["y_mm"]) for p in self.spec["board_outline"]]
+        comps = {c["ref"]: c for c in self.spec["components"]}
+        cs = self.spec["case_spec_mm"]
+        z = cs["under_pcb_cavity"]
+        gauge = battery_lead_gauge(edge_frame(outline, 8, 0.5), comps["BAT1"], comps["J2"],
+                                   z, z + cs["pcb_thickness"])
+        # A blockage at either end or at the elbow under the plate must be detected.
+        for point in [(95.9, 138.4, 4.1), (87.6, 129.0, 9.35), (96.6, 130.3, 10.4)]:
+            with self.subTest(point=point):
+                probe = Box(0.1, 0.1, 0.1).moved(Location(point))
+                self.assertAlmostEqual((gauge & probe).volume, probe.volume)
 
     def test_ansi_104_with_shared_shift_and_bottom_profile(self):
         # Vial stores physical rows and matrix addresses, including any width override.
