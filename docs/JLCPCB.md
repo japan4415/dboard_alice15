@@ -56,7 +56,7 @@ uv run --with gerbonara==1.6.3 --with sexpdata==1.0.2 python -m unittest discove
 - KiCad 9.0.2 で全143点の配置、ネットリストと実基板の整合、DRC 違反0件、未接続0件を確認しました。KiCad の実装座標出力と基板の座標・角度を突き合わせ、品番別に補正した CPL と BOM を再読込します。
 - ZIP には両面銅箔（GTL/GBL）、両面レジスト（GTS/GBS）、両面シルク（GTO/GBO）、表面ペースト（GTP）、外形（GM1）と、めっき有無で分けた Excellon（PTH/NPTH、mm、絶対座標）を収録します。
 - 実ネットリストの ERC-5 では K1 の型番とランドを確認し、2番端子が J2 の正極だけに接続され、3番端子が単独であることを検査します。1番端子は U1 の BAT+ と同じネットです。
-- Gerbonara で ZIP を読み戻し、外形10辺、配線971区間の端点と幅、両面の GND ベタ、パッド・レジスト・ペースト開口の中心と外接寸法、穴位置と径を基板と照合します。角丸の開口は四隅の位置と半径も照合し、±15° の取り違えを検出します。ペースト開口195個、めっき穴497個（ビア237個を含む）、非めっき穴217個です。シルクは面と描画の有無を検査します。
+- Gerbonara で ZIP を読み戻し、外形10辺、配線973区間の端点と幅、両面の GND ベタ、パッド・レジスト・ペースト開口の中心と外接寸法、穴位置と径を基板と照合します。角丸の開口は四隅の位置と半径も照合し、±15° の取り違えを検出します。ペースト開口195個、めっき穴497個（ビア237個を含む）、非めっき穴217個です。シルクは面と描画の有無を検査します。
 - `verification.json` には穴径ごとの個数、部品数、基板と入稿3ファイルの SHA-256 を記録します。`--check-only` で出力を上書きせずに再照合できます。DRC の詳細は `ecad/build/drc.json` にあります。
 
 ローカルの検査範囲には JLCPCB のアップロード後の部品マッチング、製造性審査、実機での充電・無線・ケース操作の確認は含まれません。入稿仕様は JLCPCB の [Gerber とドリル](https://jlcpcb.com/help/article/how-to-generate-gerber-and-drill-files-in-kicad-6)、[BOM](https://jlcpcb.com/help/article/bill-of-materials-for-pcb-assembly)、[CPL](https://jlcpcb.com/help/article/pick-place-file-for-pcb-assembly) を参照してください。

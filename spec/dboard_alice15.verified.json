@@ -131,7 +131,7 @@
     {"ref": "SW59", "diode": "D59", "u": 1.0, "stabilizer": false, "x_mm": 269.350, "y_mm": 101.060, "angle_deg": 0, "row": 6, "col": 8},
     {"ref": "SW60", "diode": "D60", "u": 1.0, "stabilizer": false, "x_mm": -6.840, "y_mm": 121.810, "angle_deg": 0, "row": 7, "col": 0},
     {"ref": "SW63", "diode": "D63", "u": 1.0, "stabilizer": false, "x_mm": 291.550, "y_mm": 44.080, "angle_deg": 0, "row": 7, "col": 5},
-    {"ref": "SW64", "diode": "D64", "u": 1.25, "stabilizer": false, "x_mm": 303.493, "y_mm": 63.060, "angle_deg": 0, "row": 7, "col": 6},
+    {"ref": "SW64", "diode": "D64", "u": 1.25, "stabilizer": false, "x_mm": 293.968, "y_mm": 63.060, "angle_deg": 0, "row": 7, "col": 6},
     {"ref": "SW65", "diode": "D65", "u": 2.25, "stabilizer": true, "x_mm": 288.790, "y_mm": 82.090, "angle_deg": 0, "row": 7, "col": 7},
     {"ref": "SW66", "diode": "D66", "u": 1.5, "stabilizer": false, "x_mm": 293.140, "y_mm": 101.060, "angle_deg": 0, "row": 7, "col": 8},
     {"ref": "SW67", "diode": "D67", "u": 2.0, "stabilizer": true, "x_mm": 281.070, "y_mm": 120.080, "angle_deg": 0, "row": 7, "col": 9}
@@ -207,7 +207,7 @@
     {"ref": "D59", "x_mm": 270.200, "y_mm": 91.760, "width_mm": 4.200, "height_mm": 2.000, "angle_deg": 0, "side": "top"},
     {"ref": "D60", "x_mm": -5.990, "y_mm": 112.510, "width_mm": 4.200, "height_mm": 2.000, "angle_deg": 0, "side": "top"},
     {"ref": "D63", "x_mm": 292.400, "y_mm": 35.380, "width_mm": 4.200, "height_mm": 2.000, "angle_deg": 0, "side": "top"},
-    {"ref": "D64", "x_mm": 304.343, "y_mm": 53.760, "width_mm": 4.200, "height_mm": 2.000, "angle_deg": 0, "side": "top"},
+    {"ref": "D64", "x_mm": 294.818, "y_mm": 53.760, "width_mm": 4.200, "height_mm": 2.000, "angle_deg": 0, "side": "top"},
     {"ref": "D65", "x_mm": 289.640, "y_mm": 72.790, "width_mm": 4.200, "height_mm": 2.000, "angle_deg": 0, "side": "top"},
     {"ref": "D66", "x_mm": 293.990, "y_mm": 91.760, "width_mm": 4.200, "height_mm": 2.000, "angle_deg": 0, "side": "top"},
     {"ref": "D67", "x_mm": 281.920, "y_mm": 110.780, "width_mm": 4.200, "height_mm": 2.000, "angle_deg": 0, "side": "top"},

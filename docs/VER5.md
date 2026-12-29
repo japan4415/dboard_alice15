@@ -13,7 +13,7 @@ US ANSI 104キーのフルサイズセット1組を想定します。**Shift段�
 | 左 Space（SW5） | 2.25U | 左 Shift | 右端を固定し、左端を0.5U短縮 |
 | 右 Space（SW6） | 2.75U | 右 Shift | 従来位置を維持 |
 | 左 Fn（SW23） | 1.25U | 左 Ctrl | 左 Space に沿って中央へ0.5U移動 |
-| 右端 Fn（SW64） | 1.25U | 右 Ctrl | 右端を固定し、中心を右へ0.25U移動 |
+| 右端 Fn（SW64） | 1.25U | 右 Ctrl | 左端を ver.4 と揃え、右 Shift の隣に配置 |
 | 左 Shift（SW55） | 2U | テンキー 0 | 中心を維持して短縮 |
 | 右側の B（SW7）・右 Shift（SW58） | 各1U | テンキー 1・2 | 同じ段の余りを使用 |
 | ホーム段の Ctrl（SW54） | 1.75U | Caps Lock | 中央軸を使用 |
@@ -27,7 +27,7 @@ US ANSI 104キーのフルサイズセット1組を想定します。**Shift段�
 | 左 Alt ↔ 左 Fn | 5.65 mm | 15.17 mm |
 | 左 Fn ↔ 左 Space | 0.98 mm | 0.98 mm |
 | 左 Space ↔ 右 Space | 7.20 mm | 7.20 mm |
-| 右 Shift ↔ 右端 Fn | 1.02 mm | 10.54 mm |
+| 右 Shift ↔ 右端 Fn | 1.02 mm | 1.02 mm |
 
 ## 中央の部品とケース
 
@@ -39,11 +39,11 @@ US ANSI 104キーのフルサイズセット1組を想定します。**Shift段�
 
 ## 現行の入稿データ
 
-上ケース、プレート、基板を更新しました。旧仕様のファイルと混在させないでください。特に Gerber・BOM・CPL は同じ版で揃えます。下ケース、外形寸法、キーマップに変更はありません。
+右 Fn を [PR #18](https://github.com/japan4415/dboard_alice15/pull/18) の位置から左へ0.5U（9.525 mm）移し、上ケース、プレート、基板を更新しました。実装用の CPL では D64 の X 座標だけが変わります。旧仕様のファイルと混在させないでください。特に Gerber・BOM・CPL は同じ版で揃えます。下ケース、外形寸法、キーマップに変更はありません。
 
 | 入稿先 | ファイル | 仕様 |
 | --- | --- | --- |
-| [JLC3DP](https://jlc3dp.com/3d-printing-quote) | `mcad/outputs/top_case_print.stl` | PA12-HP Nylon、MJF 黒染め、349.82 × 148.24 × 7.50 mm、51.90 cm³ |
+| [JLC3DP](https://jlc3dp.com/3d-printing-quote) | `mcad/outputs/top_case_print.stl` | PA12-HP Nylon、MJF 黒染め、349.82 × 148.24 × 7.50 mm、52.26 cm³ |
 | JLC3DP | `mcad/outputs/bottom_case_print.stl` | 同材質・同色、349.82 × 149.99 × 26.47 mm、187.98 cm³ |
 | [JLCCNC 板金](https://jlccnc.com/jp/sheet-metal-quote) | `mcad/outputs/switch_plate.step` | アルミ5052、表面処理なし、341.38 × 130.85 × 1.50 mm、33,876.05 mm³ |
 | [JLCPCB](https://cart.jlcpcb.com/quote) | `ecad/build/jlcpcb/` の [Gerber ZIP、BOM、CPL](JLCPCB.md) | FR-4、2層、331.82 × 130.24 × 1.60 mm、外層1 oz、緑レジスト、白シルク、両面テント、OSP、Economic PCBA 片面実装 |
@@ -54,7 +54,7 @@ US ANSI 104キーのフルサイズセット1組を想定します。**Shift段�
 
 ## 旧仕様の見積もり（参考）
 
-**現行版は再見積もり前です。** [PR #17 時点の見積記録](https://github.com/japan4415/dboard_alice15/blob/7f1f24a89f8106a0f200eb838473e0e01ec9a274/docs/VER5.md) はロゴと点灯回路を取り除く前のものです。2026年12月29日（日本時間）の金額は以下のとおりです。
+**現行版は再見積もり前です。** [PR #17 時点の見積記録](https://github.com/japan4415/dboard_alice15/blob/7f1f24a89f8106a0f200eb838473e0e01ec9a274/docs/VER5.md) はロゴと点灯回路の削除、右 Fn の移動に先立つものです。2026年12月29日（日本時間）の金額は以下のとおりです。
 
 | 旧仕様の対象 | 数量 | 製造費 | 送料 |
 | --- | --- | ---: | ---: |

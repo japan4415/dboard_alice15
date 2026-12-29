@@ -26,7 +26,7 @@ class LayoutTests(unittest.TestCase):
             ("SW5", 108.70, 29.05, -15, (2.75 - 2.25) / 2, 2.25),
             ("SW23", 71.95, 38.85, -15, 0.5, 1.25),
             ("SW6", 170.15, 29.08, 15, 0, 2.75),
-            ("SW64", 298.73, 63.06, 0, (1.75 - 1.25) / 2, 1.25),
+            ("SW64", 298.73, 63.06, 0, (1.25 - 1.75) / 2, 1.25),
             ("SW55", 13.41, 63.09, 0, 0, 2),
         ]:
             with self.subTest(ref=ref):
@@ -35,6 +35,14 @@ class LayoutTests(unittest.TestCase):
                 a = math.radians(angle)
                 self.assertAlmostEqual(k["x_mm"], x + PITCH * shift * math.cos(a), delta=0.001)
                 self.assertAlmostEqual(k["y_mm"], y + PITCH * shift * math.sin(a), delta=0.001)
+
+    def test_right_fn_is_adjacent_to_right_shift(self):
+        shift, fn = self.keys["SW58"], self.keys["SW64"]
+        self.assertEqual((shift["angle_deg"], fn["angle_deg"]), (0, 0))
+        self.assertAlmostEqual(shift["y_mm"], fn["y_mm"], delta=0.02)
+        # Adjacent keys are half the sum of their nominal widths apart.
+        spacing = PITCH * (shift["u"] + fn["u"]) / 2
+        self.assertAlmostEqual(fn["x_mm"] - shift["x_mm"], spacing, delta=0.05)
 
     def test_leads_reach_both_ends_and_pass_under_plate(self):
         outline = [(p["x_mm"], p["y_mm"]) for p in self.spec["board_outline"]]

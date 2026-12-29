@@ -93,7 +93,7 @@ def allKeys : List KeySpec :=
   , { ref := "SW59", diodeRef := "D59", widthQtrU := 4, center := { x := 269350, y := 101060 }, angle := .deg0, row := 6, col := 8 }
   , { ref := "SW60", diodeRef := "D60", widthQtrU := 4, center := { x := -6840, y := 121810 }, angle := .deg0, row := 7, col := 0 }
   , { ref := "SW63", diodeRef := "D63", widthQtrU := 4, center := { x := 291550, y := 44080 }, angle := .deg0, row := 7, col := 5 }
-  , { ref := "SW64", diodeRef := "D64", widthQtrU := 5, center := { x := 303493, y := 63060 }, angle := .deg0, row := 7, col := 6 }
+  , { ref := "SW64", diodeRef := "D64", widthQtrU := 5, center := { x := 293968, y := 63060 }, angle := .deg0, row := 7, col := 6 }
   , { ref := "SW65", diodeRef := "D65", widthQtrU := 9, center := { x := 288790, y := 82090 }, angle := .deg0, row := 7, col := 7 }
   , { ref := "SW66", diodeRef := "D66", widthQtrU := 6, center := { x := 293140, y := 101060 }, angle := .deg0, row := 7, col := 8 }
   , { ref := "SW67", diodeRef := "D67", widthQtrU := 8, center := { x := 281070, y := 120080 }, angle := .deg0, row := 7, col := 9 }
