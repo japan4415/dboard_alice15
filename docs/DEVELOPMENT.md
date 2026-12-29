@@ -55,7 +55,7 @@ uv pip install --python .venv/bin/python -r requirements.txt
 1. `mcad/generate_cad.py` のパラメータ（`WALL_MARGIN_MM`, `CORNER_FILLET_MM`, `compute_mounting_holes` 等）や形状生成ロジックを編集します。
 2. 新しい部品や壁構造を追加した場合は、必ず `assert_zero_interference(...)` を追加して OpenCASCADE の 3D 干渉チェック対象に含めてください。
 3. `./scripts/verify_all.sh` を実行し、出力された `.step` / `.stl` / `.glb` / `.dxf` / `.svg` を確認します。
-4. 第6段階では [K1 の操作位置](ARCHITECTURE.md#k1-のレバーと指の通り道)の回帰テストも実行します。旧開口との比較、可動域の両端、指がレバーの先端にしか触れない場合の検出は `uv run -m unittest discover -s mcad -v` で個別に確認できます。
+4. 第6段階ではプレート開口と [K1 の操作位置](ARCHITECTURE.md#k1-のレバーと指の通り道)の回帰テストも実行します。`uv run -m unittest discover -s mcad -v` で個別に確認できます。プレートは回転したキーの左右の開口と連結部について、材料の残りや削り過ぎを検出できるかを検査します。K1 は旧開口との比較、可動域の両端、指がレバーの先端にしか触れない場合の検出を確認します。
 
 ---
 
