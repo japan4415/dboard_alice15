@@ -6,7 +6,7 @@
 |---|---|
 | `discord_original.pretty` | ver.1 の MX/Alps スイッチ7種類、BLEMicroPro、電池ホルダー、電源・リセットスイッチの計11種類 |
 | `dboard_logo.pretty` | ver.1 の `logo_LED_v1`、`test_name`、`test_cresit` の3種類。名前は元データに準拠 |
-| `dboard_v4.pretty` | ver.4 の XIAO と KiCad 標準ライブラリ由来の8種類 |
+| `dboard_v4.pretty` | ver.4 の XIAO、KiCad 標準ライブラリ由来の8種類、C3 用の別名の計10ファイル |
 
 ## ver.1 の再抽出
 
@@ -37,9 +37,9 @@ XIAO は [Seeed の SMD ランド寸法](https://github.com/Seeed-Studio/OPL_Kic
 
 以下の8種類は [KiCad Footprint Libraries 9.0.2](https://gitlab.com/kicad/libraries/kicad-footprints/-/tree/9.0.2)（Debian `kicad-footprints 9.0.2-1`）を元にしています。外部の3Dモデル参照は削除しました。
 
-- `Button_Switch_SMD:SW_SPDT_PCM12` を基に、K1 の本体中心を原点、レバーを左向きにした `SW_SPDT_PCM12_Left` を作成しました。基板端を越えるレバーのシルクを除き、F.Fab の外形は維持しました。
-- `Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal` は固定金具2個を無番号にし、形状とペースト層を維持しました。
-- `Capacitor_SMD:C_0603_1608Metric`
+- `Button_Switch_SMD:SW_SPDT_PCM12` を基に、K1 の本体中心を原点、レバーを左向きにした `SW_SPDT_PCM12_Left` を作成しました。基板端を越えるレバーのシルクを除き、F.Fab の外形は維持しました。干渉検査には [MSK12C02 の寸法図](https://www.lcsc.com/datasheet/C431540.pdf) に合わせて固定金具を含む 2.8 × 8.0 mm の範囲を使います。
+- `Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal` は固定金具2個を無番号にし、形状とペースト層を維持しました。J2 の干渉検査は原点から固定金具のパッドまでを含む 8.2 × 9.2 mm の範囲を使います。[部品図](https://www.lcsc.com/datasheet/C54582899.pdf) の高さ 5.6 mm は Z 方向です。
+- `Capacitor_SMD:C_0603_1608Metric` は C1・C2（100 nF）用です。atopile 0.2 は同じフットプリントの部品に先頭の型番を割り当てるため、C3（1 µF）には同じ形状を `C_0603_1608Metric_Bulk` として同梱しました。第3段階で両者のランド形状を照合します。
 - `Resistor_SMD:R_0603_1608Metric`
 - `Diode_SMD:D_SOD-123`
 - `LED_SMD:LED_0603_1608Metric`

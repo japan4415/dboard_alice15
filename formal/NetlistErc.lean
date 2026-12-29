@@ -308,11 +308,17 @@ def runAllErc (nl : Netlist) : IO Bool := do
       pinOnNet nl "mcu.u1" (toString b.padNum) b.netName
     else
       true
+  let resistorFp := "dboard_v4:R_0603_1608Metric"
+  let capFp := "dboard_v4:C_0603_1608Metric"
+  let bulkFp := capFp ++ "_Bulk"
+  let hasPart := fun path mpn fp => nl.comps.any (fun c =>
+    c.atoPath == path && c.part == mpn && c.footprint == fp)
   let ssotPassivesOk :=
-    DboardAlice15.allResistors.all (fun r => (refOf nl r.ref).isSome) &&
-    DboardAlice15.allCapacitors.all (fun c => (refOf nl c.ref).isSome) &&
-    (nl.comps.filter (fun c => c.footprint == "dboard_v4:R_0603_1608Metric")).length == DboardAlice15.allResistors.length &&
-    (nl.comps.filter (fun c => c.footprint == "dboard_v4:C_0603_1608Metric")).length == DboardAlice15.allCapacitors.length
+    DboardAlice15.allResistors.all (fun r => hasPart r.ref r.mpn resistorFp) &&
+    DboardAlice15.allCapacitors.all (fun c =>
+      hasPart c.ref c.mpn (if c.ref == "c_vdd_bulk" then bulkFp else capFp)) &&
+    (nl.comps.filter (fun c => c.footprint == resistorFp)).length == DboardAlice15.allResistors.length &&
+    (nl.comps.filter (fun c => c.footprint == capFp || c.footprint == bulkFp)).length == DboardAlice15.allCapacitors.length
   let bomOk := nl.comps.all (fun c => c.footprint != "" && c.part != "")
   allOk := (← runCheck s!"Sec 8/10| ERC-12: All 65 matrix paths, 8 XIAO row pins, 4 SSOT R/C sync & {nl.comps.length} BOM footprints valid"
     (matrixOk && mcuRowOk && ssotPassivesOk && bomOk)) && allOk

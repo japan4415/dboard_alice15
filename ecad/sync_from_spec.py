@@ -57,6 +57,7 @@ def main() -> None:
         # atopile 0.2 groups the BOM by MPN alone. Give each mechanical
         # variant a distinct internal part name so widths cannot be mixed.
         lines.append(f'    {cell_name}.sw.mpn = "MX-ALPS-SW-{u_str}"')
+        lines.append(f'    {cell_name}.sw.description = "MX/Alps {u_str}"')
         lines.append(f'    {cell_name}.sw.footprint = "discord_original:Switch_MX_Alps_{u_str}"')
         lines.append(f"    col{k['col']} ~ {cell_name}.col")
         lines.append(f"    {cell_name}.row ~ row{k['row']}")

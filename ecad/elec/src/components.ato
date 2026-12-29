@@ -4,6 +4,7 @@
 # Matrix:   8 rows (XIAO D0..D7) x 10 cols (2x 74HC595D), 65 keys with 1N4148W diodes (col2row, RMK Hc595Matrix native)
 
 component XIAO_nRF52840:
+    description = "XIAO nRF52840"
     designator_prefix = "U"
     designator = ""
     footprint = "dboard_v4:Seeed_Studio_XIAO_nRF52840_Castellated"
@@ -25,11 +26,12 @@ component XIAO_nRF52840:
     signal v3v3 ~ pin 12
     signal gnd ~ pin 13
     signal v5v ~ pin 14
-    # Underside battery pads (pins 15..16, accessed via large plated vias / bottom pads)
+    # U1 underside battery contacts mate with two SMD lands on the parent PCB.
     signal bat_pos ~ pin 15
     signal bat_neg ~ pin 16
 
 component ShiftReg74HC595:
+    description = "74HC595D"
     designator_prefix = "U"
     designator = ""
     footprint = "dboard_v4:SOIC-16_3.9x9.9mm_P1.27mm"
@@ -53,6 +55,7 @@ component ShiftReg74HC595:
     signal vcc ~ pin 16
 
 component JST_PH_2P:
+    description = "XY-S2B-PH-SM4-TB"
     designator_prefix = "J"
     designator = ""
     footprint = "dboard_v4:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal"
@@ -63,6 +66,7 @@ component JST_PH_2P:
     signal plus ~ pin 2
 
 component SlideSwitchMSK12C02:
+    description = "MSK12C02"
     designator_prefix = "K"
     designator = ""
     footprint = "dboard_v4:SW_SPDT_PCM12_Left"
@@ -73,6 +77,7 @@ component SlideSwitchMSK12C02:
     signal b ~ pin 3
 
 component SwitchMXAlps:
+    description = "MX/Alps"
     designator_prefix = "SW"
     designator = ""
     footprint = "discord_original:Switch_MX_Alps_1U"
@@ -81,6 +86,7 @@ component SwitchMXAlps:
     signal p2 ~ pin 2
 
 component Diode1N4148W:
+    description = "1N4148W"
     designator_prefix = "D"
     designator = ""
     footprint = "dboard_v4:D_SOD-123"
@@ -90,6 +96,7 @@ component Diode1N4148W:
     signal anode ~ pin 2
 
 component LogoLED:
+    description = "KT-0603R"
     designator_prefix = "D"
     designator = ""
     footprint = "dboard_v4:LED_0603_1608Metric"
@@ -99,6 +106,7 @@ component LogoLED:
     signal anode ~ pin 2
 
 component TestPointSMD:
+    description = "TP-1.0MM"
     designator_prefix = "TP"
     designator = ""
     footprint = "dboard_v4:TestPoint_Pad_D1.0mm"
@@ -107,6 +115,7 @@ component TestPointSMD:
     signal pad ~ pin 1
 
 component Resistor0603:
+    description = ""
     designator_prefix = "R"
     designator = ""
     footprint = "dboard_v4:R_0603_1608Metric"
@@ -119,6 +128,7 @@ component Resistor0603:
 component Capacitor0603:
     designator_prefix = "C"
     designator = ""
+    description = ""
     footprint = "dboard_v4:C_0603_1608Metric"
     mpn = ""
     lcsc_id = ""
@@ -167,10 +177,12 @@ module ShiftRegisterColDriver:
     c_u3.designator = "C2"
 
     c_u2.mpn = "CC0603KRX7R9BB104"
+    c_u2.description = "100nF"
     c_u2.lcsc_id = "C14663"
     c_u2.value = 100nF +/- 10%
 
     c_u3.mpn = "CC0603KRX7R9BB104"
+    c_u3.description = "100nF"
     c_u3.lcsc_id = "C14663"
     c_u3.value = 100nF +/- 10%
 
@@ -237,6 +249,7 @@ module LogoLEDIndicator:
     d68.designator = "D68"
 
     r1.mpn = "0603WAF3300T5E"
+    r1.description = "330R"
     r1.lcsc_id = "C23138"
     r1.value = 330ohm +/- 1%
 

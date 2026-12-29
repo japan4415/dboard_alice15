@@ -21,8 +21,10 @@ def children(expr, tag):
 
 
 def child(expr, tag):
-    (node,) = children(expr, tag)
-    return node
+    matches = children(expr, tag)
+    if len(matches) != 1:
+        raise ValueError(f"Expected one {tag} in {expr[0]}, found {len(matches)}")
+    return matches[0]
 
 
 def field(expr, tag):
@@ -94,6 +96,24 @@ def load_footprints():
             check(pad_geometry(module) == pad_geometry(fp), f"Changed legacy pads: {fid}")
             check(polygons(module) == polygons(fp), f"Changed graphics: {fid}")
     return footprints
+
+
+def check_connector_envelope(spec, fp):
+    """The connector's asymmetric housing and both mounting tabs must fit its CAD envelope."""
+    j2 = next(c for c in spec["components"] if c["ref"] == "J2")
+    half_w, half_h = j2["width_mm"] / 2, j2["height_mm"] / 2
+    for line in children(fp, "fp_line"):
+        if field(line, "layer") == "F.Fab":
+            for end in ("start", "end"):
+                _, x, y = child(line, end)
+                check(abs(x) <= half_w and abs(y) <= half_h, "J2 housing outside CAD envelope")
+    for pad in children(fp, "pad"):
+        _, x, y = child(pad, "at")
+        _, w, h = child(pad, "size")
+        check(
+            abs(x) + w / 2 <= half_w + 1e-9 and abs(y) + h / 2 <= half_h + 1e-9,
+            "J2 pad outside CAD envelope",
+        )
 
 
 def check_left_edge(spec, footprints, references):
@@ -191,6 +211,7 @@ def verify():
         for part in children(child(netlist, "libparts"), "libpart")
     }
     actual = {}
+    bom_expected = {}
     for comp in children(child(netlist, "components"), "comp"):
         ref = field(comp, "ref")
         path = field(child(comp, "sheetpath"), "names").rsplit("::", 1)[-1]
@@ -200,10 +221,18 @@ def verify():
         pads = {str(pad[1]) for pad in children(footprints[fid], "pad")} - {""}
         part = field(child(comp, "libsource"), "part")
         check(pads == pins[part], f"{ref}: {fid} pads {pads} do not match {part} pins {pins[part]}")
+        value = field(comp, "value")
+        check(value not in ("", "?"), f"{ref}: missing KiCad value")
+        bom_expected[ref] = (fid, part, value)
         actual[ref] = fid
     check(not expected, f"Missing components: {expected}")
     check_left_edge(spec, footprints, actual)
     check_rf_keepout(spec, footprints[actual["U1"]])
+    check_connector_envelope(spec, footprints[actual["J2"]])
+    check(
+        pad_geometry(footprints[actual["C1"]]) == pad_geometry(footprints[actual["C3"]]),
+        "C3 must use the same 0603 lands as C1",
+    )
     # BAT1 is the plug-in battery. Only its connector belongs to the PCB.
     pcb_refs = {c["ref"] for c in spec["components"] if c["ref"] != "BAT1"}
     check(pcb_refs <= actual.keys(), f"Missing spec references: {pcb_refs - actual.keys()}")
@@ -211,14 +240,15 @@ def verify():
         fid = f"discord_original:Switch_MX_Alps_{key['u']:g}U"
         check(actual[key["ref"]] == fid, f"{key['ref']}: expected {fid}")
 
-    remaining = actual.copy()
     with (ECAD / "build/default.csv").open(newline="", encoding="utf-8") as file:
         for row in csv.DictReader(file):
+            # atopile 0.2 writes the MPN into the column named LCSC.
+            item = (row["Footprint"], row["LCSC"], row["Comment"])
             for ref in row["Designator"].split(","):
                 check(
-                    remaining.pop(ref, None) == row["Footprint"], f"BOM/netlist mismatch or duplicate: {ref}"
+                    bom_expected.pop(ref, None) == item, f"BOM/netlist mismatch or duplicate: {ref}"
                 )
-    check(not remaining, f"Missing BOM references: {sorted(remaining)}")
+    check(not bom_expected, f"Missing BOM references: {sorted(bom_expected)}")
     print(
         f"[ecad] {len(actual)} BOM/netlist references and {len(footprints)} local KiCad footprints verified"
     )

@@ -19,6 +19,9 @@ module DboardAlice15:
 
     c_vdd_bulk = new Capacitor0603
     c_vdd_bulk.designator = "C3"
+    # atopile 0.2 shares one netlist libpart (including its MPN) per footprint ID.
+    c_vdd_bulk.footprint = "dboard_v4:C_0603_1608Metric_Bulk"
+    c_vdd_bulk.description = "1uF"
     c_vdd_bulk.mpn = "CL10A105KB8NNNC"
     c_vdd_bulk.lcsc_id = "C15849"
     c_vdd_bulk.value = 1uF +/- 10%
