@@ -77,6 +77,17 @@ class BoardChecks(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "spi_sck"):
             self.check_board(board)
 
+    def test_unused_output_rejects_leftover_copper(self):
+        code = next(n[1] for n in children(self.board, "net") if n[2] == "q2")
+        for kind in ("segment", "via", "zone"):
+            with self.subTest(kind=kind):
+                leftover = deepcopy(children(self.board, kind)[0])
+                child(leftover, "net")[1] = code
+                if kind == "zone":
+                    child(leftover, "net_name")[1] = "q2"
+                with self.assertRaisesRegex(ValueError, "Copper on isolated pins.*q2"):
+                    self.check_board([*self.board, leftover])
+
     def test_small_part_envelope(self):
         spec = deepcopy(self.spec)
         next(p for p in spec["pcb_placements"] if p["ref"] == "C3")["width_mm"] = 2.4

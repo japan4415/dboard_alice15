@@ -72,7 +72,19 @@ def check_copper(board, nets, pins):
         for kind in ("segment", "arc")
         for track in children(board, kind)
     }
-    required = {name for name, count in Counter(pins.values()).items() if count > 1}
+    # A netlist with the correct isolated outputs can still leave stubs or vias
+    # on those pins in the PCB. All single-pin nets here are intentional NCs.
+    counts = Counter(pins.values())
+    isolated = {name for name, count in counts.items() if count == 1}
+    copper = routed | {
+        nets[child(item, "net")[1]]
+        for kind in ("via", "zone")
+        for item in children(board, kind)
+        if not children(item, "keepout")
+    }
+    unexpected = isolated & copper
+    check(not unexpected, f"Copper on isolated pins: {sorted(unexpected)}")
+    required = {name for name, count in counts.items() if count > 1}
     missing = required - routed - {"gnd"}
     check(not missing, f"Nets missing tracks: {sorted(missing)}")
 
