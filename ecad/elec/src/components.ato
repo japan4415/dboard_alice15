@@ -4,7 +4,9 @@
 # Matrix:   8 rows (XIAO D0..D7) x 10 cols (2x 74HC595D), 65 keys with 1N4148W diodes (col2row, RMK Hc595Matrix native)
 
 component XIAO_nRF52840:
-    footprint = "Module:Seeed_Studio_XIAO_nRF52840_Castellated"
+    designator_prefix = "U"
+    designator = ""
+    footprint = "dboard_v4:Seeed_Studio_XIAO_nRF52840_Castellated"
     mpn = "102010448"
     lcsc_id = "C17209540"  # In-stock Economic PCBA ($10.77) OR hand-solder Akizuki TELEC 211-220207 (¥1,780)
     # Left castellated row (pins 1..7)
@@ -28,7 +30,9 @@ component XIAO_nRF52840:
     signal bat_neg ~ pin 16
 
 component ShiftReg74HC595:
-    footprint = "Package_SO:SOIC-16_3.9x9.9mm_P1.27mm"
+    designator_prefix = "U"
+    designator = ""
+    footprint = "dboard_v4:SOIC-16_3.9x9.9mm_P1.27mm"
     mpn = "74HC595D"
     lcsc_id = "C5947"  # JLCPCB Basic ($0 feeder fee)
     signal q1 ~ pin 1
@@ -49,7 +53,9 @@ component ShiftReg74HC595:
     signal vcc ~ pin 16
 
 component JST_PH_2P:
-    footprint = "Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal"
+    designator_prefix = "J"
+    designator = ""
+    footprint = "dboard_v4:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal"
     mpn = "XY-S2B-PH-SM4-TB"
     lcsc_id = "C54582899"  # SMD right-angle 2.0mm PH, Min Qty 1, Economic PCBA OK
     # Seeed Studio / Adafruit / Switch Science / Akizuki 1S LiPo convention: Pin 1 = GND (black), Pin 2 = VBAT+ (red)
@@ -57,7 +63,9 @@ component JST_PH_2P:
     signal plus ~ pin 2
 
 component SlideSwitchMSK12C02:
-    footprint = "Button_Switch_SMD:SW_SPDT_PCM12"
+    designator_prefix = "K"
+    designator = ""
+    footprint = "dboard_v4:SW_SPDT_PCM12"
     mpn = "MSK12C02"
     lcsc_id = "C431540"  # Left-edge battery cut-off switch, Min Qty 1, Economic PCBA OK
     signal a ~ pin 1
@@ -65,33 +73,43 @@ component SlideSwitchMSK12C02:
     signal b ~ pin 3
 
 component SwitchMXAlps:
+    designator_prefix = "SW"
+    designator = ""
     footprint = "discord_original:Switch_MX_Alps_1U"
     mpn = "MX-ALPS-SW"
     signal p1 ~ pin 1
     signal p2 ~ pin 2
 
 component Diode1N4148W:
-    footprint = "Diode_SMD:D_SOD-123"
+    designator_prefix = "D"
+    designator = ""
+    footprint = "dboard_v4:D_SOD-123"
     mpn = "1N4148W"
     lcsc_id = "C81598"  # JLCPCB Basic
     signal cathode ~ pin 1
     signal anode ~ pin 2
 
 component LogoLED:
-    footprint = "LED_SMD:LED_0603_1608Metric"
+    designator_prefix = "D"
+    designator = ""
+    footprint = "dboard_v4:LED_0603_1608Metric"
     mpn = "KT-0603R"
     lcsc_id = "C2286"  # JLCPCB Basic
     signal cathode ~ pin 1
     signal anode ~ pin 2
 
 component TestPointSMD:
-    footprint = "TestPoint:TestPoint_Pad_D1.0mm"
+    designator_prefix = "TP"
+    designator = ""
+    footprint = "dboard_v4:TestPoint_Pad_D1.0mm"
     mpn = "TP-1.0MM"
     lcsc_id = "TP-1MM"
     signal pad ~ pin 1
 
 component Resistor0603:
-    footprint = "Resistor_SMD:R_0603_1608Metric"
+    designator_prefix = "R"
+    designator = ""
+    footprint = "dboard_v4:R_0603_1608Metric"
     mpn = ""
     lcsc_id = ""
     value: resistance
@@ -99,7 +117,9 @@ component Resistor0603:
     signal p2 ~ pin 2
 
 component Capacitor0603:
-    footprint = "Capacitor_SMD:C_0603_1608Metric"
+    designator_prefix = "C"
+    designator = ""
+    footprint = "dboard_v4:C_0603_1608Metric"
     mpn = ""
     lcsc_id = ""
     value: capacitance
@@ -138,9 +158,13 @@ module ShiftRegisterColDriver:
     signal led_q10
 
     u2 = new ShiftReg74HC595
+    u2.designator = "U2"
     u3 = new ShiftReg74HC595
+    u3.designator = "U3"
     c_u2 = new Capacitor0603
+    c_u2.designator = "C1"
     c_u3 = new Capacitor0603
+    c_u3.designator = "C2"
 
     c_u2.mpn = "CC0603KRX7R9BB104"
     c_u2.lcsc_id = "C14663"
@@ -194,7 +218,9 @@ module BatteryPowerSwitch:
     signal gnd
 
     j2 = new JST_PH_2P
+    j2.designator = "J2"
     k1 = new SlideSwitchMSK12C02
+    k1.designator = "K1"
 
     j2.minus ~ gnd
     j2.plus ~ k1.com
@@ -206,7 +232,9 @@ module LogoLEDIndicator:
     signal gnd
 
     r1 = new Resistor0603
+    r1.designator = "R1"
     d68 = new LogoLED
+    d68.designator = "D68"
 
     r1.mpn = "0603WAF3300T5E"
     r1.lcsc_id = "C23138"
@@ -229,10 +257,15 @@ module PowerTestPoints:
     signal gnd
 
     tp_vbus = new TestPointSMD
+    tp_vbus.designator = "TP1"
     tp_vdd = new TestPointSMD
+    tp_vdd.designator = "TP2"
     tp_vbat = new TestPointSMD
+    tp_vbat.designator = "TP3"
     tp_gnd1 = new TestPointSMD
+    tp_gnd1.designator = "TP4"
     tp_gnd2 = new TestPointSMD
+    tp_gnd2.designator = "TP5"
 
     vbus ~ tp_vbus.pad
     vdd ~ tp_vdd.pad

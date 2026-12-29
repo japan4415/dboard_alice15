@@ -24,262 +24,457 @@ module VerifiedKeyMatrix:
     signal col9
 
     k_sw1 = new KeyCell
+    k_sw1.sw.designator = "SW1"
+    k_sw1.d.designator = "D1"
+    k_sw1.sw.mpn = "MX-ALPS-SW-1U"
     k_sw1.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col0 ~ k_sw1.col
     k_sw1.row ~ row0
     k_sw2 = new KeyCell
+    k_sw2.sw.designator = "SW2"
+    k_sw2.d.designator = "D2"
+    k_sw2.sw.mpn = "MX-ALPS-SW-1U"
     k_sw2.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col1 ~ k_sw2.col
     k_sw2.row ~ row0
     k_sw3 = new KeyCell
+    k_sw3.sw.designator = "SW3"
+    k_sw3.d.designator = "D3"
+    k_sw3.sw.mpn = "MX-ALPS-SW-1U"
     k_sw3.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col2 ~ k_sw3.col
     k_sw3.row ~ row0
     k_sw4 = new KeyCell
+    k_sw4.sw.designator = "SW4"
+    k_sw4.d.designator = "D4"
+    k_sw4.sw.mpn = "MX-ALPS-SW-1U"
     k_sw4.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col3 ~ k_sw4.col
     k_sw4.row ~ row0
     k_sw5 = new KeyCell
+    k_sw5.sw.designator = "SW5"
+    k_sw5.d.designator = "D5"
+    k_sw5.sw.mpn = "MX-ALPS-SW-2.75U"
     k_sw5.sw.footprint = "discord_original:Switch_MX_Alps_2.75U"
     col4 ~ k_sw5.col
     k_sw5.row ~ row0
     k_sw6 = new KeyCell
+    k_sw6.sw.designator = "SW6"
+    k_sw6.d.designator = "D6"
+    k_sw6.sw.mpn = "MX-ALPS-SW-2.75U"
     k_sw6.sw.footprint = "discord_original:Switch_MX_Alps_2.75U"
     col5 ~ k_sw6.col
     k_sw6.row ~ row0
     k_sw7 = new KeyCell
+    k_sw7.sw.designator = "SW7"
+    k_sw7.d.designator = "D7"
+    k_sw7.sw.mpn = "MX-ALPS-SW-1U"
     k_sw7.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col6 ~ k_sw7.col
     k_sw7.row ~ row0
     k_sw8 = new KeyCell
+    k_sw8.sw.designator = "SW8"
+    k_sw8.d.designator = "D8"
+    k_sw8.sw.mpn = "MX-ALPS-SW-1U"
     k_sw8.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col7 ~ k_sw8.col
     k_sw8.row ~ row0
     k_sw9 = new KeyCell
+    k_sw9.sw.designator = "SW9"
+    k_sw9.d.designator = "D9"
+    k_sw9.sw.mpn = "MX-ALPS-SW-1U"
     k_sw9.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col8 ~ k_sw9.col
     k_sw9.row ~ row0
     k_sw10 = new KeyCell
+    k_sw10.sw.designator = "SW10"
+    k_sw10.d.designator = "D10"
+    k_sw10.sw.mpn = "MX-ALPS-SW-1U"
     k_sw10.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col9 ~ k_sw10.col
     k_sw10.row ~ row0
     k_sw11 = new KeyCell
+    k_sw11.sw.designator = "SW11"
+    k_sw11.d.designator = "D11"
+    k_sw11.sw.mpn = "MX-ALPS-SW-1U"
     k_sw11.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col0 ~ k_sw11.col
     k_sw11.row ~ row1
     k_sw12 = new KeyCell
+    k_sw12.sw.designator = "SW12"
+    k_sw12.d.designator = "D12"
+    k_sw12.sw.mpn = "MX-ALPS-SW-1U"
     k_sw12.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col1 ~ k_sw12.col
     k_sw12.row ~ row1
     k_sw13 = new KeyCell
+    k_sw13.sw.designator = "SW13"
+    k_sw13.d.designator = "D13"
+    k_sw13.sw.mpn = "MX-ALPS-SW-1U"
     k_sw13.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col2 ~ k_sw13.col
     k_sw13.row ~ row1
     k_sw14 = new KeyCell
+    k_sw14.sw.designator = "SW14"
+    k_sw14.d.designator = "D14"
+    k_sw14.sw.mpn = "MX-ALPS-SW-1U"
     k_sw14.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col3 ~ k_sw14.col
     k_sw14.row ~ row1
     k_sw15 = new KeyCell
+    k_sw15.sw.designator = "SW15"
+    k_sw15.d.designator = "D15"
+    k_sw15.sw.mpn = "MX-ALPS-SW-1U"
     k_sw15.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col6 ~ k_sw15.col
     k_sw15.row ~ row1
     k_sw16 = new KeyCell
+    k_sw16.sw.designator = "SW16"
+    k_sw16.d.designator = "D16"
+    k_sw16.sw.mpn = "MX-ALPS-SW-1U"
     k_sw16.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col7 ~ k_sw16.col
     k_sw16.row ~ row1
     k_sw17 = new KeyCell
+    k_sw17.sw.designator = "SW17"
+    k_sw17.d.designator = "D17"
+    k_sw17.sw.mpn = "MX-ALPS-SW-1U"
     k_sw17.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col8 ~ k_sw17.col
     k_sw17.row ~ row1
     k_sw18 = new KeyCell
+    k_sw18.sw.designator = "SW18"
+    k_sw18.d.designator = "D18"
+    k_sw18.sw.mpn = "MX-ALPS-SW-1U"
     k_sw18.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col9 ~ k_sw18.col
     k_sw18.row ~ row1
     k_sw19 = new KeyCell
+    k_sw19.sw.designator = "SW19"
+    k_sw19.d.designator = "D19"
+    k_sw19.sw.mpn = "MX-ALPS-SW-1U"
     k_sw19.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col0 ~ k_sw19.col
     k_sw19.row ~ row2
     k_sw20 = new KeyCell
+    k_sw20.sw.designator = "SW20"
+    k_sw20.d.designator = "D20"
+    k_sw20.sw.mpn = "MX-ALPS-SW-1U"
     k_sw20.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col1 ~ k_sw20.col
     k_sw20.row ~ row2
     k_sw21 = new KeyCell
+    k_sw21.sw.designator = "SW21"
+    k_sw21.d.designator = "D21"
+    k_sw21.sw.mpn = "MX-ALPS-SW-1U"
     k_sw21.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col2 ~ k_sw21.col
     k_sw21.row ~ row2
     k_sw22 = new KeyCell
+    k_sw22.sw.designator = "SW22"
+    k_sw22.d.designator = "D22"
+    k_sw22.sw.mpn = "MX-ALPS-SW-1U"
     k_sw22.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col3 ~ k_sw22.col
     k_sw22.row ~ row2
     k_sw23 = new KeyCell
+    k_sw23.sw.designator = "SW23"
+    k_sw23.d.designator = "D23"
+    k_sw23.sw.mpn = "MX-ALPS-SW-1.25U"
     k_sw23.sw.footprint = "discord_original:Switch_MX_Alps_1.25U"
     col4 ~ k_sw23.col
     k_sw23.row ~ row2
     k_sw24 = new KeyCell
+    k_sw24.sw.designator = "SW24"
+    k_sw24.d.designator = "D24"
+    k_sw24.sw.mpn = "MX-ALPS-SW-1.25U"
     k_sw24.sw.footprint = "discord_original:Switch_MX_Alps_1.25U"
     col5 ~ k_sw24.col
     k_sw24.row ~ row2
     k_sw25 = new KeyCell
+    k_sw25.sw.designator = "SW25"
+    k_sw25.d.designator = "D25"
+    k_sw25.sw.mpn = "MX-ALPS-SW-1U"
     k_sw25.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col6 ~ k_sw25.col
     k_sw25.row ~ row2
     k_sw26 = new KeyCell
+    k_sw26.sw.designator = "SW26"
+    k_sw26.d.designator = "D26"
+    k_sw26.sw.mpn = "MX-ALPS-SW-1U"
     k_sw26.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col7 ~ k_sw26.col
     k_sw26.row ~ row2
     k_sw27 = new KeyCell
+    k_sw27.sw.designator = "SW27"
+    k_sw27.d.designator = "D27"
+    k_sw27.sw.mpn = "MX-ALPS-SW-1U"
     k_sw27.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col8 ~ k_sw27.col
     k_sw27.row ~ row2
     k_sw28 = new KeyCell
+    k_sw28.sw.designator = "SW28"
+    k_sw28.d.designator = "D28"
+    k_sw28.sw.mpn = "MX-ALPS-SW-1U"
     k_sw28.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col9 ~ k_sw28.col
     k_sw28.row ~ row2
     k_sw29 = new KeyCell
+    k_sw29.sw.designator = "SW29"
+    k_sw29.d.designator = "D29"
+    k_sw29.sw.mpn = "MX-ALPS-SW-1U"
     k_sw29.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col0 ~ k_sw29.col
     k_sw29.row ~ row3
     k_sw30 = new KeyCell
+    k_sw30.sw.designator = "SW30"
+    k_sw30.d.designator = "D30"
+    k_sw30.sw.mpn = "MX-ALPS-SW-1U"
     k_sw30.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col1 ~ k_sw30.col
     k_sw30.row ~ row3
     k_sw31 = new KeyCell
+    k_sw31.sw.designator = "SW31"
+    k_sw31.d.designator = "D31"
+    k_sw31.sw.mpn = "MX-ALPS-SW-1U"
     k_sw31.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col2 ~ k_sw31.col
     k_sw31.row ~ row3
     k_sw32 = new KeyCell
+    k_sw32.sw.designator = "SW32"
+    k_sw32.d.designator = "D32"
+    k_sw32.sw.mpn = "MX-ALPS-SW-1U"
     k_sw32.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col3 ~ k_sw32.col
     k_sw32.row ~ row3
     k_sw33 = new KeyCell
+    k_sw33.sw.designator = "SW33"
+    k_sw33.d.designator = "D33"
+    k_sw33.sw.mpn = "MX-ALPS-SW-1U"
     k_sw33.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col6 ~ k_sw33.col
     k_sw33.row ~ row3
     k_sw34 = new KeyCell
+    k_sw34.sw.designator = "SW34"
+    k_sw34.d.designator = "D34"
+    k_sw34.sw.mpn = "MX-ALPS-SW-1U"
     k_sw34.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col7 ~ k_sw34.col
     k_sw34.row ~ row3
     k_sw35 = new KeyCell
+    k_sw35.sw.designator = "SW35"
+    k_sw35.d.designator = "D35"
+    k_sw35.sw.mpn = "MX-ALPS-SW-1U"
     k_sw35.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col8 ~ k_sw35.col
     k_sw35.row ~ row3
     k_sw36 = new KeyCell
+    k_sw36.sw.designator = "SW36"
+    k_sw36.d.designator = "D36"
+    k_sw36.sw.mpn = "MX-ALPS-SW-1U"
     k_sw36.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col9 ~ k_sw36.col
     k_sw36.row ~ row3
     k_sw37 = new KeyCell
+    k_sw37.sw.designator = "SW37"
+    k_sw37.d.designator = "D37"
+    k_sw37.sw.mpn = "MX-ALPS-SW-1U"
     k_sw37.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col0 ~ k_sw37.col
     k_sw37.row ~ row4
     k_sw38 = new KeyCell
+    k_sw38.sw.designator = "SW38"
+    k_sw38.d.designator = "D38"
+    k_sw38.sw.mpn = "MX-ALPS-SW-1U"
     k_sw38.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col6 ~ k_sw38.col
     k_sw38.row ~ row4
     k_sw39 = new KeyCell
+    k_sw39.sw.designator = "SW39"
+    k_sw39.d.designator = "D39"
+    k_sw39.sw.mpn = "MX-ALPS-SW-1U"
     k_sw39.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col7 ~ k_sw39.col
     k_sw39.row ~ row4
     k_sw40 = new KeyCell
+    k_sw40.sw.designator = "SW40"
+    k_sw40.d.designator = "D40"
+    k_sw40.sw.mpn = "MX-ALPS-SW-1U"
     k_sw40.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col8 ~ k_sw40.col
     k_sw40.row ~ row4
     k_sw41 = new KeyCell
+    k_sw41.sw.designator = "SW41"
+    k_sw41.d.designator = "D41"
+    k_sw41.sw.mpn = "MX-ALPS-SW-1U"
     k_sw41.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col9 ~ k_sw41.col
     k_sw41.row ~ row4
     k_sw42 = new KeyCell
+    k_sw42.sw.designator = "SW42"
+    k_sw42.d.designator = "D42"
+    k_sw42.sw.mpn = "MX-ALPS-SW-1U"
     k_sw42.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col0 ~ k_sw42.col
     k_sw42.row ~ row5
     k_sw43 = new KeyCell
+    k_sw43.sw.designator = "SW43"
+    k_sw43.d.designator = "D43"
+    k_sw43.sw.mpn = "MX-ALPS-SW-1U"
     k_sw43.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col1 ~ k_sw43.col
     k_sw43.row ~ row5
     k_sw44 = new KeyCell
+    k_sw44.sw.designator = "SW44"
+    k_sw44.d.designator = "D44"
+    k_sw44.sw.mpn = "MX-ALPS-SW-1U"
     k_sw44.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col2 ~ k_sw44.col
     k_sw44.row ~ row5
     k_sw45 = new KeyCell
+    k_sw45.sw.designator = "SW45"
+    k_sw45.d.designator = "D45"
+    k_sw45.sw.mpn = "MX-ALPS-SW-1U"
     k_sw45.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col3 ~ k_sw45.col
     k_sw45.row ~ row5
     k_sw46 = new KeyCell
+    k_sw46.sw.designator = "SW46"
+    k_sw46.d.designator = "D46"
+    k_sw46.sw.mpn = "MX-ALPS-SW-1.25U"
     k_sw46.sw.footprint = "discord_original:Switch_MX_Alps_1.25U"
     col4 ~ k_sw46.col
     k_sw46.row ~ row5
     k_sw47 = new KeyCell
+    k_sw47.sw.designator = "SW47"
+    k_sw47.d.designator = "D47"
+    k_sw47.sw.mpn = "MX-ALPS-SW-1U"
     k_sw47.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col5 ~ k_sw47.col
     k_sw47.row ~ row5
     k_sw48 = new KeyCell
+    k_sw48.sw.designator = "SW48"
+    k_sw48.d.designator = "D48"
+    k_sw48.sw.mpn = "MX-ALPS-SW-1U"
     k_sw48.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col6 ~ k_sw48.col
     k_sw48.row ~ row5
     k_sw49 = new KeyCell
+    k_sw49.sw.designator = "SW49"
+    k_sw49.d.designator = "D49"
+    k_sw49.sw.mpn = "MX-ALPS-SW-1U"
     k_sw49.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col7 ~ k_sw49.col
     k_sw49.row ~ row5
     k_sw50 = new KeyCell
+    k_sw50.sw.designator = "SW50"
+    k_sw50.d.designator = "D50"
+    k_sw50.sw.mpn = "MX-ALPS-SW-1U"
     k_sw50.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col8 ~ k_sw50.col
     k_sw50.row ~ row5
     k_sw51 = new KeyCell
+    k_sw51.sw.designator = "SW51"
+    k_sw51.d.designator = "D51"
+    k_sw51.sw.mpn = "MX-ALPS-SW-1U"
     k_sw51.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col9 ~ k_sw51.col
     k_sw51.row ~ row5
     k_sw52 = new KeyCell
+    k_sw52.sw.designator = "SW52"
+    k_sw52.d.designator = "D52"
+    k_sw52.sw.mpn = "MX-ALPS-SW-1U"
     k_sw52.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col0 ~ k_sw52.col
     k_sw52.row ~ row6
     k_sw53 = new KeyCell
+    k_sw53.sw.designator = "SW53"
+    k_sw53.d.designator = "D53"
+    k_sw53.sw.mpn = "MX-ALPS-SW-1.5U"
     k_sw53.sw.footprint = "discord_original:Switch_MX_Alps_1.5U"
     col1 ~ k_sw53.col
     k_sw53.row ~ row6
     k_sw54 = new KeyCell
+    k_sw54.sw.designator = "SW54"
+    k_sw54.d.designator = "D54"
+    k_sw54.sw.mpn = "MX-ALPS-SW-1.75U"
     k_sw54.sw.footprint = "discord_original:Switch_MX_Alps_1.75U"
     col2 ~ k_sw54.col
     k_sw54.row ~ row6
     k_sw55 = new KeyCell
+    k_sw55.sw.designator = "SW55"
+    k_sw55.d.designator = "D55"
+    k_sw55.sw.mpn = "MX-ALPS-SW-2.25U"
     k_sw55.sw.footprint = "discord_original:Switch_MX_Alps_2.25U"
     col3 ~ k_sw55.col
     k_sw55.row ~ row6
     k_sw56 = new KeyCell
+    k_sw56.sw.designator = "SW56"
+    k_sw56.d.designator = "D56"
+    k_sw56.sw.mpn = "MX-ALPS-SW-1.25U"
     k_sw56.sw.footprint = "discord_original:Switch_MX_Alps_1.25U"
     col4 ~ k_sw56.col
     k_sw56.row ~ row6
     k_sw57 = new KeyCell
+    k_sw57.sw.designator = "SW57"
+    k_sw57.d.designator = "D57"
+    k_sw57.sw.mpn = "MX-ALPS-SW-1U"
     k_sw57.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col5 ~ k_sw57.col
     k_sw57.row ~ row6
     k_sw58 = new KeyCell
+    k_sw58.sw.designator = "SW58"
+    k_sw58.d.designator = "D58"
+    k_sw58.sw.mpn = "MX-ALPS-SW-1U"
     k_sw58.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col6 ~ k_sw58.col
     k_sw58.row ~ row6
     k_sw59 = new KeyCell
+    k_sw59.sw.designator = "SW59"
+    k_sw59.d.designator = "D59"
+    k_sw59.sw.mpn = "MX-ALPS-SW-1U"
     k_sw59.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col8 ~ k_sw59.col
     k_sw59.row ~ row6
     k_sw60 = new KeyCell
+    k_sw60.sw.designator = "SW60"
+    k_sw60.d.designator = "D60"
+    k_sw60.sw.mpn = "MX-ALPS-SW-1U"
     k_sw60.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col0 ~ k_sw60.col
     k_sw60.row ~ row7
     k_sw63 = new KeyCell
+    k_sw63.sw.designator = "SW63"
+    k_sw63.d.designator = "D63"
+    k_sw63.sw.mpn = "MX-ALPS-SW-1U"
     k_sw63.sw.footprint = "discord_original:Switch_MX_Alps_1U"
     col5 ~ k_sw63.col
     k_sw63.row ~ row7
     k_sw64 = new KeyCell
+    k_sw64.sw.designator = "SW64"
+    k_sw64.d.designator = "D64"
+    k_sw64.sw.mpn = "MX-ALPS-SW-1.75U"
     k_sw64.sw.footprint = "discord_original:Switch_MX_Alps_1.75U"
     col6 ~ k_sw64.col
     k_sw64.row ~ row7
     k_sw65 = new KeyCell
+    k_sw65.sw.designator = "SW65"
+    k_sw65.d.designator = "D65"
+    k_sw65.sw.mpn = "MX-ALPS-SW-2.25U"
     k_sw65.sw.footprint = "discord_original:Switch_MX_Alps_2.25U"
     col7 ~ k_sw65.col
     k_sw65.row ~ row7
     k_sw66 = new KeyCell
+    k_sw66.sw.designator = "SW66"
+    k_sw66.d.designator = "D66"
+    k_sw66.sw.mpn = "MX-ALPS-SW-1.5U"
     k_sw66.sw.footprint = "discord_original:Switch_MX_Alps_1.5U"
     col8 ~ k_sw66.col
     k_sw66.row ~ row7
     k_sw67 = new KeyCell
+    k_sw67.sw.designator = "SW67"
+    k_sw67.d.designator = "D67"
+    k_sw67.sw.mpn = "MX-ALPS-SW-2U"
     k_sw67.sw.footprint = "discord_original:Switch_MX_Alps_2U"
     col9 ~ k_sw67.col
     k_sw67.row ~ row7
@@ -287,6 +482,7 @@ module VerifiedKeyMatrix:
 module VerifiedMcuWiring:
     """Seeed Studio XIAO nRF52840 (14 castellated + 2 BAT pads) bindings verified by Lean 4."""
     u1 = new XIAO_nRF52840
+    u1.designator = "U1"
     signal gnd
     signal vdd
     signal vbus

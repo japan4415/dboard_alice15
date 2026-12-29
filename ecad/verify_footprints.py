@@ -1,0 +1,161 @@
+"""Cross-check the actual atopile exports and the project-local KiCad libraries."""
+
+import csv
+import json
+from collections import Counter
+from pathlib import Path
+
+import sexpdata
+
+ECAD = Path(__file__).resolve().parent
+ROOT = ECAD.parent
+
+
+def read(path: Path) -> list:
+    return sexpdata.loads(path.read_text(encoding="utf-8"))
+
+
+def children(expr, tag):
+    return [item for item in expr if isinstance(item, list) and str(item[0]) == tag]
+
+
+def child(expr, tag):
+    (node,) = children(expr, tag)
+    return node
+
+
+def field(expr, tag):
+    return str(child(expr, tag)[1])
+
+
+def check(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def pad_geometry(fp):
+    """Compare local coordinates, including the duplicate MX/Alps pads and NPTH drills."""
+    rotation = children(fp, "at")
+    angle = rotation[0][3] if rotation and len(rotation[0]) > 3 else 0
+
+    def geometry(pad):
+        at = child(pad, "at")
+        local_angle = ((at[3] if len(at) > 3 else 0) - angle) % 360
+        drills = children(pad, "drill")
+        layers = set(map(str, child(pad, "layers")[1:]))
+        if str(fp[0]) == "module" and str(pad[2]) == "np_thru_hole":
+            layers.discard("F.SilkS")
+        return (
+            str(pad[1]),
+            str(pad[2]),
+            str(pad[3]),
+            *at[1:3],
+            local_angle,
+            *child(pad, "size")[1:],
+            *(drills[0][1:] if drills else ()),
+            tuple(sorted(layers)),
+        )
+
+    return Counter(geometry(p) for p in children(fp, "pad"))
+
+
+def polygons(fp):
+    return Counter(
+        (field(poly, "layer"), tuple(tuple(xy[1:]) for xy in children(child(poly, "pts"), "xy")))
+        for poly in children(fp, "fp_poly")
+    )
+
+
+def load_footprints():
+    footprints = {}
+    for lib in children(read(ECAD / "fp-lib-table"), "lib"):
+        name = field(lib, "name")
+        directory = ECAD / "elec" / "footprints" / f"{name}.pretty"
+        expected = "${KIPRJMOD}/" + directory.relative_to(ECAD).as_posix()
+        check(field(lib, "uri") == expected and field(lib, "type") == "KiCad", f"Non-local library: {name}")
+        for path in directory.glob("*.kicad_mod"):
+            fp = read(path)
+            check(str(fp[0]) == "footprint" and fp[1] == path.stem, f"Wrong footprint name: {path}")
+            check(
+                not any(children(fp, tag) for tag in ("at", "path", "model", "sheetname", "sheetfile"))
+                and not any(children(p, "net") for p in children(fp, "pad")),
+                f"Board or model link: {path}",
+            )
+            footprints[f"{name}:{path.stem}"] = fp
+
+    # Each of the repeated, differently rotated board instances must still match.
+    board = read(ROOT / "dboard_alice15_ver.1.kicad_pcb")
+    for module in children(board, "module"):
+        fid = str(module[1])
+        if fid.startswith(("discord_original:", "dboard_logo:")):
+            check(fid in footprints, f"Missing legacy footprint: {fid}")
+            fp = footprints[fid]
+            check(pad_geometry(module) == pad_geometry(fp), f"Changed legacy pads: {fid}")
+            check(polygons(module) == polygons(fp), f"Changed graphics: {fid}")
+    return footprints
+
+
+def verify():
+    footprints = load_footprints()
+    spec = json.loads((ROOT / "spec/dboard_alice15.verified.json").read_text(encoding="utf-8"))
+    expected = {
+        "mcu.u1": "U1",
+        "shifter.u2": "U2",
+        "shifter.u3": "U3",
+        "pwr.k1": "K1",
+        "pwr.j2": "J2",
+        "led.d68": "D68",
+        "led.r1": "R1",
+        "shifter.c_u2": "C1",
+        "shifter.c_u3": "C2",
+        "c_vdd_bulk": "C3",
+        "tps.tp_vbus": "TP1",
+        "tps.tp_vdd": "TP2",
+        "tps.tp_vbat": "TP3",
+        "tps.tp_gnd1": "TP4",
+        "tps.tp_gnd2": "TP5",
+    }
+    for key in spec["keys"]:
+        base = "matrix.k_" + key["ref"].lower()
+        expected[base + ".sw"] = key["ref"]
+        expected[base + ".d"] = key["diode"]
+
+    netlist = read(ECAD / "build/default.net")
+    pins = {
+        field(part, "part"): {field(pin, "num") for pin in children(child(part, "pins"), "pin")}
+        for part in children(child(netlist, "libparts"), "libpart")
+    }
+    actual = {}
+    for comp in children(child(netlist, "components"), "comp"):
+        ref = field(comp, "ref")
+        path = field(child(comp, "sheetpath"), "names").rsplit("::", 1)[-1]
+        check(ref == expected.pop(path, None) and ref not in actual, f"Invalid reference: {path} -> {ref}")
+        fid = field(comp, "footprint")
+        check(fid in footprints, f"{ref}: unresolved footprint {fid}")
+        pads = {str(pad[1]) for pad in children(footprints[fid], "pad")} - {""}
+        part = field(child(comp, "libsource"), "part")
+        check(pads == pins[part], f"{ref}: {fid} pads {pads} do not match {part} pins {pins[part]}")
+        actual[ref] = fid
+    check(not expected, f"Missing components: {expected}")
+    # BAT1 is the plug-in battery. Only its connector belongs to the PCB.
+    pcb_refs = {c["ref"] for c in spec["components"] if c["ref"] != "BAT1"}
+    check(pcb_refs <= actual.keys(), f"Missing spec references: {pcb_refs - actual.keys()}")
+    for key in spec["keys"]:
+        fid = f"discord_original:Switch_MX_Alps_{key['u']:g}U"
+        check(actual[key["ref"]] == fid, f"{key['ref']}: expected {fid}")
+
+    remaining = actual.copy()
+    with (ECAD / "build/default.csv").open(newline="", encoding="utf-8") as file:
+        for row in csv.DictReader(file):
+            for ref in row["Designator"].split(","):
+                check(
+                    remaining.pop(ref, None) == row["Footprint"], f"BOM/netlist mismatch or duplicate: {ref}"
+                )
+    check(not remaining, f"Missing BOM references: {sorted(remaining)}")
+    print(
+        f"[ecad] {len(actual)} BOM/netlist references and {len(footprints)} local KiCad footprints verified"
+    )
+
+
+if __name__ == "__main__":
+    verify()

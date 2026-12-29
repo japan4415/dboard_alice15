@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Generate atopile 65-key 8x10 matrix & Seeed Studio XIAO nRF52840 wiring from Lean-verified spec JSON."""
 import json
 from pathlib import Path
@@ -52,6 +51,12 @@ def main() -> None:
         u = k["u"]
         u_str = f"{u:g}U"
         lines.append(f"    {cell_name} = new KeyCell")
+        # Preserve the original numbering (61 and 62 are deliberately absent).
+        lines.append(f'    {cell_name}.sw.designator = "{k["ref"]}"')
+        lines.append(f'    {cell_name}.d.designator = "{k["diode"]}"')
+        # atopile 0.2 groups the BOM by MPN alone. Give each mechanical
+        # variant a distinct internal part name so widths cannot be mixed.
+        lines.append(f'    {cell_name}.sw.mpn = "MX-ALPS-SW-{u_str}"')
         lines.append(f'    {cell_name}.sw.footprint = "discord_original:Switch_MX_Alps_{u_str}"')
         lines.append(f"    col{k['col']} ~ {cell_name}.col")
         lines.append(f"    {cell_name}.row ~ row{k['row']}")
@@ -61,6 +66,7 @@ def main() -> None:
         "module VerifiedMcuWiring:",
         '    """Seeed Studio XIAO nRF52840 (14 castellated + 2 BAT pads) bindings verified by Lean 4."""',
         "    u1 = new XIAO_nRF52840",
+        '    u1.designator = "U1"',
         "    signal gnd",
         "    signal vdd",
         "    signal vbus",

@@ -311,8 +311,8 @@ def runAllErc (nl : Netlist) : IO Bool := do
   let ssotPassivesOk :=
     DboardAlice15.allResistors.all (fun r => (refOf nl r.ref).isSome) &&
     DboardAlice15.allCapacitors.all (fun c => (refOf nl c.ref).isSome) &&
-    (nl.comps.filter (fun c => c.footprint == "Resistor_SMD:R_0603_1608Metric")).length == DboardAlice15.allResistors.length &&
-    (nl.comps.filter (fun c => c.footprint == "Capacitor_SMD:C_0603_1608Metric")).length == DboardAlice15.allCapacitors.length
+    (nl.comps.filter (fun c => c.footprint == "dboard_v4:R_0603_1608Metric")).length == DboardAlice15.allResistors.length &&
+    (nl.comps.filter (fun c => c.footprint == "dboard_v4:C_0603_1608Metric")).length == DboardAlice15.allCapacitors.length
   let bomOk := nl.comps.all (fun c => c.footprint != "" && c.part != "")
   allOk := (← runCheck s!"Sec 8/10| ERC-12: All 65 matrix paths, 8 XIAO row pins, 4 SSOT R/C sync & {nl.comps.length} BOM footprints valid"
     (matrixOk && mcuRowOk && ssotPassivesOk && bomOk)) && allOk

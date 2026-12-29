@@ -18,6 +18,7 @@ module DboardAlice15:
     tps = new PowerTestPoints
 
     c_vdd_bulk = new Capacitor0603
+    c_vdd_bulk.designator = "C3"
     c_vdd_bulk.mpn = "CL10A105KB8NNNC"
     c_vdd_bulk.lcsc_id = "C15849"
     c_vdd_bulk.value = 1uF +/- 10%

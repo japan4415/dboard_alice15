@@ -6,3 +6,7 @@ ecad/build/
 ecad/.ato/
 mcad/outputs/
 .DS_Store
+ecad/*.kicad_prl
+ecad/*.lck
+ecad/*-backups/
+ecad/fp-info-cache

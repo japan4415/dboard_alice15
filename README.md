@@ -58,6 +58,8 @@ uv pip install --python .venv/bin/python -r requirements.txt
 - `firmware/rmk/` — RMK（Rust / Embassy / Vial）プロジェクト（`Cargo.toml`, `keyboard.toml`, `vial.json`, `src/main.rs`）
 - `mcad/outputs/`（Git 管理外）— `bottom_case_print.stl`, `top_case_print.stl`, `switch_plate.{dxf,svg,step,stl}`, `full_assembly.{step,stl,glb}`
 
+KiCad 9 以降では [ver.4 のプロジェクト](ecad/dboard_alice15.kicad_pro) を開き、PCB エディターに `ecad/build/default.net` を取り込みます。全フットプリントを同梱しています。[初回の取り込み・更新手順と配置時の注意点](docs/DEVELOPMENT.md#kicad)を確認してください。ルート直下の基板と Gerber は ver.1 用です。
+
 ---
 
 ## ディレクトリ構成

@@ -1,0 +1,39 @@
+# KiCad フットプリントの出典と再生成
+
+[プロジェクトのライブラリテーブル](../../fp-lib-table) で次の3つを登録しています。通常のビルドと基板の編集には、ここに同梱したファイルを使います。
+
+| ライブラリ | 収録内容 |
+|---|---|
+| `discord_original.pretty` | ver.1 の MX/Alps スイッチ7種類、BLEMicroPro、電池ホルダー、電源・リセットスイッチの計11種類 |
+| `dboard_logo.pretty` | ver.1 の `logo_LED_v1`、`test_name`、`test_cresit` の3種類。名前は元データに準拠 |
+| `dboard_v4.pretty` | ver.4 の XIAO と KiCad 標準ライブラリ由来の8種類 |
+
+## ver.1 の再抽出
+
+[元の基板](../../../dboard_alice15_ver.1.kicad_pcb) を KiCad 9.0.2 の `pcbnew` で読み、同名の部品から回転角の絶対値が最小のものを選びました。位置・回転・ネットを初期化し、リファレンスを `REF**` に置き換えています。スイッチの非めっき穴からはマスクと重なる `F.SilkS` を除去し、パッドを持たないロゴは BOM・部品配置ファイルの対象外にしました。
+
+再抽出するときだけ、KiCad 9 の `pcbnew` をインポートできる Python が必要です。以下は Debian 13 の例です。リポジトリ直下から一時ディレクトリに出力し、既存ファイルと比較します。
+
+```bash
+out="$(mktemp -d)"
+uv run --no-project --python /usr/bin/python3 python ecad/extract_legacy_footprints.py "$out"
+diff -ru ecad/elec/footprints/discord_original.pretty "$out/discord_original.pretty"
+diff -ru ecad/elec/footprints/dboard_logo.pretty "$out/dboard_logo.pretty"
+```
+
+## ver.4 の部品
+
+XIAO は [Seeed の SMD ランド寸法](https://github.com/Seeed-Studio/OPL_Kicad_Library/blob/master/Seeed%20Studio%20XIAO%20Series%20Library/XIAO-nRF52840-SMD.kicad_mod) と [端子配置図（4ページ）](https://www.seeedstudio.com/blog/wp-content/uploads/2022/08/Seeed-Studio-XIAO-Series-Package-and-PCB-Design.pdf#page=4) を参照し、基板中央が原点、USB-C が上になるよう作成しました。端面の 1〜14 に加えて、メーカーの 19・20 を本設計の 15（BAT+）・16（BAT−）として収録しています。未使用のデバッグパッドと NFC パッドは省いています。
+
+以下の8種類は [KiCad Footprint Libraries 9.0.2](https://gitlab.com/kicad/libraries/kicad-footprints/-/tree/9.0.2)（Debian `kicad-footprints 9.0.2-1`）を元にしています。外部の3Dモデル参照は削除しました。
+
+- `Button_Switch_SMD:SW_SPDT_PCM12` は基板端を越えるレバーのシルクだけを除き、F.Fab の外形を維持しました。
+- `Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal` は固定金具2個を無番号にし、形状とペースト層を維持しました。
+- `Capacitor_SMD:C_0603_1608Metric`
+- `Resistor_SMD:R_0603_1608Metric`
+- `Diode_SMD:D_SOD-123`
+- `LED_SMD:LED_0603_1608Metric`
+- `Package_SO:SOIC-16_3.9x9.9mm_P1.27mm`
+- `TestPoint:TestPoint_Pad_D1.0mm`
+
+上記8種類およびその変更分は © 2025 KiCad Community, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)（[KiCad ライブラリの例外条項](https://www.kicad.org/libraries/license/)付き）です。

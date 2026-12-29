@@ -58,6 +58,27 @@ uv pip install --python .venv/bin/python -r requirements.txt
 
 ---
 
+<a id="kicad"></a>
+
+### KiCad 9 以降で ver.4 の基板を作成・更新する
+
+1. リポジトリ直下で `./scripts/verify_all.sh` を実行します。既存環境では初回に `uv pip install --python .venv/bin/python -r requirements.txt` で検証用の `sexpdata` を追加します。
+2. [ecad/dboard_alice15.kicad_pro](../ecad/dboard_alice15.kicad_pro) を開いて PCB エディターを起動します。初回は同じディレクトリに新規基板を作成します。[fp-lib-table](../ecad/fp-lib-table) は `${KIPRJMOD}` からの相対パスで [3つのライブラリ](../ecad/elec/footprints/) を参照します。グローバルのライブラリ登録は不要です。
+3. 「ネットリストをインポート」で `ecad/build/default.net` を選び、リファレンスで照合します。「ネットリストの読み込みとテスト」で差分を確認し、PCB を更新して保存します。次回も同じ手順で更新できます。旧出力の `U1`〜`U145` を使った試作基板では同じ番号が別の部品を指すので、新規基板で始めてください。
+
+スイッチとダイオードの番号は Lean 仕様に従い、初代の欠番 61・62 を維持します。ロゴ LED は `D68`、電源スイッチは `K1`、電池コネクタは `J2` です。初代の `BC1`・`BC2` は ver.4 で廃止しました。atopile 0.2 は MPN で BOM を集約するため、スイッチは幅ごとに `MX-ALPS-SW-1U` などの内部品名を使います。`default.csv` の LCSC 欄には型番も含まれるため、発注時は部品コードと照合してください。
+
+第3段階の `ecad/verify_footprints.py` は、BOM とネットリストの採番・キー幅・端子番号・ローカル参照を照合し、初代のパッド形状とロゴのポリゴンも検査します。単独で再確認するには、ビルド後に `uv run python ecad/verify_footprints.py` を実行します。
+
+**配置時の注意**　ネットリストの取り込み後は、部品配置、配線、基板の DRC が必要です。KiCad 9.0.2 で仕様の基板外形と部品中心を使って仮配置したところ、左端の銅箔クリアランスがプロジェクトの下限 0.50 mm を下回りました。
+
+| 部品 | 基板端までの実測値 | 仮配置で違反を解消した移動量 |
+|---|---:|---:|
+| U1（XIAO） | 0.03 mm | 右へ 0.50 mm |
+| K1（レバーを左向きにして本体中心を合わせた場合） | 0.14 mm | 右へ 0.40 mm |
+
+K1 の `SW_SPDT_PCM12` は KiCad で −90° に回転し、フットプリント原点を本体中心より右へ 0.30 mm ずらすと本体の向きと位置が合います。上表の移動量は未反映です。配置を確定する際は `Spec.lean` で変更し、アンテナ禁止領域、ケースの USB-C 開口、電源スイッチの操作性も再確認してください。
+
 ## 3. 検証エラーが出たときの読み方
 
 ### Lean 4 で証明が失敗した場合
@@ -123,7 +144,7 @@ cargo build --release
 - **コミットする**:
   - `formal/` ソースコード
   - `spec/dboard_alice15.verified.json`（PR 差分で設計変更をレビューしやすくするため）
-  - `ecad/ato.yaml`, `ecad/sync_from_spec.py`, `ecad/elec/src/*.ato`
+  - `ecad/ato.yaml`, `ecad/*.py`, `ecad/elec/src/*.ato`, `ecad/elec/footprints/`, `ecad/fp-lib-table`, `ecad/*.kicad_pro`
   - `mcad/generate_cad.py`, `scripts/`, `docs/`, `requirements.txt`
 - **コミットしない（`.gitignore` 管理）**:
   - `.venv/`, `formal/.lake/`, `ecad/build/`, `ecad/.ato/`, `mcad/outputs/`

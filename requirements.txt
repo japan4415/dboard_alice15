@@ -1,3 +1,4 @@
 # Python 3.12 toolchain for dboard_alice15 code-first ECAD/MCAD pipeline
 atopile==0.2.69
 build123d==0.14.0
+sexpdata==1.0.2
