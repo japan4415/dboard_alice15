@@ -64,10 +64,20 @@ class K1AccessTests(unittest.TestCase):
         opening = band & self.recess
         area = 16 * 14 - (4 - math.pi) * 3 ** 2
         self.assertAlmostEqual(opening.volume, area * depth, places=5)
-        # The same opening must persist all the way to the inside face.
-        half = depth / 2
-        overlap = opening & opening.moved(Location((half, 0, 0)))
-        self.assertAlmostEqual(overlap.volume, area * half, places=5)
+        finished = self.wall - self.recess
+        self.access.verify_inner_rim(finished, finished, self.inner, 11.1, 16.6)
+
+    def test_either_half_can_retain_the_old_thin_edge(self):
+        old = self.wall - self.access.rounded_access(self.edge, 22, 20.4, 9.5)
+        new = self.wall - self.recess
+        for side, bottom, top in (("bottom", old, new), ("top", new, old)):
+            with self.subTest(side=side), self.assertRaisesRegex(AssertionError, f"K1 {side} case"):
+                self.access.verify_inner_rim(bottom, top, self.inner, 11.1, 16.6)
+
+    def test_shifted_opening_has_the_right_volume_but_wrong_profile(self):
+        shifted = self.wall - self.recess.moved(Location((0, 0.25, 0)))
+        with self.assertRaisesRegex(AssertionError, "K1 bottom case"):
+            self.access.verify_inner_rim(shifted, shifted, self.inner, 11.1, 16.6)
 
     def test_touching_the_tip_without_reaching_the_push_face_fails(self):
         k = replace(self.access, finger_drop=1.0)
