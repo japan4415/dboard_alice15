@@ -8,7 +8,7 @@
 
 1. **SSOT による ECAD / Firmware / MCAD の完全連動**: すべての座標・角度・RF Keep-out・ガスケット寸法・`XIAO nRF52840` 16 パッド＆`74HC595` 結線仕様を `formal/DboardAlice15/Spec.lean` に集約し、Lean 4 の形式証明（幾何/RF/基本電気 18 定理＋回路レビューチェックリスト Sec 2–9 の 12 定理＝計 30 定理）を通過した場合のみ `spec/dboard_alice15.verified.json` を出力します。
 2. **`Seeed Studio XIAO nRF52840`＋`2× 74HC595D` による超シンプル片面 Economic PCBA**:
-   - 技適取得済み（`211-220207`）の `XIAO nRF52840`（`17.8 × 21.0 × 5.0 mm`、2.54 mm 端面スルーホール）を基板左上後端（`(-27.0, 120.0)`）に直付けすることで、USB-C / ESD / PTC / 1S LiPo 充電 / 3.3V LDO / リセット SW / UF2 ブートローダーをすべてモジュール側へ集約しました。
+   - 技適取得済み（`211-220207`）の `XIAO nRF52840`（`17.8 × 21.0 × 5.0 mm`、2.54 mm 端面スルーホール）を基板左上後端（`(-26.5, 120.0)`）に直付けすることで、USB-C / ESD / PTC / 1S LiPo 充電 / 3.3V LDO / リセット SW / UF2 ブートローダーをすべてモジュール側へ集約しました。
    - 端面 11 GPIO のうち `D0..D7`（8 本）をマトリクス行入力、`D8/D9/D10`（SPI 3 本）で JLCPCB Basic `74HC595D` (`C5947`) × 2 個をデイジーチェーン駆動し、10 列（`col0..col9`）＋余り出力 **`Q10`（`U3.Q2`）によるロゴ LED（330 Ω Basic, `3.94 mA`）** を実現しています。
    - 秋月電子（1,780 円）での手はんだも、JLCPCB 即納在庫（`C17209540`, `\$10.77`）での丸投げ Economic PCBA も同一基板で選択可能です。
 
@@ -51,7 +51,7 @@
 1. **atopile（`ecad/`）**: 145 部品（JLCPCB 実在庫・Economic PCBA 照合済 Basic 6 種＋Extended 2〜3 種）・101 ネットの BOM・KiCad ネットリスト生成＋`74HC595` `Q10` ロゴ LED 電流アサーション（`i_led = 3.95 mA within 2.5mA to 5.5mA`）。
 2. **Lean 4 実ネットリスト ERC 検証器（`formal/NetlistErc.lean`、Sec 2–10・12 ルール）**: `atopile` が出力した実ファイル `ecad/build/default.net` を純 Lean 4 の型付き S 式パーサで解析し、未命名/重複ネット・意図しないフローティングピン・4 レール間ショート・XIAO 全電源/BAT ピン・バッテリー JST/SW 経路・`74HC595D` × 2 の VCC/GND/MR/OE・SPI デイジーチェーン（`D8`/`D9`/`D10` → `U2` → `U3`）・10 列出力・`Q10` ロゴ LED 極性・デカップリング容量・5 テストポイント・全 65 キーマトリクス＋8 XIAO 行ピン＋4 受動部品 SSOT 同期＋145 BOM フットプリントを全数検証。
 3. **RMK 生成（`firmware/`）**: `firmware/generate_rmk.py` が `firmware/rmk/`（`Cargo.toml`, `.cargo/config.toml`, `memory.x`, `keyboard.toml`, `vial.json`, `src/main.rs` による `Hc595Matrix` + `LOGO_LED_BIT`）を生成し、65 キー 1:1 整合を検証。
-4. **build123d / OpenCASCADE（`mcad/`）**: 34 項目の 3D B-Rep 干渉チェック（XIAO `U1`・`74HC595D` `U2`/`U3`・`J2`・`K1`・RF Keep-out 空間 vs プレート／LiPo／スイッチ・最大たわみ時 LiPo／ハンダピン・全 65 キーキャップ＋0.5 mm 横ずれ余裕 vs 密着トップケース・USB-C ＆ 電源 SW アクセス空間）ですべて `0.000000 mm³` を検証。外幅 `369.82 mm`（MJF PA12 枠内）・上下ケース徹底肉抜き済（Bottom `192.59 cm³`・Top `54.04 cm³`、計 `246.63 cm³`）。
+4. **build123d / OpenCASCADE（`mcad/`）**: 36 項目の 3D B-Rep 干渉チェック（XIAO `U1`・`74HC595D` `U2`/`U3`・`J2`・`K1`・RF Keep-out 空間 vs プレート／LiPo／スイッチ・最大たわみ時 LiPo／ハンダピン・全 65 キーキャップ＋0.5 mm 横ずれ余裕 vs 密着トップケース・USB-C ＆ 電源 SW アクセス空間）ですべて `0.000000 mm³` を検証。外幅 `369.82 mm`（MJF PA12 枠内）・上下ケース徹底肉抜き済（Bottom `192.29 cm³`・Top `53.64 cm³`、計 `245.93 cm³`）。
 
 ---
 

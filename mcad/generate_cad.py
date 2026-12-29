@@ -89,7 +89,7 @@ def compute_gasket_tabs(outline: list[tuple[float, float]]) -> list[tuple[float,
         (4, 0.50),  # Right center
         (5, 0.18),  # Rear right
         (5, 0.50),  # Rear center
-        (5, 0.80),  # Rear left-center (well clear of USB-C at x=-26)
+        (5, 0.80),  # Rear left-center (clear of the USB-C opening)
     ]
     return [edge_frame(outline, ei, t) for ei, t in placements]
 
@@ -401,8 +401,7 @@ def main() -> None:
             extrude(amount=gasket_comp + 1.0)
         bottom_solid = bottom_solid - gp.part
 
-    # Rear USB-C port cutout (aligned with XIAO nRF52840 U1 onboard USB-C at x = -27.0,
-    # true USB-C centerline = z_pcb_top + 3.0 = 10.6 mm; cutout Z = [5.6, 13.6] -> clears 6.4mm plug even at -1.5mm flex!)
+    # Align the rear USB-C opening and both plug checks with the XIAO centre from the spec.
     u1 = comps["U1"]
     usb_z_bot = z_pcb_top - 2.0   # 5.6 mm .. 13.6 mm (clears rest 7.4..13.8 and flexed 5.9..12.3 mm!)
     with BuildPart() as p_usb_cut:
@@ -660,7 +659,7 @@ def main() -> None:
     pwr_sw_access = p_pwr_access.part
 
     # ------------------------------------------------------------------
-    # 6. Tier-2 OpenCASCADE 3D B-Rep Boolean Interference Verification (34 checks!)
+    # 6. Tier-2 OpenCASCADE 3D B-Rep Boolean Interference Verification (36 checks)
     # ------------------------------------------------------------------
     # Verify single-connected solid integrity (catches any accidental floating stencil islands!)
     for sname, ssolid in (("top_case", top_solid), ("bottom_case", bottom_solid), ("switch_plate", plate_solid)):
@@ -734,7 +733,11 @@ def main() -> None:
     export_stl(bottom_print, str(OUT_DIR / "bottom_case_print.stl"))
     export_step(top_print, str(OUT_DIR / "top_case.step"))
     export_stl(top_print, str(OUT_DIR / "top_case_print.stl"))
-    top_outer_deck_faces = [f for f in top_solid.faces() if abs(f.center().Z - z_case_top) < 0.05]
+    # Keep the installed deck in place and bring only its SVG copy onto the XY plane.
+    top_outer_deck_faces = [
+        f.moved(Location((0, 0, -z_case_top)))
+        for f in top_solid.faces() if abs(f.center().Z - z_case_top) < 0.05
+    ]
     export_sketch_svg(Compound(children=top_outer_deck_faces), OUT_DIR / "top_case_deck.svg")
 
     export_step(plate_solid, str(OUT_DIR / "switch_plate.step"))

@@ -27,7 +27,7 @@ XIAO は [Seeed の SMD ランド寸法](https://github.com/Seeed-Studio/OPL_Kic
 
 以下の8種類は [KiCad Footprint Libraries 9.0.2](https://gitlab.com/kicad/libraries/kicad-footprints/-/tree/9.0.2)（Debian `kicad-footprints 9.0.2-1`）を元にしています。外部の3Dモデル参照は削除しました。
 
-- `Button_Switch_SMD:SW_SPDT_PCM12` は基板端を越えるレバーのシルクだけを除き、F.Fab の外形を維持しました。
+- `Button_Switch_SMD:SW_SPDT_PCM12` を基に、K1 の本体中心を原点、レバーを左向きにした `SW_SPDT_PCM12_Left` を作成しました。基板端を越えるレバーのシルクを除き、F.Fab の外形は維持しました。
 - `Connector_JST:JST_PH_S2B-PH-SM4-TB_1x02-1MP_P2.00mm_Horizontal` は固定金具2個を無番号にし、形状とペースト層を維持しました。
 - `Capacitor_SMD:C_0603_1608Metric`
 - `Resistor_SMD:R_0603_1608Metric`

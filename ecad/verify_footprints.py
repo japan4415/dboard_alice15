@@ -95,6 +95,28 @@ def load_footprints():
     return footprints
 
 
+def check_left_edge(spec, footprints, references):
+    """Check copper beyond the body envelopes used by Lean, including K1's mounting tabs."""
+    project = json.loads((ECAD / "dboard_alice15.kicad_pro").read_text(encoding="utf-8"))
+    limit = project["board"]["design_settings"]["rules"]["min_copper_edge_clearance"]
+    start, end = spec["board_outline"][:2]
+    check(start["x_mm"] == end["x_mm"], "Expected a vertical left edge")
+    for ref in ("U1", "K1"):
+        component = next(c for c in spec["components"] if c["ref"] == ref)
+        fp = footprints[references[ref]]
+        check(component["angle_deg"] == 0, f"{ref}: expected a body-centred, unrotated footprint")
+        left = []
+        for pad in children(fp, "pad"):
+            if str(pad[2]) == "np_thru_hole":
+                continue
+            at = child(pad, "at")
+            check(len(at) == 3 or at[3] % 180 == 0, f"{ref}: pad is not axis aligned")
+            left.append(at[1] - child(pad, "size")[1] / 2)
+        gap = component["x_mm"] + min(left) - start["x_mm"]
+        check(gap + 1e-9 >= limit, f"{ref}: left copper clearance {gap:.3f} mm below {limit} mm")
+        print(f"[ecad] {ref} left copper clearance: {gap:.3f} mm")
+
+
 def verify():
     footprints = load_footprints()
     spec = json.loads((ROOT / "spec/dboard_alice15.verified.json").read_text(encoding="utf-8"))
@@ -137,6 +159,7 @@ def verify():
         check(pads == pins[part], f"{ref}: {fid} pads {pads} do not match {part} pins {pins[part]}")
         actual[ref] = fid
     check(not expected, f"Missing components: {expected}")
+    check_left_edge(spec, footprints, actual)
     # BAT1 is the plug-in battery. Only its connector belongs to the PCB.
     pcb_refs = {c["ref"] for c in spec["components"] if c["ref"] != "BAT1"}
     check(pcb_refs <= actual.keys(), f"Missing spec references: {pcb_refs - actual.keys()}")

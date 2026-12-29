@@ -65,7 +65,7 @@ component JST_PH_2P:
 component SlideSwitchMSK12C02:
     designator_prefix = "K"
     designator = ""
-    footprint = "dboard_v4:SW_SPDT_PCM12"
+    footprint = "dboard_v4:SW_SPDT_PCM12_Left"
     mpn = "MSK12C02"
     lcsc_id = "C431540"  # Left-edge battery cut-off switch, Min Qty 1, Economic PCBA OK
     signal a ~ pin 1
