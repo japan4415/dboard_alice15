@@ -136,6 +136,8 @@ atopile 0.2 は MPN で BOM を集約するため、スイッチは幅ごとに 
 
 ## 4.5 RMK ファームウェア（Rust / Embassy / Vial）のビルドと書き込み
 
+**ver.6** は `firmware/split/` にある左右別の実装を使います。[ver.6 の手順とブートローダーの条件](VER6.md)を先に確認してください。以下は一体型の **ver.5** 用です。
+
 `./scripts/verify_all.sh` は `firmware/rmk/` の生成とキー対応を検査します。実機向けのビルドと書き込みは検査対象外です。RMK の起動部は雛形なので、対象バージョンに合わせて `firmware/generate_rmk.py` で起動処理を実装して再生成してから、次の手順でビルドします。
 
 ```bash
@@ -160,14 +162,16 @@ cargo build --release
 ### コミット対象 / 対象外
 - **コミットする**:
   - `formal/` ソースコード
-  - `spec/dboard_alice15.verified.json`（PR 差分で設計変更をレビューしやすくするため）
+  - `spec/*.verified.json`（一体型と分割型の左右）
+  - `firmware/split/` のソース、設定と Cargo.lock、`firmware/generate_split.py`、`ecad/elec/src/split_board.ato.in`
   - `ecad/ato.yaml`, `ecad/*.py`, `ecad/elec/src/*.ato`, `ecad/elec/footprints/`, `ecad/fp-lib-table`, `ecad/*.kicad_pro`, `ecad/*.kicad_pcb`
   - `mcad/generate_cad.py`, `scripts/`, `docs/`, `requirements.txt`
 - **コミットしない（`.gitignore` 管理）**:
-  - `.venv/`, `formal/.lake/`, `ecad/build/`, `ecad/.ato/`, `mcad/outputs/`
+  - `.venv/`, `formal/.lake/`, `ecad/build/`, `ecad/.ato/`, `mcad/outputs/`, `firmware/split/target/`
 
 ### PR 作成前チェックリスト
 - [ ] `./scripts/verify_all.sh` が警告・エラーなしで完走する
 - [ ] `formal/` 内に `sorry` や `axiom` の追加がない
 - [ ] `spec/dboard_alice15.verified.json` と `ecad/elec/src/matrix_generated.ato` が最新の `Spec.lean` と同期されている
+- [ ] ver.6 の変更では左右別の JSON、回路と配列を再生成し、[両側の DRC と ARM ビルド](VER6.md)を確認した
 - [ ] 仕様・座標系・検証項目を変更した場合、`docs/ARCHITECTURE.md` / `docs/DEVELOPMENT.md` を更新した

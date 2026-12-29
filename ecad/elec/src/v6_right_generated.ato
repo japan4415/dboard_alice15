@@ -1,0 +1,388 @@
+# AUTO-GENERATED FROM spec/v6-right.verified.json
+# Do not edit manually; update formal/DboardAlice15/Spec.lean and re-verify with Lean 4.
+from "components.ato" import KeyCell, XIAO_nRF52840, SplitColDriver, BatteryPowerSwitch, PowerTestPoints, Capacitor0603
+
+module VerifiedKeyMatrix:
+    """35-key 8x5 switch matrix verified by Lean 4 (col2row, RMK Hc595Matrix native)."""
+    signal row0
+    signal row1
+    signal row2
+    signal row3
+    signal row4
+    signal row5
+    signal row6
+    signal row7
+    signal col0
+    signal col1
+    signal col2
+    signal col3
+    signal col4
+
+    k_sw6 = new KeyCell
+    k_sw6.sw.designator = "SW6"
+    k_sw6.d.designator = "D6"
+    k_sw6.sw.mpn = "MX-ALPS-SW-2.75U"
+    k_sw6.sw.description = "MX/Alps 2.75U"
+    k_sw6.sw.footprint = "discord_original:Switch_MX_Alps_2.75U"
+    col0 ~ k_sw6.col
+    k_sw6.row ~ row0
+    k_sw7 = new KeyCell
+    k_sw7.sw.designator = "SW7"
+    k_sw7.d.designator = "D7"
+    k_sw7.sw.mpn = "MX-ALPS-SW-1U"
+    k_sw7.sw.description = "MX/Alps 1U"
+    k_sw7.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col1 ~ k_sw7.col
+    k_sw7.row ~ row0
+    k_sw8 = new KeyCell
+    k_sw8.sw.designator = "SW8"
+    k_sw8.d.designator = "D8"
+    k_sw8.sw.mpn = "MX-ALPS-SW-1U"
+    k_sw8.sw.description = "MX/Alps 1U"
+    k_sw8.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col2 ~ k_sw8.col
+    k_sw8.row ~ row0
+    k_sw9 = new KeyCell
+    k_sw9.sw.designator = "SW9"
+    k_sw9.d.designator = "D9"
+    k_sw9.sw.mpn = "MX-ALPS-SW-1U"
+    k_sw9.sw.description = "MX/Alps 1U"
+    k_sw9.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col3 ~ k_sw9.col
+    k_sw9.row ~ row0
+    k_sw10 = new KeyCell
+    k_sw10.sw.designator = "SW10"
+    k_sw10.d.designator = "D10"
+    k_sw10.sw.mpn = "MX-ALPS-SW-1U"
+    k_sw10.sw.description = "MX/Alps 1U"
+    k_sw10.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col4 ~ k_sw10.col
+    k_sw10.row ~ row0
+    k_sw15 = new KeyCell
+    k_sw15.sw.designator = "SW15"
+    k_sw15.d.designator = "D15"
+    k_sw15.sw.mpn = "MX-ALPS-SW-1U"
+    k_sw15.sw.description = "MX/Alps 1U"
+    k_sw15.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col1 ~ k_sw15.col
+    k_sw15.row ~ row1
+    k_sw16 = new KeyCell
+    k_sw16.sw.designator = "SW16"
+    k_sw16.d.designator = "D16"
+    k_sw16.sw.mpn = "MX-ALPS-SW-1U"
+    k_sw16.sw.description = "MX/Alps 1U"
+    k_sw16.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col2 ~ k_sw16.col
+    k_sw16.row ~ row1
+    k_sw17 = new KeyCell
+    k_sw17.sw.designator = "SW17"
+    k_sw17.d.designator = "D17"
+    k_sw17.sw.mpn = "MX-ALPS-SW-1U"
+    k_sw17.sw.description = "MX/Alps 1U"
+    k_sw17.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col3 ~ k_sw17.col
+    k_sw17.row ~ row1
+    k_sw18 = new KeyCell
+    k_sw18.sw.designator = "SW18"
+    k_sw18.d.designator = "D18"
+    k_sw18.sw.mpn = "MX-ALPS-SW-1U"
+    k_sw18.sw.description = "MX/Alps 1U"
+    k_sw18.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col4 ~ k_sw18.col
+    k_sw18.row ~ row1
+    k_sw24 = new KeyCell
+    k_sw24.sw.designator = "SW24"
+    k_sw24.d.designator = "D24"
+    k_sw24.sw.mpn = "MX-ALPS-SW-1.25U"
+    k_sw24.sw.description = "MX/Alps 1.25U"
+    k_sw24.sw.footprint = "discord_original:Switch_MX_Alps_1.25U"
+    col0 ~ k_sw24.col
+    k_sw24.row ~ row2
+    k_sw25 = new KeyCell
+    k_sw25.sw.designator = "SW25"
+    k_sw25.d.designator = "D25"
+    k_sw25.sw.mpn = "MX-ALPS-SW-1U"
+    k_sw25.sw.description = "MX/Alps 1U"
+    k_sw25.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col1 ~ k_sw25.col
+    k_sw25.row ~ row2
+    k_sw26 = new KeyCell
+    k_sw26.sw.designator = "SW26"
+    k_sw26.d.designator = "D26"
+    k_sw26.sw.mpn = "MX-ALPS-SW-1U"
+    k_sw26.sw.description = "MX/Alps 1U"
+    k_sw26.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col2 ~ k_sw26.col
+    k_sw26.row ~ row2
+    k_sw27 = new KeyCell
+    k_sw27.sw.designator = "SW27"
+    k_sw27.d.designator = "D27"
+    k_sw27.sw.mpn = "MX-ALPS-SW-1U"
+    k_sw27.sw.description = "MX/Alps 1U"
+    k_sw27.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col3 ~ k_sw27.col
+    k_sw27.row ~ row2
+    k_sw28 = new KeyCell
+    k_sw28.sw.designator = "SW28"
+    k_sw28.d.designator = "D28"
+    k_sw28.sw.mpn = "MX-ALPS-SW-1U"
+    k_sw28.sw.description = "MX/Alps 1U"
+    k_sw28.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col4 ~ k_sw28.col
+    k_sw28.row ~ row2
+    k_sw33 = new KeyCell
+    k_sw33.sw.designator = "SW33"
+    k_sw33.d.designator = "D33"
+    k_sw33.sw.mpn = "MX-ALPS-SW-1U"
+    k_sw33.sw.description = "MX/Alps 1U"
+    k_sw33.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col1 ~ k_sw33.col
+    k_sw33.row ~ row3
+    k_sw34 = new KeyCell
+    k_sw34.sw.designator = "SW34"
+    k_sw34.d.designator = "D34"
+    k_sw34.sw.mpn = "MX-ALPS-SW-1U"
+    k_sw34.sw.description = "MX/Alps 1U"
+    k_sw34.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col2 ~ k_sw34.col
+    k_sw34.row ~ row3
+    k_sw35 = new KeyCell
+    k_sw35.sw.designator = "SW35"
+    k_sw35.d.designator = "D35"
+    k_sw35.sw.mpn = "MX-ALPS-SW-1U"
+    k_sw35.sw.description = "MX/Alps 1U"
+    k_sw35.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col3 ~ k_sw35.col
+    k_sw35.row ~ row3
+    k_sw36 = new KeyCell
+    k_sw36.sw.designator = "SW36"
+    k_sw36.d.designator = "D36"
+    k_sw36.sw.mpn = "MX-ALPS-SW-1U"
+    k_sw36.sw.description = "MX/Alps 1U"
+    k_sw36.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col4 ~ k_sw36.col
+    k_sw36.row ~ row3
+    k_sw38 = new KeyCell
+    k_sw38.sw.designator = "SW38"
+    k_sw38.d.designator = "D38"
+    k_sw38.sw.mpn = "MX-ALPS-SW-1U"
+    k_sw38.sw.description = "MX/Alps 1U"
+    k_sw38.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col1 ~ k_sw38.col
+    k_sw38.row ~ row4
+    k_sw39 = new KeyCell
+    k_sw39.sw.designator = "SW39"
+    k_sw39.d.designator = "D39"
+    k_sw39.sw.mpn = "MX-ALPS-SW-1U"
+    k_sw39.sw.description = "MX/Alps 1U"
+    k_sw39.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col2 ~ k_sw39.col
+    k_sw39.row ~ row4
+    k_sw40 = new KeyCell
+    k_sw40.sw.designator = "SW40"
+    k_sw40.d.designator = "D40"
+    k_sw40.sw.mpn = "MX-ALPS-SW-1U"
+    k_sw40.sw.description = "MX/Alps 1U"
+    k_sw40.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col3 ~ k_sw40.col
+    k_sw40.row ~ row4
+    k_sw41 = new KeyCell
+    k_sw41.sw.designator = "SW41"
+    k_sw41.d.designator = "D41"
+    k_sw41.sw.mpn = "MX-ALPS-SW-1U"
+    k_sw41.sw.description = "MX/Alps 1U"
+    k_sw41.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col4 ~ k_sw41.col
+    k_sw41.row ~ row4
+    k_sw47 = new KeyCell
+    k_sw47.sw.designator = "SW47"
+    k_sw47.d.designator = "D47"
+    k_sw47.sw.mpn = "MX-ALPS-SW-1U"
+    k_sw47.sw.description = "MX/Alps 1U"
+    k_sw47.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col0 ~ k_sw47.col
+    k_sw47.row ~ row5
+    k_sw48 = new KeyCell
+    k_sw48.sw.designator = "SW48"
+    k_sw48.d.designator = "D48"
+    k_sw48.sw.mpn = "MX-ALPS-SW-1U"
+    k_sw48.sw.description = "MX/Alps 1U"
+    k_sw48.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col1 ~ k_sw48.col
+    k_sw48.row ~ row5
+    k_sw49 = new KeyCell
+    k_sw49.sw.designator = "SW49"
+    k_sw49.d.designator = "D49"
+    k_sw49.sw.mpn = "MX-ALPS-SW-1U"
+    k_sw49.sw.description = "MX/Alps 1U"
+    k_sw49.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col2 ~ k_sw49.col
+    k_sw49.row ~ row5
+    k_sw50 = new KeyCell
+    k_sw50.sw.designator = "SW50"
+    k_sw50.d.designator = "D50"
+    k_sw50.sw.mpn = "MX-ALPS-SW-1U"
+    k_sw50.sw.description = "MX/Alps 1U"
+    k_sw50.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col3 ~ k_sw50.col
+    k_sw50.row ~ row5
+    k_sw51 = new KeyCell
+    k_sw51.sw.designator = "SW51"
+    k_sw51.d.designator = "D51"
+    k_sw51.sw.mpn = "MX-ALPS-SW-1U"
+    k_sw51.sw.description = "MX/Alps 1U"
+    k_sw51.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col4 ~ k_sw51.col
+    k_sw51.row ~ row5
+    k_sw57 = new KeyCell
+    k_sw57.sw.designator = "SW57"
+    k_sw57.d.designator = "D57"
+    k_sw57.sw.mpn = "MX-ALPS-SW-1U"
+    k_sw57.sw.description = "MX/Alps 1U"
+    k_sw57.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col0 ~ k_sw57.col
+    k_sw57.row ~ row6
+    k_sw58 = new KeyCell
+    k_sw58.sw.designator = "SW58"
+    k_sw58.d.designator = "D58"
+    k_sw58.sw.mpn = "MX-ALPS-SW-1U"
+    k_sw58.sw.description = "MX/Alps 1U"
+    k_sw58.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col1 ~ k_sw58.col
+    k_sw58.row ~ row6
+    k_sw59 = new KeyCell
+    k_sw59.sw.designator = "SW59"
+    k_sw59.d.designator = "D59"
+    k_sw59.sw.mpn = "MX-ALPS-SW-1U"
+    k_sw59.sw.description = "MX/Alps 1U"
+    k_sw59.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col3 ~ k_sw59.col
+    k_sw59.row ~ row6
+    k_sw63 = new KeyCell
+    k_sw63.sw.designator = "SW63"
+    k_sw63.d.designator = "D63"
+    k_sw63.sw.mpn = "MX-ALPS-SW-1U"
+    k_sw63.sw.description = "MX/Alps 1U"
+    k_sw63.sw.footprint = "discord_original:Switch_MX_Alps_1U"
+    col0 ~ k_sw63.col
+    k_sw63.row ~ row7
+    k_sw64 = new KeyCell
+    k_sw64.sw.designator = "SW64"
+    k_sw64.d.designator = "D64"
+    k_sw64.sw.mpn = "MX-ALPS-SW-1.25U"
+    k_sw64.sw.description = "MX/Alps 1.25U"
+    k_sw64.sw.footprint = "discord_original:Switch_MX_Alps_1.25U"
+    col1 ~ k_sw64.col
+    k_sw64.row ~ row7
+    k_sw65 = new KeyCell
+    k_sw65.sw.designator = "SW65"
+    k_sw65.d.designator = "D65"
+    k_sw65.sw.mpn = "MX-ALPS-SW-2.25U"
+    k_sw65.sw.description = "MX/Alps 2.25U"
+    k_sw65.sw.footprint = "discord_original:Switch_MX_Alps_2.25U"
+    col2 ~ k_sw65.col
+    k_sw65.row ~ row7
+    k_sw66 = new KeyCell
+    k_sw66.sw.designator = "SW66"
+    k_sw66.d.designator = "D66"
+    k_sw66.sw.mpn = "MX-ALPS-SW-1.5U"
+    k_sw66.sw.description = "MX/Alps 1.5U"
+    k_sw66.sw.footprint = "discord_original:Switch_MX_Alps_1.5U"
+    col3 ~ k_sw66.col
+    k_sw66.row ~ row7
+    k_sw67 = new KeyCell
+    k_sw67.sw.designator = "SW67"
+    k_sw67.d.designator = "D67"
+    k_sw67.sw.mpn = "MX-ALPS-SW-2U"
+    k_sw67.sw.description = "MX/Alps 2U"
+    k_sw67.sw.footprint = "discord_original:Switch_MX_Alps_2U"
+    col4 ~ k_sw67.col
+    k_sw67.row ~ row7
+
+module VerifiedMcuWiring:
+    """Seeed Studio XIAO nRF52840 (14 castellated + 2 BAT pads) bindings verified by Lean 4."""
+    u1 = new XIAO_nRF52840
+    u1.designator = "U1"
+    signal gnd
+    signal vdd
+    signal vbus
+    signal vbat_raw
+    signal spi_sck
+    signal spi_latch
+    signal spi_mosi
+    signal row0
+    signal row1
+    signal row2
+    signal row3
+    signal row4
+    signal row5
+    signal row6
+    signal row7
+
+    row0 ~ u1.d0_p0_02
+    row1 ~ u1.d1_p0_03
+    row2 ~ u1.d2_p0_28
+    row3 ~ u1.d3_p0_29
+    row4 ~ u1.d4_p0_04
+    row5 ~ u1.d5_p0_05
+    row6 ~ u1.d6_p1_11
+    row7 ~ u1.d7_p1_12
+    spi_sck ~ u1.d8_p1_13
+    spi_latch ~ u1.d9_p1_14
+    spi_mosi ~ u1.d10_p1_15
+    vdd ~ u1.v3v3
+    gnd ~ u1.gnd
+    vbus ~ u1.v5v
+    vbat_raw ~ u1.bat_pos
+    gnd ~ u1.bat_neg
+
+module SplitBoard:
+    mcu = new VerifiedMcuWiring
+    matrix = new VerifiedKeyMatrix
+    shifter = new SplitColDriver
+    pwr = new BatteryPowerSwitch
+    tps = new PowerTestPoints
+
+    c_vdd_bulk = new Capacitor0603
+    c_vdd_bulk.designator = "C3"
+    # atopile 0.2 shares one netlist libpart (including its MPN) per footprint ID.
+    c_vdd_bulk.footprint = "dboard_v4:C_0603_1608Metric_Bulk"
+    c_vdd_bulk.description = "1uF"
+    c_vdd_bulk.mpn = "CL10A105KB8NNNC"
+    c_vdd_bulk.lcsc_id = "C15849"
+    c_vdd_bulk.value = 1uF +/- 10%
+
+    # Common GND rail
+    shifter.gnd ~ mcu.gnd
+    pwr.gnd ~ mcu.gnd
+    tps.gnd ~ mcu.gnd
+
+    # Power rails (3V3 VDD from XIAO onboard LDO, 5V VBUS, BAT+ through cut-off switch)
+    mcu.vdd ~ shifter.vdd
+    mcu.vdd ~ tps.vdd
+    mcu.vdd ~ c_vdd_bulk.p1
+    c_vdd_bulk.p2 ~ mcu.gnd
+    mcu.vbus ~ tps.vbus
+    pwr.vbat_raw ~ mcu.vbat_raw
+    pwr.vbat_raw ~ tps.vbat_raw
+
+    # Hardware SPI (D8=SCK, D9=LATCH, D10=MOSI) -> single 74HC595D
+    mcu.spi_sck ~ shifter.spi_sck
+    mcu.spi_latch ~ shifter.spi_latch
+    mcu.spi_mosi ~ shifter.spi_mosi
+
+    # 8x5 key matrix (8 rows -> XIAO D0..D7 inputs, 5 cols <- 1x 74HC595D outputs)
+    mcu.row0 ~ matrix.row0
+    mcu.row1 ~ matrix.row1
+    mcu.row2 ~ matrix.row2
+    mcu.row3 ~ matrix.row3
+    mcu.row4 ~ matrix.row4
+    mcu.row5 ~ matrix.row5
+    mcu.row6 ~ matrix.row6
+    mcu.row7 ~ matrix.row7
+
+    shifter.col0 ~ matrix.col0
+    shifter.col1 ~ matrix.col1
+    shifter.col2 ~ matrix.col2
+    shifter.col3 ~ matrix.col3
+    shifter.col4 ~ matrix.col4

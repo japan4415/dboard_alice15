@@ -10,3 +10,4 @@ ecad/*.kicad_prl
 ecad/*.lck
 ecad/*-backups/
 ecad/fp-info-cache
+/firmware/split/target/

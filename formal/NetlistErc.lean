@@ -185,21 +185,25 @@ def batteryCutoffOk (nl : Netlist) : Bool :=
   nl.nets.any (fun n => n.nodes == [common, positive] || n.nodes == [positive, common]) &&
   nl.nets.any (fun n => n.nodes == [off])
 
-def unusedU3Pins : List String := ["2", "3", "4", "5", "6", "7", "9"]
+/-- ver.5 uses a second 595 for two columns. Each ver.6 half uses Q0..4 of one. -/
+def sparePins (split : Bool) : List String :=
+  if split then ["5", "6", "7", "9"] else ["2", "3", "4", "5", "6", "7", "9"]
+
+def lastChip (split : Bool) := if split then "shifter.u2" else "shifter.u3"
 
 /-- Intentional single-pin NC net allowlist:
     1) SPDT power switch OFF throw (`pwr.k1` pin 3)
-    2) Unused CMOS OUTPUT pins on 2nd 74HC595 (`shifter.u3` Q2..Q7 = pins 2,3,4,5,6,7 and Q7S = pin 9). -/
-def isAllowedSinglePinNet (nl : Netlist) (n : NetEntry) : Bool :=
+    2) Unused outputs of the last 74HC595. -/
+def isAllowedSinglePinNet (split : Bool) (nl : Netlist) (n : NetEntry) : Bool :=
   match n.nodes with
   | [nd] =>
     let isK1Off := match refOf nl "pwr.k1" with
       | some r => nd.ref == r && nd.pin == "3"
       | none   => false
-    let isU3UnusedOut := match refOf nl "shifter.u3" with
-      | some r => nd.ref == r && unusedU3Pins.contains nd.pin
+    let unusedOut := match refOf nl (lastChip split) with
+      | some r => nd.ref == r && (sparePins split).contains nd.pin
       | none   => false
-    isK1Off || isU3UnusedOut
+    isK1Off || unusedOut
   | _ => false
 
 def runCheck (label : String) (ok : Bool) (detail : String := "") : IO Bool := do
@@ -210,7 +214,12 @@ def runCheck (label : String) (ok : Bool) (detail : String := "") : IO Bool := d
     IO.eprintln s!"  [ERC FAIL] {label}{if detail.isEmpty then "" else s!": {detail}"}"
     pure false
 
-def runAllErc (nl : Netlist) : IO Bool := do
+def runAllErc (nl : Netlist) (hand : Option DboardAlice15.Split.Hand) : IO Bool := do
+  let split := hand.isSome
+  let keys := match hand with
+    | some h => DboardAlice15.Split.keys h
+    | none => DboardAlice15.allKeys
+  let chips := if split then ["shifter.u2"] else ["shifter.u2", "shifter.u3"]
   let mut allOk := true
 
   -- ERC-1 (Sec 10): No unnamed nets and no duplicate net names
@@ -220,7 +229,7 @@ def runAllErc (nl : Netlist) : IO Bool := do
   allOk := (← runCheck "Sec 10 | ERC-1: No unnamed or duplicate net names" (noUnnamed && noDupNets)) && allOk
 
   -- ERC-2 (Sec 10): No unintended floating nets (only SPDT OFF throw & unused 74HC595 #2 outputs allowed NC)
-  let badFloat := nl.nets.filter (fun n => n.nodes.length < 2 && !isAllowedSinglePinNet nl n)
+  let badFloat := nl.nets.filter (fun n => n.nodes.length < 2 && !isAllowedSinglePinNet split nl n)
   allOk := (← runCheck "Sec 10 | ERC-2: Zero unintended floating nets (only SPDT OFF & unused 74HC595 outputs NC)"
     badFloat.isEmpty (String.intercalate ", " (badFloat.map (·.name)))) && allOk
 
@@ -251,55 +260,42 @@ def runAllErc (nl : Netlist) : IO Bool := do
   -- ERC-5 (Sec 2/6): Battery JST-PH (Seeed/Adafruit/Akizuki polarity: Pin 1=GND, Pin 2=VBAT+) -> SPDT switch -> XIAO BAT+
   allOk := (← runCheck "Sec 2/6| ERC-5: Battery JST-PH (Pin1=GND, Pin2=VBAT+) -> PCM12SMTR cut-off -> XIAO BAT+" (batteryCutoffOk nl)) && allOk
 
-  -- ERC-6 (Sec 2/5): Both 74HC595D shift registers have VCC=vdd, GND=gnd, MR=vdd, OE=gnd
-  let hcPowerOk :=
-    pinOnNet nl "shifter.u2" "16" "vdd" && pinOnNet nl "shifter.u2" "8" "gnd" &&
-    pinOnNet nl "shifter.u2" "10" "vdd" && pinOnNet nl "shifter.u2" "13" "gnd" &&
-    pinOnNet nl "shifter.u3" "16" "vdd" && pinOnNet nl "shifter.u3" "8" "gnd" &&
-    pinOnNet nl "shifter.u3" "10" "vdd" && pinOnNet nl "shifter.u3" "13" "gnd"
-  allOk := (← runCheck "Sec 2/5| ERC-6: Both 74HC595D VCC/GND/MR(HIGH)/OE(LOW) pins verified" hcPowerOk) && allOk
+  let hcPowerOk := chips.all fun chip =>
+    pinOnNet nl chip "16" "vdd" && pinOnNet nl chip "8" "gnd" &&
+    pinOnNet nl chip "10" "vdd" && pinOnNet nl chip "13" "gnd"
+  allOk := (← runCheck "Sec 2/5| ERC-6: All 74HC595D VCC/GND/MR(HIGH)/OE(LOW) pins verified" hcPowerOk) && allOk
 
-  -- ERC-7 (Sec 3/5): Hardware SPI daisy-chain (D8=SCK, D9=LATCH, D10=MOSI -> U2 -> Q7S -> U3)
   let spiOk :=
     pinOnNet nl "mcu.u1" "9" "spi_sck" &&
-    pinOnNet nl "shifter.u2" "11" "spi_sck" && pinOnNet nl "shifter.u3" "11" "spi_sck" &&
     pinOnNet nl "mcu.u1" "10" "spi_latch" &&
-    pinOnNet nl "shifter.u2" "12" "spi_latch" && pinOnNet nl "shifter.u3" "12" "spi_latch" &&
     pinOnNet nl "mcu.u1" "11" "spi_mosi" &&
     pinOnNet nl "shifter.u2" "14" "spi_mosi" &&
-    pinsConnected nl "shifter.u2" "9" "shifter.u3" "14"
-  allOk := (← runCheck "Sec 3/5| ERC-7: Hardware SPI daisy-chain (D8=SCK, D9=LATCH, D10=MOSI -> U2 -> U3)" spiOk) && allOk
+    chips.all (fun chip => pinOnNet nl chip "11" "spi_sck" && pinOnNet nl chip "12" "spi_latch") &&
+    (if split then (refOf nl "shifter.u3").isNone else pinsConnected nl "shifter.u2" "9" "shifter.u3" "14")
+  allOk := (← runCheck "Sec 3/5| ERC-7: Hardware SPI data, clock and latch" spiOk) && allOk
 
-  -- ERC-8 (Sec 5/10): All 10 matrix column outputs from 74HC595D pair (U2 Q0..Q7 -> col0..7, U3 Q0..Q1 -> col8..9)
-  let colsOk :=
-    pinOnNet nl "shifter.u2" "15" "col0" &&
-    pinOnNet nl "shifter.u2" "1"  "col1" &&
-    pinOnNet nl "shifter.u2" "2"  "col2" &&
-    pinOnNet nl "shifter.u2" "3"  "col3" &&
-    pinOnNet nl "shifter.u2" "4"  "col4" &&
-    pinOnNet nl "shifter.u2" "5"  "col5" &&
-    pinOnNet nl "shifter.u2" "6"  "col6" &&
-    pinOnNet nl "shifter.u2" "7"  "col7" &&
-    pinOnNet nl "shifter.u3" "15" "col8" &&
-    pinOnNet nl "shifter.u3" "1"  "col9"
-  allOk := (← runCheck "Sec 5/10| ERC-8: All 10 matrix column outputs (U2 Q0..Q7, U3 Q0..Q1) wired" colsOk) && allOk
+  let colsOk := (List.range (if split then 5 else 10)).all fun col =>
+    let pin := if col % 8 == 0 then 15 else col % 8
+    let chip := if col < 8 then "shifter.u2" else "shifter.u3"
+    pinOnNet nl chip (toString pin) s!"col{col}"
+  allOk := (← runCheck "Sec 5/10| ERC-8: All matrix columns wired in shift order" colsOk) && allOk
 
-  -- ERC-9: Each spare U3 output must appear once, alone on its own net.
-  let unusedOk := match refOf nl "shifter.u3" with
+  -- ERC-9: Each spare output must appear once, alone on its own net.
+  let unusedOk := match refOf nl (lastChip split) with
     | none => false
-    | some r => unusedU3Pins.all fun pin =>
+    | some r => (sparePins split).all fun pin =>
         let output : NetNode := { ref := r, pin }
         match nl.nets.filter (fun n => n.nodes.contains output) with
         | [net] => net.nodes == [output]
         | _ => false
-  allOk := (← runCheck "Sec 5/10| ERC-9: U3 Q2..Q7 and Q7S are isolated unused outputs" unusedOk) && allOk
+  allOk := (← runCheck "Sec 5/10| ERC-9: Unused shift outputs are isolated" unusedOk) && allOk
 
   -- ERC-10 (Sec 2): Local 100nF ceramic decoupling on both 74HC595D + 1uF bulk cap on 3V3
   let decapOk :=
     twoPinBetween nl "shifter.c_u2" "vdd" "gnd" &&
-    twoPinBetween nl "shifter.c_u3" "vdd" "gnd" &&
+    (split || twoPinBetween nl "shifter.c_u3" "vdd" "gnd") &&
     twoPinBetween nl "c_vdd_bulk" "vdd" "gnd"
-  allOk := (← runCheck "Sec 2  | ERC-10: 100nF decoupling on U2/U3 & 1uF bulk cap on 3V3 verified" decapOk) && allOk
+  allOk := (← runCheck "Sec 2  | ERC-10: 100nF decoupling on each 595 & 1uF bulk cap on 3V3 verified" decapOk) && allOk
 
   -- ERC-11 (Sec 7): All 5 SMD test points (VBUS, VDD, VBAT, GND x2) connected
   let tpOk :=
@@ -311,7 +307,7 @@ def runAllErc (nl : Netlist) : IO Bool := do
   allOk := (← runCheck "Sec 7  | ERC-11: All 5 SMD power/dual-GND test points connected" tpOk) && allOk
 
   -- ERC-12 (Sec 8/10): All 65 switch-diode matrix paths (8x10 col2row), 8 XIAO row SSOT pins, 3 capacitors SSOT sync & BOM
-  let matrixOk := DboardAlice15.allKeys.all fun k =>
+  let matrixOk := keys.all fun k =>
     let base := s!"matrix.k_{k.ref.toLower}"
     let colNet := s!"col{k.col}"
     let rowNet := s!"row{k.row}"
@@ -327,12 +323,13 @@ def runAllErc (nl : Netlist) : IO Bool := do
   let bulkFp := capFp ++ "_Bulk"
   let hasPart := fun path mpn fp => nl.comps.any (fun c =>
     c.atoPath == path && c.part == mpn && c.footprint == fp)
+  let caps := DboardAlice15.allCapacitors.filter fun c => !split || c.ref != "shifter.c_u3"
   let ssotPassivesOk :=
-    DboardAlice15.allCapacitors.all (fun c =>
+    caps.all (fun c =>
       hasPart c.ref c.mpn (if c.ref == "c_vdd_bulk" then bulkFp else capFp)) &&
-    (nl.comps.filter (fun c => c.footprint == capFp || c.footprint == bulkFp)).length == DboardAlice15.allCapacitors.length
-  let bomOk := nl.comps.length == 143 && nl.comps.all (fun c => c.footprint != "" && c.part != "")
-  allOk := (← runCheck s!"Sec 8/10| ERC-12: All 65 matrix paths, 8 XIAO row pins, 3 SSOT capacitors sync & {nl.comps.length} BOM footprints valid"
+    (nl.comps.filter (fun c => c.footprint == capFp || c.footprint == bulkFp)).length == caps.length
+  let bomOk := nl.comps.length == 2 * keys.length + (if split then 11 else 13) && nl.comps.all (fun c => c.footprint != "" && c.part != "")
+  allOk := (← runCheck s!"Sec 8/10| ERC-12: All {keys.length} matrix paths, 8 XIAO row pins, {caps.length} SSOT capacitors sync & {nl.comps.length} BOM footprints valid"
     (matrixOk && mcuRowOk && ssotPassivesOk && bomOk)) && allOk
 
   pure allOk
@@ -358,7 +355,12 @@ def main (args : List String) : IO UInt32 := do
       pure 1
     | some nl =>
       IO.println s!"[Lean 4 ERC] Verifying {netPath} ({nl.comps.length} components, {nl.nets.length} nets)..."
-      let ok ← NetlistErc.runAllErc nl
+      let hand ← match args.drop 1 with
+        | [] => pure none
+        | ["left"] => pure (some DboardAlice15.Split.Hand.left)
+        | ["right"] => pure (some DboardAlice15.Split.Hand.right)
+        | _ => throw (IO.userError "Expected verify-netlist file.net [left|right]")
+      let ok ← NetlistErc.runAllErc nl hand
       if ok then
         IO.println "[Lean 4 ERC] ALL 12 REAL-NETLIST ERC RULES PASSED (Sections 2–10 verified)!"
         pure 0

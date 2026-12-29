@@ -1,4 +1,4 @@
-"""Check the routed ver.5 board against Lean, the netlist and KiCad's project rules."""
+"""Check routed ver.5 and ver.6 boards against Lean, the netlist and KiCad's project rules."""
 
 import argparse
 import json
@@ -17,6 +17,7 @@ from verify_footprints import (
     field,
     load_footprints,
     pad_geometry,
+    project,
     read,
 )
 
@@ -77,7 +78,7 @@ def assigned_layers(item):
     }
 
 
-def check_legend(board):
+def check_legend(board, hand=None):
     """Reject back artwork before plotting a front-only silkscreen."""
     labels = Counter()
     for owner in [board, *children(board, "footprint")]:
@@ -100,8 +101,9 @@ def check_legend(board):
             for effects in children(item, "effects"):
                 for flags in children(effects, "justify"):
                     check("mirror" not in map(str, flags), "Mirrored text on F.SilkS")
+    revision = {"left": "V6 L", "right": "V6 R", None: "V5"}[hand]
     required = Counter(
-        ["USB-C", "1S LiPo", "dboard / ALICE 15", "V5", "+", "-",
+        ["USB-C", "1S LiPo", "dboard / ALICE 15", revision, "+", "-",
          "3V3", "5V", "BAT", "GND", "GND"]
     )
     for label, count in required.items():
@@ -176,7 +178,7 @@ def verify(board, spec, netlist, libraries):
             round(origin["y_mm"] - point["y_mm"], 3),
         )
 
-    check_legend(board)
+    check_legend(board, spec.get("hand"))
     corners = list(map(xy, spec["board_outline"]))
     expected = rounded_outline(corners, [p["pcb_radius_mm"] for p in spec["board_outline"]])
     actual = outline_edges(board)
@@ -275,7 +277,11 @@ def kicad_cli():
     )
 
 
-def run_drc(required):
+def drc_report(pcb):
+    return ECAD / "build" / ("drc.json" if pcb == PCB else f"{pcb.stem}-drc.json")
+
+
+def run_drc(required, pcb=PCB):
     cli = kicad_cli()
     if not cli:
         check(not required, "kicad-cli is required for PCB DRC")
@@ -284,7 +290,7 @@ def run_drc(required):
         )
         return
 
-    report = ECAD / "build/drc.json"
+    report = drc_report(pcb)
     subprocess.run(
         [
             cli,
@@ -297,7 +303,7 @@ def run_drc(required):
             "json",
             "--output",
             str(report),
-            str(PCB),
+            str(pcb),
         ],
         cwd=ECAD,
         check=True,
@@ -312,9 +318,12 @@ if __name__ == "__main__":
     parser.add_argument(
         "--require-drc", action="store_true", help="Fail if kicad-cli is unavailable"
     )
+    parser.add_argument("--split", action="store_true", help="Check both ver.6 boards")
     args = parser.parse_args()
-    spec = json.loads(
-        (ROOT / "spec/dboard_alice15.verified.json").read_text(encoding="utf-8")
-    )
-    verify(read(PCB), spec, read(ECAD / "build/default.net"), load_footprints())
-    run_drc(args.require_drc)
+    libraries = load_footprints()
+    for hand in (("left", "right") if args.split else (None,)):
+        pcb, path, build = project(hand)
+        spec = json.loads(path.read_text())
+        check(spec.get("hand") == hand, "Unexpected board specification")
+        verify(read(pcb), spec, read(ECAD / "build" / f"{build}.net"), libraries)
+        run_drc(args.require_drc, pcb)

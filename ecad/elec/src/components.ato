@@ -239,3 +239,41 @@ module PowerTestPoints:
     vbat_raw ~ tp_vbat.pad
     gnd ~ tp_gnd1.pad
     gnd ~ tp_gnd2.pad
+
+
+module SplitColDriver:
+    """One 74HC595 per half. Q5..Q7 and Q7S have no loads."""
+    signal vdd
+    signal gnd
+    signal spi_sck
+    signal spi_latch
+    signal spi_mosi
+    signal col0
+    signal col1
+    signal col2
+    signal col3
+    signal col4
+
+    u2 = new ShiftReg74HC595
+    u2.designator = "U2"
+    c_u2 = new Capacitor0603
+    c_u2.designator = "C1"
+    c_u2.mpn = "CC0603KRX7R9BB104"
+    c_u2.description = "100nF"
+    c_u2.lcsc_id = "C14663"
+    c_u2.value = 100nF +/- 10%
+
+    vdd ~ u2.vcc
+    gnd ~ u2.gnd
+    vdd ~ u2.mr_n
+    gnd ~ u2.oe_n
+    vdd ~ c_u2.p1
+    c_u2.p2 ~ gnd
+    spi_sck ~ u2.sh_cp
+    spi_latch ~ u2.st_cp
+    spi_mosi ~ u2.ds
+    u2.q0 ~ col0
+    u2.q1 ~ col1
+    u2.q2 ~ col2
+    u2.q3 ~ col3
+    u2.q4 ~ col4

@@ -246,3 +246,77 @@ def electricalSpec : ElectricalSpec :=
   }
 
 end DboardAlice15
+
+namespace DboardAlice15.Split
+
+/-- Keep the ver.5 CAD frame on both boards. Translation is for the desk preview
+    only. Each MCU scans local columns 0..4. RMK restores the global offset. -/
+inductive Hand where | left | right deriving DecidableEq, Repr
+
+def hands := [Hand.left, Hand.right]
+def colOffset (h : Hand) : Nat := if h == .left then 0 else 5
+def keys (h : Hand) : List KeySpec :=
+  (allKeys.filter fun k => (k.col < 5) == (h == .left)).map fun k =>
+    { k with col := k.col - colOffset h }
+
+def gap : Int := 60000
+def innerX (h : Hand) : Int := if h == .left then 143000 else 141000
+def translation : Int :=
+  innerX .left - innerX .right + 2 * gasketCaseSpec.wallMarginUm + gap
+
+-- Two independent USB-C bays. Move the rear edge 3 mm back to preserve
+-- 10 mm RF clearance at the number keys with the XIAOs further apart.
+def bayY : Int := rearY + 15000
+
+def body (h : Hand) : List Pt :=
+  match h with
+  | .left => [⟨-16470, rearY⟩, ⟨-16470, 33760⟩, ⟨131530, 13040⟩,
+              ⟨innerX h, 13040⟩, ⟨innerX h, rearY⟩]
+  | .right => [⟨innerX h, rearY⟩, ⟨innerX h, 13080⟩, ⟨147390, 13080⟩,
+               ⟨rightX, 35858⟩, ⟨rightX, rearY⟩]
+
+def bay (h : Hand) : List Pt :=
+  match h with
+  | .left => [⟨79000, 117000⟩, ⟨innerX h, 117000⟩, ⟨innerX h, bayY⟩,
+              ⟨89000, bayY⟩, rearLeft]
+  | .right => [⟨innerX h, 117000⟩, ⟨205000, 117000⟩, ⟨205000, rearY⟩,
+               ⟨195000, bayY⟩, ⟨innerX h, bayY⟩]
+
+def outline (h : Hand) : List Pt :=
+  match h with
+  | .left => (body h).take 4 ++ (bay h).drop 2
+  | .right => (body h).drop 1 ++ (bay h).drop 2
+
+def mcu (h : Hand) : Pt := ⟨if h == .left then 131500 else 152500, bayY - 11280⟩
+
+def antenna (h : Hand) : KeepOutZone :=
+  { bleAntennaKeepOut with center := ⟨(mcu h).x - 2500, (mcu h).y - 10500⟩ }
+
+def shiftReg (h : Hand) : Pt :=
+  if h == .left then ⟨114000, 134000⟩ else ⟨170000, 134000⟩
+
+def components (h : Hand) : List ComponentSpec :=
+  let tier (x : Int) := if h == .left then x else 284000 - x
+  (nonKeyComponents.filter (·.ref != "U3")).map fun c =>
+    match c.ref with
+    | "U1" => { c with center := mcu h }
+    | "U2" => { c with center := shiftReg h, part := "74HC595D_COL0_4" }
+    | "K1" => { c with center := if h == .left then c.center else ⟨143070, 65000⟩ }
+    | "J2" => { c with center := ⟨tier 96600, 138000⟩ }
+    | "BAT1" => { c with center := ⟨tier 108700, 136800⟩ }
+    | _ => c
+
+def placements (h : Hand) : List PcbPlacement :=
+  let u := shiftReg h
+  let x := (mcu h).x
+  let d : Int := if h == .left then -1 else 1
+  (keys h).map diodePlacement ++
+  [ ⟨"C1",  ⟨u.x + 2500, u.y + 6550⟩, .deg0, 2450, 1000⟩
+  , ⟨"C3",  ⟨x + d * 11200, 135000⟩, .degNeg90, 2450, 1000⟩
+  , ⟨"TP1", ⟨x + d * 11200, 143500⟩, .deg0, 1000, 1000⟩
+  , ⟨"TP2", ⟨x + d * 14500, 143500⟩, .deg0, 1000, 1000⟩
+  , ⟨"TP3", ⟨x + d * 17800, 143500⟩, .deg0, 1000, 1000⟩
+  , ⟨"TP4", ⟨x + d * 21100, 143500⟩, .deg0, 1000, 1000⟩
+  , ⟨"TP5", ⟨x + d * 11200, 128000⟩, .deg0, 1000, 1000⟩ ]
+
+end DboardAlice15.Split
