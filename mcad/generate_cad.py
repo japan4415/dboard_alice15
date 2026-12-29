@@ -27,6 +27,7 @@ from build123d import (
     Cone,
     ExportDXF,
     ExportSVG,
+    Face,
     Location,
     Locations,
     Mode,
@@ -59,6 +60,7 @@ MX_CUTOUT_MM = 14.0
 STAB_OFFSET_MM = 11.938   # Standard Cherry MX 2U PCB-mount stabilizer center offset
 STAB_SLOT_W_MM = 7.0
 STAB_SLOT_H_MM = 15.0
+STAB_LINK_H_MM = 6.0
 M3_CLEARANCE_DIA_MM = 3.4
 M3_COUNTERBORE_DIA_MM = 6.2
 M3_INSERT_DEPTH_MM = 5.5
@@ -287,6 +289,36 @@ def assert_zero_interference(
     print(f"  [3D OK] {name_a:26s} ∩ {name_b:20s} = {vol:.6f} mm^3")
 
 
+def verify_plate_slots(plate, keys, z_mid, thickness):
+    """Check both clearance and retention on the finished plate."""
+    # Build one solid gauge, including the links, independently of nested sketch locations.
+    gauge = Box(MX_CUTOUT_MM, MX_CUTOUT_MM, thickness)
+    gauge += Box(2 * STAB_OFFSET_MM, STAB_LINK_H_MM, thickness)
+    for dx in (-STAB_OFFSET_MM, STAB_OFFSET_MM):
+        gauge += Box(STAB_SLOT_W_MM, STAB_SLOT_H_MM, thickness).moved(Location((dx, 0, 0)))
+
+    gauges = []
+    for key in keys:
+        if key["stabilizer"]:
+            loc = Location((key["x_mm"], key["y_mm"], z_mid), (0, 0, key["angle_deg"]))
+            gauges.append(gauge.moved(loc))
+    assert_zero_interference("stabilizer_slots", Compound(children=gauges), "switch_plate", plate)
+
+    # Each pair of slots joins its MX hole. The only other opening is the logo.
+    top = plate.faces().sort_by(Axis.Z)[-1]
+    faces = (Face(wire) for wire in top.inner_wires())
+    holes = [(face.center(), face.area) for face in faces]
+    if len(holes) != len(keys) + 1:
+        raise AssertionError("Expected one enclosed cutout per switch and one logo window")
+    # An oversized opening clears the gauge but can remove the MX retaining edges.
+    gauge_area = gauge.volume / thickness
+    for key in keys:
+        center = (key["x_mm"], key["y_mm"], z_mid + thickness / 2)
+        area = gauge_area if key["stabilizer"] else MX_CUTOUT_MM ** 2
+        if not any(math.dist(pos, center) < 1e-4 and abs(size - area) < 1e-4 for pos, size in holes):
+            raise AssertionError(f"{key['ref']}: incorrect plate opening center or area")
+
+
 def export_sketch_dxf(sketch, path: Path) -> None:
     exporter = ExportDXF(version="R2010")
     exporter.add_shape(sketch)
@@ -361,14 +393,10 @@ def main() -> None:
             with Locations(loc):
                 Rectangle(MX_CUTOUT_MM, MX_CUTOUT_MM, mode=Mode.SUBTRACT)
                 if k["stabilizer"]:
-                    rad = math.radians(k["angle_deg"])
-                    c, s = math.cos(rad), math.sin(rad)
-                    for sign in (-1.0, 1.0):
-                        sx = k["x_mm"] + sign * STAB_OFFSET_MM * c
-                        sy = k["y_mm"] + sign * STAB_OFFSET_MM * s
-                        with Locations(Location((sx, sy), k["angle_deg"])):
-                            Rectangle(STAB_SLOT_W_MM, STAB_SLOT_H_MM, mode=Mode.SUBTRACT)
-                    Rectangle(STAB_OFFSET_MM * 2.0, 6.0, mode=Mode.SUBTRACT)
+                    # The enclosing Locations already applies the key position and angle.
+                    with Locations((-STAB_OFFSET_MM, 0), (STAB_OFFSET_MM, 0)):
+                        Rectangle(STAB_SLOT_W_MM, STAB_SLOT_H_MM, mode=Mode.SUBTRACT)
+                    Rectangle(STAB_OFFSET_MM * 2.0, STAB_LINK_H_MM, mode=Mode.SUBTRACT)
 
         # Open top-left corner notch removing ALL metal/FR4 plate above XIAO nRF52840 BLE antenna keepout,
         # XIAO USB-C, power switch K1, 2x 74HC595D (U2/U3), and top-side JST-PH battery connector J2.
@@ -788,6 +816,7 @@ def main() -> None:
     assert_zero_interference("all_gaskets", all_gaskets, "switch_plate", plate_solid)
     assert_zero_interference("all_gaskets", all_gaskets, "m3_inserts", m3_inserts_compound)
     assert_zero_interference("65_switches", switches_compound, "switch_plate", plate_solid)
+    verify_plate_slots(plate_solid, keys, (z_plate_0 + z_plate_top) / 2, cs["top_plate"])
     assert_zero_interference("65_switches", switches_compound, "top_case", top_solid)
     assert_zero_interference("65_keycaps", keycaps_compound, "top_case", top_solid)
     assert_zero_interference("65_keycaps_plus_0.5mm", keycaps_shifted_compound, "top_case", top_solid)
