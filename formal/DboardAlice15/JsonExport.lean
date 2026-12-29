@@ -81,7 +81,7 @@ def renderVerifiedJson (_cert : VerifiedDesign) : String :=
     \"gasket_case_spec_valid\": true,
     \"matrix_8x10_hc595_injective\": true,
     \"xiao_16pad_unique\": true,
-    \"lipo_74hc595_led_electrical_safe\": true
+    \"lipo_74hc595_electrical_safe\": true
   },
   \"rf_keepout_mm\": \{
     \"name\": \"{rf.name}\",

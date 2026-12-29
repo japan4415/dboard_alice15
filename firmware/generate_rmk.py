@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Generate complete RMK (Rust / Embassy / Vial) firmware project for dboard_alice15 ver.5
-(Seeed Studio XIAO nRF52840 + 2x 74HC595D Hc595Matrix + Q10 Logo LED)
+(Seeed Studio XIAO nRF52840 + 2x 74HC595D Hc595Matrix)
 directly from Lean-verified spec JSON:
     spec/dboard_alice15.verified.json
 
@@ -190,13 +190,12 @@ MEMORY
     l0_rows = "\n".join("    " + "  ".join(f"{k:<12s}" for k in row) for row in layer0)
     l1_rows = "\n".join("    " + "  ".join(f"{k:<12s}" for k in row) for row in layer1)
     keyboard_toml = f"""# AUTO-GENERATED FROM spec/dboard_alice15.verified.json
-# Hardware: Seeed Studio XIAO nRF52840 (TELEC 211-220207) + 2x 74HC595D (8x10 Hc595Matrix + Q10 Logo LED)
+# Hardware: Seeed Studio XIAO nRF52840 (TELEC 211-220207) + 2x 74HC595D (8x10 Hc595Matrix)
 # Note: Hc595Matrix is instantiated via Rust API in src/main.rs:
 #   Rows (8)  = {", ".join(row_pins)} (XIAO D0..D7)
 #   SPI SCK   = {sck_pin} (XIAO D8)
 #   SPI LATCH = {latch_pin} (XIAO D9 / RCLK)
 #   SPI MOSI  = {mosi_pin} (XIAO D10 / DS)
-#   Logo LED  = 74HC595 #2 Q2 (bit 10, preserved across scans via LogoLedSpiDevice in src/main.rs)
 
 [keyboard]
 board = "XIAO BLE"
@@ -253,7 +252,7 @@ keys = \"\"\"
     }
     (RMK_DIR / "vial.json").write_text(json.dumps(vial_doc, indent=2) + "\n", encoding="utf-8")
 
-    # 6. src/main.rs (Clean, hackable Rust entry point with LogoLedSpiDevice preserving Q10 across scans!)
+    # 6. src/main.rs (matrix scanning on the dedicated SPI bus)
     row_inits = "\n".join(
         f"        Input::new(p.{pin}, Pull::Down), // row{i} (XIAO D{i})"
         for i, pin in enumerate(row_pins)
@@ -267,13 +266,10 @@ keys = \"\"\"
 //!                  SCK   = {sck_pin} (D8 -> SH_CP)
 //!                  LATCH = {latch_pin} (D9 -> ST_CP / RCLK, owned directly by Hc595Matrix)
 //!                  MOSI  = {mosi_pin} (D10 -> DS)
-//!   - Logo LED:  74HC595 #2 Q2 (bit 10 = bit 2 of U3 byte, 330 Ohm -> 3.94 mA)
-//!                Preserved atomically across every 1 kHz matrix scan by `LogoLedSpiDevice`!
 
 #![no_std]
 #![no_main]
 
-use core::sync::atomic::{{AtomicBool, Ordering}};
 use embassy_executor::Spawner;
 use embassy_nrf::{{
     bind_interrupts,
@@ -296,42 +292,20 @@ bind_interrupts!(struct Irqs {{
 pub const ROW: usize = 8;
 pub const COL: usize = 10;
 
-/// Bit mask for Logo LED D68 on 2nd 74HC595 (`U3.Q2` = bit 2 of `byte_u3`, global bit 10).
-/// In the 2-byte MSB-first shift stream `[byte_u3, byte_u2]`:
-///   - `byte_u2` bits 0..7 -> U2 Q0..Q7 (`col0..col7`)
-///   - `byte_u3` bits 0..1 -> U3 Q0..Q1 (`col8..col9`)
-///   - `byte_u3` bit  2    -> U3 Q2     (`Logo LED D68`, active HIGH)
-pub const LOGO_LED_U3_MASK: u8 = 1 << 2;
-
-/// Global toggle for Logo LED D68 (set false in BLE sleep to save ~3.9 mA).
-pub static LOGO_LED_ON: AtomicBool = AtomicBool::new(true);
-
-/// `SpiDevice` wrapper for `Hc595Matrix` that atomically ORs `LOGO_LED_U3_MASK` into the
-/// first shifted byte (`byte_u3`) on every matrix column scan so `D68` never gets overwritten.
-pub struct LogoLedSpiDevice<B> {{
+/// Hc595Matrix owns the latch pin. Forward the scan bytes unchanged on this dedicated bus.
+pub struct MatrixSpiDevice<B> {{
     bus: B,
 }}
 
-impl<B: ErrorType> ErrorType for LogoLedSpiDevice<B> {{
+impl<B: ErrorType> ErrorType for MatrixSpiDevice<B> {{
     type Error = B::Error;
 }}
 
-impl<B: SpiBus<u8>> SpiDevice<u8> for LogoLedSpiDevice<B> {{
+impl<B: SpiBus<u8>> SpiDevice<u8> for MatrixSpiDevice<B> {{
     async fn transaction(&mut self, operations: &mut [Operation<'_, u8>]) -> Result<(), Self::Error> {{
-        let led_on = LOGO_LED_ON.load(Ordering::Relaxed);
         for op in operations {{
             match op {{
-                Operation::Write(buf) => {{
-                    if led_on && buf.len() >= 2 {{
-                        let mut patched = [0u8; 4];
-                        let n = buf.len().min(patched.len());
-                        patched[..n].copy_from_slice(&buf[..n]);
-                        patched[0] |= LOGO_LED_U3_MASK;
-                        self.bus.write(&patched[..n]).await?;
-                    }} else {{
-                        self.bus.write(buf).await?;
-                    }}
-                }}
+                Operation::Write(buf) => self.bus.write(buf).await?,
                 Operation::Read(buf) => self.bus.read(buf).await?,
                 Operation::Transfer(r, w) => self.bus.transfer(r, w).await?,
                 Operation::TransferInPlace(buf) => self.bus.transfer_in_place(buf).await?,
@@ -356,7 +330,7 @@ async fn main(_spawner: Spawner) {{
         p.{mosi_pin}, // XIAO D10: DS (SER)
         spi_cfg,
     );
-    let spi_dev = LogoLedSpiDevice {{ bus: spim }};
+    let spi_dev = MatrixSpiDevice {{ bus: spim }};
 
     // 2. Separate Latch pin (ST_CP / RCLK) owned directly by Hc595Matrix
     let latch_pin = Output::new(p.{latch_pin}, Level::Low, OutputDrive::Standard); // XIAO D9
@@ -366,7 +340,7 @@ async fn main(_spawner: Spawner) {{
 {row_inits}
     ];
 
-    // 4. Instantiate RMK Hc595Matrix (8 rows x 10 shift-register cols; Logo LED preserved on Q10)
+    // 4. Instantiate RMK Hc595Matrix (8 rows x 10 shift-register cols)
     let debouncer = DefaultDebouncer::<ROW, COL>::new();
     let _matrix = Hc595Matrix::<_, _, _, _, ROW, COL>::new(
         spi_dev,
@@ -377,7 +351,7 @@ async fn main(_spawner: Spawner) {{
     .await;
 
     // 5. Wire `rmk::run_rmk_with_matrix(...)` (USB + nrf-sdc BLE + Vial) for your target RMK commit.
-    defmt::info!("dboard_alice15 v5 (XIAO nRF52840 + 2x 74HC595D + Q10 Logo LED) ready");
+    defmt::info!("dboard_alice15 v5 (XIAO nRF52840 + 2x 74HC595D) ready");
 }}
 """
     (RMK_DIR / "src" / "main.rs").write_text(main_rs, encoding="utf-8")

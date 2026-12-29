@@ -21,7 +21,7 @@
     "gasket_case_spec_valid": true,
     "matrix_8x10_hc595_injective": true,
     "xiao_16pad_unique": true,
-    "lipo_74hc595_led_electrical_safe": true
+    "lipo_74hc595_electrical_safe": true
   },
   "rf_keepout_mm": {
     "name": "XIAO_BLE_Antenna_KeepOut",
@@ -140,10 +140,8 @@
     {"ref": "U1", "part": "XIAO_nRF52840", "lcsc": "C17209540", "x_mm": 141.900, "y_mm": 132.000, "width_mm": 17.800, "height_mm": 21.000, "angle_deg": 0, "side": "top"},
     {"ref": "K1", "part": "PCM12SMTR_PWR_SW", "lcsc": "C221841", "x_mm": -14.400, "y_mm": 97.000, "width_mm": 2.800, "height_mm": 8.000, "angle_deg": 0, "side": "top"},
     {"ref": "U2", "part": "74HC595D_COL0_7", "lcsc": "C5947", "x_mm": 138.400, "y_mm": 66.500, "width_mm": 6.000, "height_mm": 10.000, "angle_deg": 0, "side": "top"},
-    {"ref": "U3", "part": "74HC595D_COL8_9_LED", "lcsc": "C5947", "x_mm": 139.400, "y_mm": 49.500, "width_mm": 6.000, "height_mm": 10.000, "angle_deg": 0, "side": "top"},
+    {"ref": "U3", "part": "74HC595D_COL8_9", "lcsc": "C5947", "x_mm": 139.400, "y_mm": 49.500, "width_mm": 6.000, "height_mm": 10.000, "angle_deg": 0, "side": "top"},
     {"ref": "J2", "part": "XY_S2B_PH_SM4_TB", "lcsc": "C54582899", "x_mm": 96.600, "y_mm": 135.000, "width_mm": 8.200, "height_mm": 9.200, "angle_deg": 0, "side": "top"},
-    {"ref": "D68", "part": "Logo_LED", "lcsc": "C2286", "x_mm": 117.790, "y_mm": 128.930, "width_mm": 5.000, "height_mm": 5.000, "angle_deg": 0, "side": "top"},
-    {"ref": "R1", "part": "R_0603_330R", "lcsc": "C23138", "x_mm": 122.500, "y_mm": 128.930, "width_mm": 1.600, "height_mm": 3.200, "angle_deg": 0, "side": "top"},
     {"ref": "BAT1", "part": "LiPo_381634", "lcsc": "LIPO-250", "x_mm": 113.000, "y_mm": 133.000, "width_mm": 34.000, "height_mm": 16.000, "angle_deg": 0, "side": "bottom"}
   ],
   "pcb_origin_mm": {"x_mm": 70.000, "y_mm": 220.000},

@@ -6,13 +6,13 @@
 
 ---
 
-## ver.5 の配列と製造費
+## ver.5 の配列と製造データ
 
 ![ver.5 のキー配置。左右の Space は 2.25U と 2.75U、オレンジは Fn](docs/ver5-layout.png)
 
 左 Space の右端を保ち、左 Fn を中央へ0.5U移しました。USB-C と制御部品を中央付近にまとめ、電源スイッチは左側に残しました。外幅は20 mm短くなりました。
 
-[US ANSI 104キーセットの流用方法と見積もり](docs/VER5.md)に、必要な幅・高さと入稿条件をまとめています。2026年12月29日時点で上下ケースは15,260円、基板5枚のうち2枚を実装して11,723円です。いずれも送料別で、プレートの加工費は手動見積もりのため未確定です。
+[US ANSI 104キーセットの流用方法と入稿手順](docs/VER5.md)に、必要な幅・高さと入稿条件をまとめています。現在の上ケースは無地です。以前の見積もりは仕様変更前の記録です。製造には現行のケース・プレート・基板データを一式で使ってください。
 
 ## ハードウェア仕様（ver.5：XIAO nRF52840・2× 74HC595D・RMK・MJF 肉抜きガスケット）
 
@@ -21,11 +21,11 @@
 | **キー数・レイアウト** | 65 キー（中央左右各 18 キーを **±15°** 傾斜、外側 29 キーは `0°` 水平、2U 以上スタビライザー搭載 5 キー） |
 | **マイコン** | **`Seeed Studio XIAO nRF52840`**（技適 `211-220207`、2.54 mm 端面スルーホール、USB-C / ESD / BQ25101 LiPo 充電 / 3.3V LDO / リセット SW / UF2 ブートローダー全内蔵）<br>手はんだと JLCPCB での自動実装（`C17209540`）に対応 |
 | **キーマトリクス** | **8 行 × 10 列**（`row0`–`row7` → XIAO `D0..D7` 入力、`col0`–`col9` ← JLCPCB Basic **`74HC595D` (`C5947`) × 2** SPI 駆動、`1N4148W` SOD-123 × 65、完全 NKRO） |
-| **電源・LED・テスト** | XIAO 内蔵 USB-C / 充電 / 3.3V 電源 ＋ 親基板に左側面物理電源 SW（`PCM12SMTR`）・バッテリー JST-PH（`XY-S2B-PH-SM4-TB`）・薄型 1S LiPo（`381634` 250 mAh）・**`74HC595` 余り出力 `Q10` 駆動ロゴ LED**（330 Ω Basic, `3.94 mA`）・SMD テストポイント × 5 |
-| **PCBA** | JLCPCB Economic PCBA、表面のみ9品番75点を実装。キーのスイッチ65個は手はんだ |
+| **電源・テスト** | XIAO 内蔵 USB-C / 充電 / 3.3V 電源 ＋ 親基板に左側面物理電源 SW（`PCM12SMTR`）・バッテリー JST-PH（`XY-S2B-PH-SM4-TB`）・薄型 1S LiPo（`381634` 250 mAh）・SMD テストポイント × 5 |
+| **PCBA** | JLCPCB Economic PCBA、表面のみ7品番73点を実装。キーのスイッチ65個は手はんだ |
 | **ファームウェア** | RMK（Rust / Embassy / Vial）向けにキーマップとコードの雛形を生成。USB/BLE の実機動作は未検証 |
 | **マウント方式・ケース** | **ガスケットマウント**（別体 1.5 mm アルミ 5052 プレートの 9 タブを 3.0 → 2.0 mm 圧縮 PORON で挟持）＋一体造形 MJF 3D プリント上下シェル（**チルト 5°・外周 2.5 mm シェル徹底肉抜き＋補強リブ・MJF `≤ 370 mm` 対応**、M3 ヒートセットインサート × 10） |
-| **組立モデル外形（机上 5° 設置時）** | `349.82 × 150.65 × 33.94 mm`（トップ厚 `7.50 mm`、上下ケースの合計体積 `239.38 cm³`） |
+| **組立モデル外形（机上 5° 設置時）** | `349.82 × 150.65 × 33.94 mm`（トップ厚 `7.50 mm`、上下ケースの合計体積 `239.88 cm³`） |
 
 ---
 
@@ -39,8 +39,8 @@ spec/dboard_alice15.verified.json   証明書付きマスターデータ（直�
    ├──────────────────────────────────┬────────────────────────────┐
    ▼                                  ▼                            ▼
 ecad/ (atopile)                  firmware/ (RMK)              mcad/ (build123d / OCCT)
- ・145 点の設計用 BOM            ・Rust/Embassy Hc595Matrix   ・MJF 肉抜き上下 STL/STEP
- ・74HC595 LED 電流アサーション    ・keyboard.toml / vial.json  ・別体 1.5 mm アルミプレート DXF
+ ・143 点の設計用 BOM            ・Rust/Embassy Hc595Matrix   ・MJF 肉抜き上下 STL/STEP
+ ・実装部品・配線の照合           ・keyboard.toml / vial.json  ・別体 1.5 mm アルミプレート DXF
  ・KiCad ネットリスト出力          ・65 キー BLE/USB + Vial     ・50 項目の 3D B-Rep 干渉検査
    │
    ▼  lake exe verify-netlist
@@ -62,13 +62,13 @@ uv pip install --python .venv/bin/python -r requirements.txt
 
 成功すると以下が出力されます：
 - `spec/dboard_alice15.verified.json` — Lean 4 証明済みマスターデータ
-- `ecad/build/default.net`, `ecad/build/default.csv` — KiCad ネットリストと全145点の設計用部品表（発注用 BOM は別途生成）
+- `ecad/build/default.net`, `ecad/build/default.csv` — KiCad ネットリストと全143点の設計用部品表（発注用 BOM は別途生成）
 - `firmware/rmk/` — RMK（Rust / Embassy / Vial）プロジェクト（`Cargo.toml`, `keyboard.toml`, `vial.json`, `src/main.rs`）
 - `mcad/outputs/`（Git 管理外）— `bottom_case_print.stl`, `top_case_print.stl`, `switch_plate.{dxf,svg,step,stl}`, `full_assembly.{step,stl,glb}`
 
-[ver.5 の KiCad プロジェクト](ecad/dboard_alice15.kicad_pro) から [配置・配線済みの2層基板](ecad/dboard_alice15.kicad_pcb) を開けます。全145部品とフットプリントを同梱しています。第3段階で配置とネットリストを照合し、`kicad-cli` があれば DRC も実行します。[基板の更新・検証手順](docs/DEVELOPMENT.md#kicad)を参照してください。ルート直下の基板と Gerber は ver.1 用です。
+[ver.5 の KiCad プロジェクト](ecad/dboard_alice15.kicad_pro) から [配置・配線済みの2層基板](ecad/dboard_alice15.kicad_pcb) を開けます。全143部品とフットプリントを同梱しています。第3段階で配置とネットリストを照合し、`kicad-cli` があれば DRC も実行します。[基板の更新・検証手順](docs/DEVELOPMENT.md#kicad)を参照してください。ルート直下の基板と Gerber は ver.1 用です。
 
-[JLCPCB 用の発注データと確認手順](docs/JLCPCB.md)に沿って、一括検証後に `uv run ecad/generate_jlcpcb.py` を実行すると、`ecad/build/jlcpcb/` に Gerber・ドリルの ZIP と表面75点の BOM・CPL を生成できます。電源スイッチ K1 は PCM12SMTR（C221841）を指定します。
+[JLCPCB 用の発注データと確認手順](docs/JLCPCB.md)に沿って、一括検証後に `uv run ecad/generate_jlcpcb.py` を実行すると、`ecad/build/jlcpcb/` に Gerber・ドリルの ZIP と表面73点の BOM・CPL を生成できます。電源スイッチ K1 は PCM12SMTR（C221841）を指定します。
 
 ---
 
@@ -90,7 +90,7 @@ uv pip install --python .venv/bin/python -r requirements.txt
 
 ## ドキュメント
 
-- [ver.5 のキーキャップ、ケース、プレート、基板の見積もり](docs/VER5.md)
+- [ver.5 のキーキャップ、入稿条件、旧仕様の見積記録](docs/VER5.md)
 - [アーキテクチャ・検証モデル詳細（docs/ARCHITECTURE.md）](docs/ARCHITECTURE.md)
 - [開発ワークフロー・変更手順ガイド（docs/DEVELOPMENT.md）](docs/DEVELOPMENT.md)
 - [AI エージェント向け運用ルール（AGENTS.md）](AGENTS.md)

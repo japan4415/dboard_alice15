@@ -2,7 +2,7 @@ import DboardAlice15
 
 /-!
 Pure Lean 4 KiCad S-expression netlist parser & Section-10 ERC verifier for ver.5
-(`Seeed Studio XIAO nRF52840` + `2x 74HC595D` + `Q10` Logo LED + `RMK` 8x10 matrix).
+(`Seeed Studio XIAO nRF52840` + `2x 74HC595D` + `RMK` 8x10 matrix).
 Reads the actual compiled `ecad/build/default.net` produced by `atopile` and checks
 12 circuit-graph invariants covering Schemalyzer Checklist Sections 2–10.
 -/
@@ -102,7 +102,7 @@ structure CompEntry where
   ref       : String
   footprint : String
   part      : String
-  atoPath   : String   -- suffix after "::", e.g., "mcu.u1", "shifter.u2", "led.r1"
+  atoPath   : String   -- suffix after "::", e.g., "mcu.u1", "shifter.u2", "pwr.k1"
   deriving Repr
 
 structure NetNode where
@@ -185,9 +185,11 @@ def batteryCutoffOk (nl : Netlist) : Bool :=
   nl.nets.any (fun n => n.nodes == [common, positive] || n.nodes == [positive, common]) &&
   nl.nets.any (fun n => n.nodes == [off])
 
+def unusedU3Pins : List String := ["2", "3", "4", "5", "6", "7", "9"]
+
 /-- Intentional single-pin NC net allowlist:
     1) SPDT power switch OFF throw (`pwr.k1` pin 3)
-    2) Unused CMOS OUTPUT pins on 2nd 74HC595 (`shifter.u3` Q3..Q7 = pins 3,4,5,6,7 and Q7S = pin 9). -/
+    2) Unused CMOS OUTPUT pins on 2nd 74HC595 (`shifter.u3` Q2..Q7 = pins 2,3,4,5,6,7 and Q7S = pin 9). -/
 def isAllowedSinglePinNet (nl : Netlist) (n : NetEntry) : Bool :=
   match n.nodes with
   | [nd] =>
@@ -195,7 +197,7 @@ def isAllowedSinglePinNet (nl : Netlist) (n : NetEntry) : Bool :=
       | some r => nd.ref == r && nd.pin == "3"
       | none   => false
     let isU3UnusedOut := match refOf nl "shifter.u3" with
-      | some r => nd.ref == r && ["3", "4", "5", "6", "7", "9"].contains nd.pin
+      | some r => nd.ref == r && unusedU3Pins.contains nd.pin
       | none   => false
     isK1Off || isU3UnusedOut
   | _ => false
@@ -282,12 +284,15 @@ def runAllErc (nl : Netlist) : IO Bool := do
     pinOnNet nl "shifter.u3" "1"  "col9"
   allOk := (← runCheck "Sec 5/10| ERC-8: All 10 matrix column outputs (U2 Q0..Q7, U3 Q0..Q1) wired" colsOk) && allOk
 
-  -- ERC-9 (Sec 3/7): Spare 74HC595 #2 output Q2 (bit 10) drives Logo LED via 330 Ohm (anode->cathode->GND)
-  let ledOk :=
-    pinsConnected nl "shifter.u3" "2" "led.r1" "1" &&
-    pinsConnected nl "led.r1" "2" "led.d68" "2" &&
-    pinOnNet nl "led.d68" "1" "gnd"
-  allOk := (← runCheck "Sec 3/7| ERC-9: Spare 74HC595 Q10 drives Logo LED (330R + KT-0603R) polarity verified" ledOk) && allOk
+  -- ERC-9: Each spare U3 output must appear once, alone on its own net.
+  let unusedOk := match refOf nl "shifter.u3" with
+    | none => false
+    | some r => unusedU3Pins.all fun pin =>
+        let output : NetNode := { ref := r, pin }
+        match nl.nets.filter (fun n => n.nodes.contains output) with
+        | [net] => net.nodes == [output]
+        | _ => false
+  allOk := (← runCheck "Sec 5/10| ERC-9: U3 Q2..Q7 and Q7S are isolated unused outputs" unusedOk) && allOk
 
   -- ERC-10 (Sec 2): Local 100nF ceramic decoupling on both 74HC595D + 1uF bulk cap on 3V3
   let decapOk :=
@@ -305,7 +310,7 @@ def runAllErc (nl : Netlist) : IO Bool := do
     pinOnNet nl "tps.tp_gnd2" "1" "gnd"
   allOk := (← runCheck "Sec 7  | ERC-11: All 5 SMD power/dual-GND test points connected" tpOk) && allOk
 
-  -- ERC-12 (Sec 8/10): All 65 switch-diode matrix paths (8x10 col2row), 8 XIAO row SSOT pins, 4 R/C SSOT sync & BOM
+  -- ERC-12 (Sec 8/10): All 65 switch-diode matrix paths (8x10 col2row), 8 XIAO row SSOT pins, 3 capacitors SSOT sync & BOM
   let matrixOk := DboardAlice15.allKeys.all fun k =>
     let base := s!"matrix.k_{k.ref.toLower}"
     let colNet := s!"col{k.col}"
@@ -318,19 +323,16 @@ def runAllErc (nl : Netlist) : IO Bool := do
       pinOnNet nl "mcu.u1" (toString b.padNum) b.netName
     else
       true
-  let resistorFp := "dboard_v4:R_0603_1608Metric"
   let capFp := "dboard_v4:C_0603_1608Metric"
   let bulkFp := capFp ++ "_Bulk"
   let hasPart := fun path mpn fp => nl.comps.any (fun c =>
     c.atoPath == path && c.part == mpn && c.footprint == fp)
   let ssotPassivesOk :=
-    DboardAlice15.allResistors.all (fun r => hasPart r.ref r.mpn resistorFp) &&
     DboardAlice15.allCapacitors.all (fun c =>
       hasPart c.ref c.mpn (if c.ref == "c_vdd_bulk" then bulkFp else capFp)) &&
-    (nl.comps.filter (fun c => c.footprint == resistorFp)).length == DboardAlice15.allResistors.length &&
     (nl.comps.filter (fun c => c.footprint == capFp || c.footprint == bulkFp)).length == DboardAlice15.allCapacitors.length
-  let bomOk := nl.comps.all (fun c => c.footprint != "" && c.part != "")
-  allOk := (← runCheck s!"Sec 8/10| ERC-12: All 65 matrix paths, 8 XIAO row pins, 4 SSOT R/C sync & {nl.comps.length} BOM footprints valid"
+  let bomOk := nl.comps.length == 143 && nl.comps.all (fun c => c.footprint != "" && c.part != "")
+  allOk := (← runCheck s!"Sec 8/10| ERC-12: All 65 matrix paths, 8 XIAO row pins, 3 SSOT capacitors sync & {nl.comps.length} BOM footprints valid"
     (matrixOk && mcuRowOk && ssotPassivesOk && bomOk)) && allOk
 
   pure allOk

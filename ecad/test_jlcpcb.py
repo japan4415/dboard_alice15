@@ -31,9 +31,7 @@ class JlcpcbChecks(unittest.TestCase):
                 "C81598": 65,
                 "C14663": 2,
                 "C5947": 2,
-                "C2286": 1,
                 "C15849": 1,
-                "C23138": 1,
                 "C17209540": 1,
                 "C54582899": 1,
                 "C221841": 1,
@@ -51,13 +49,32 @@ class JlcpcbChecks(unittest.TestCase):
             "C1": 0,
             "C2": 0,
             "C3": 270,
-            "D68": 0,
-            "R1": 0,
             **self.diodes,
         }
         self.assertEqual({r: p.rotation for r, p in self.parts.items()}, expected)
         for ref, xy in {"U1": (211.9, -88), "K1": (55.6, -123), "J2": (166.6, -85)}.items():
             self.assertEqual((self.parts[ref].x, self.parts[ref].y), xy, ref)
+
+    def test_spare_output_must_be_present_and_isolated(self):
+        verifier = ROOT / "formal/.lake/build/bin/verify-netlist"
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "changed.net"
+            for fault in ("missing", "connected", "duplicated"):
+                with self.subTest(fault=fault):
+                    netlist = read(ECAD / "build/default.net")
+                    nets = child(netlist, "nets")
+                    by_name = {field(n, "name"): n for n in children(nets, "net")}
+                    spare = by_name["q2"]
+                    node = child(spare, "node")
+                    self.assertEqual((field(node, "ref"), field(node, "pin")), ("U3", "2"))
+                    if fault != "duplicated":
+                        nets.remove(spare)
+                    if fault != "missing":
+                        by_name["gnd"].append(node)
+                    path.write_text(sexpdata.dumps(netlist))
+                    result = subprocess.run([verifier, path], capture_output=True, text=True)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("ERC-9:", result.stderr)
 
     def test_battery_switch_netlist(self):
         verifier = ROOT / "formal/.lake/build/bin/verify-netlist"

@@ -112,7 +112,7 @@ theorem mcu_pins_valid_and_unique :
     mcuPinBindingsValid electricalSpec.mcuPadCount mcuPinBindings = true := by
   native_decide
 
-/-- 15. Electrical ratings: VDD in [2.0, 3.6] V, LiPo charge ≤ 0.5C, ADC divider ≤ 3.1 V @ 4.2 V, LED in [2, 6] mA. -/
+/-- 15. Electrical ratings: VDD in [2.0, 3.6] V, LiPo charge ≤ 0.5C, ADC divider ≤ 3.1 V @ 4.2 V. -/
 theorem electrical_ratings_safe : electricalSpec.isSafe := by
   dsimp only [ElectricalSpec.isSafe, electricalSpec]
   omega
@@ -122,7 +122,7 @@ theorem electrical_ratings_safe : electricalSpec.isSafe := by
 def pcbPlacementsValid : Bool :=
   let top := nonKeyComponents.filter (fun c => c.side != .bottom)
   let refs := allKeys.map (·.ref) ++ top.map (·.ref) ++ pcbPlacements.map (·.ref)
-  refs.length == 145 && refs.eraseDups.length == 145 &&
+  refs.length == 143 && refs.eraseDups.length == 143 &&
   allPairs pcbPlacements (fun a b => obbSeparatedBy a.bounds b.bounds 500) &&
   pcbPlacements.all (fun p =>
     insideBoard 500 p.bounds &&

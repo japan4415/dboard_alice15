@@ -16,16 +16,6 @@ inductive CapDielectric where
   | y5v
   deriving Repr, DecidableEq
 
-structure ResistorBomItem where
-  ref          : String
-  mpn          : String
-  lcsc         : String
-  pkg          : String  -- "0603"
-  ohm          : Int     -- resistance in ohms
-  maxVoltageMv : Int     -- worst-case steady voltage across resistor (mV)
-  ratedPowerMw : Int     -- datasheet power rating (mW), e.g., 100 mW for 0603
-  deriving Repr, DecidableEq
-
 structure CapacitorBomItem where
   ref            : String
   mpn            : String
@@ -36,11 +26,6 @@ structure CapacitorBomItem where
   maxAppliedMv   : Int     -- worst-case DC voltage across capacitor (mV)
   ratedVoltageMv : Int     -- datasheet voltage rating (mV)
   deriving Repr, DecidableEq
-
-/-- Complete parent-PCB resistor BOM matching `ecad/elec/src/{components,dboard_alice15}.ato`. -/
-def allResistors : List ResistorBomItem :=
-  [ { ref := "led.r1", mpn := "0603WAF3300T5E", lcsc := "C23138", pkg := "0603", ohm := 330, maxVoltageMv := 1500, ratedPowerMw := 100 }
-  ]
 
 /-- Complete parent-PCB ceramic capacitor BOM matching `ecad/elec/src/{components,dboard_alice15}.ato`
     (all ratings verified against Samsung / Yageo / JLCPCB Basic datasheets). -/
@@ -54,7 +39,7 @@ def allCapacitors : List CapacitorBomItem :=
 structure PowerAndProtectionSpec where
   -- Section 2: XIAO nRF52840 onboard USB-C + BQ25101 charger + 3.3V LDO budget
   usbPortMaxMa         : Int := 500
-  sysPeakLoadMa        : Int := 35    -- nRF52840 TX (15 mA) + 2x 74HC595 + LED (4 mA) + scan (16 mA)
+  sysPeakLoadMa        : Int := 35    -- conservative system peak including scan and margin
   chargerMaxMa         : Int := 100   -- XIAO onboard BQ25101 high-current mode (<= 0.5C for 250 mAh LiPo)
   -- C&K PCM12SMTR contact rating, PCM Series datasheet (2025-03-14), p. 1
   cutoffRatedMa        : Int := 300
@@ -65,9 +50,10 @@ structure PowerAndProtectionSpec where
   -- Section 2 & 4: 74HC595D (C5947, SOIC-16) operating range & current limits @ 3.3V
   hc595VccMinMv        : Int := 2000
   hc595VccMaxMv        : Int := 6000
+  rowLoadUa            : Int := 250   -- design load per pulled-down row during a scan
   hc595PinRecMa        : Int := 6     -- recommended per-pin current at 3.3V
   hc595PkgMaxMa        : Int := 70    -- absolute continuous VCC/GND package limit
-  hc595TotalLoadMa     : Int := 12    -- 1 active scan col (<1 mA) + Q10 Logo LED (4 mA) + margin
+  hc595TotalLoadMa     : Int := 12    -- conservative package budget including scan and margin
   -- Section 3: CMOS 3.3V logic margin across 1N4148W matrix diode (col2row)
   hc595VohLightMv      : Int := 3200  -- 74HC595 VOH @ 3.3V, 250 uA CMOS load (datasheet >= Vcc - 0.1V)
   diodeVfAtScanMv      : Int := 550   -- 1N4148W Vf at ~0.25 mA (13k internal pull-down)
@@ -95,11 +81,11 @@ theorem sec2_power_budget_and_ldo_margin :
   dsimp only [powerProtSpec, electricalSpec]
   omega
 
-/-- Sec 2.2: 74HC595D per-pin LED load (<= 6 mA) and total package current (<= 70 mA with > 5x margin). -/
+/-- Sec 2.2: 74HC595D per-pin scan load with all eight rows active (<= 6 mA) and total package current (<= 70 mA with > 5x margin). -/
 theorem sec2_hc595_current_and_decoupling :
     let p := powerProtSpec
     p.hc595TotalLoadMa * 5 ≤ p.hc595PkgMaxMa ∧
-    electricalSpec.ledMaxMa ≤ p.hc595PinRecMa ∧
+    electricalSpec.matrixRows * p.rowLoadUa ≤ 1000 * p.hc595PinRecMa ∧
     allCapacitors.any (fun c => c.ref == "shifter.c_u2" && decide (c.capacitanceNf ≥ 100)) = true ∧
     allCapacitors.any (fun c => c.ref == "shifter.c_u3" && decide (c.capacitanceNf ≥ 100)) = true ∧
     allCapacitors.any (fun c => c.ref == "c_vdd_bulk" && decide (c.capacitanceNf ≥ 1000)) = true := by
@@ -112,23 +98,20 @@ theorem sec2_hc595_current_and_decoupling :
     nRF52840 V_IH (0.7 * VDD = 2.31 V), and XIAO onboard battery divider stays <= 3.1V @ 4.2V. -/
 theorem sec3_signal_integrity_valid :
     powerProtSpec.hc595VohLightMv - powerProtSpec.diodeVfAtScanMv > powerProtSpec.nrfVihMinMv ∧
-    allResistors.any (fun r => r.ref == "led.r1" && decide (r.ohm = 330)) = true ∧
     electricalSpec.lipoFullMv * electricalSpec.vbatDivBotKohm
       ≤ 3100 * (electricalSpec.vbatDivTopKohm + electricalSpec.vbatDivBotKohm) := by
-  refine ⟨by dsimp only [powerProtSpec]; omega, by decide, ?_⟩
+  refine ⟨by dsimp only [powerProtSpec]; omega, ?_⟩
   dsimp only [electricalSpec]
   omega
 
 /-! ### Section 4: Component Verification (Passives & Actives) -/
 
-/-- Exact worst-case resistor power <= 50% of rated power:
-    2 * V_mV^2 <= ratedPowerMw * R_ohm * 1000. -/
-def resistorPowerDerated50 (r : ResistorBomItem) : Bool :=
-  decide (r.ohm > 0 ∧ 2 * r.maxVoltageMv * r.maxVoltageMv ≤ r.ratedPowerMw * r.ohm * 1000)
+/-- Sec 4.1: Check the exact parent-board devices and the plug-in battery.
+    The 65 key cells and small parts are checked separately in pcb_placements_valid. -/
+def expectedDeviceRefs : List String := ["U1", "K1", "U2", "U3", "J2", "BAT1"]
 
-/-- Sec 4.1: Every resistor on the parent PCB dissipates <= 50% of its power rating. -/
-theorem sec4_all_resistors_power_derated :
-    allResistors.all resistorPowerDerated50 = true := by
+theorem sec4_parent_devices_valid :
+    (nonKeyComponents.map (·.ref)).Perm expectedDeviceRefs := by
   decide
 
 /-- Capacitor voltage derating (rated >= 2 * maxApplied) & stable dielectric (C0G/X5R/X7R). -/
@@ -177,27 +160,23 @@ theorem sec6_protection_and_cutoff_valid :
   unfold cutoffRatingsOk
   decide
 
-/-! ### Section 7: Testability & Status Indicators -/
+/-! ### Section 7: Testability -/
 
 /-- Required test-point net names (verified against actual compiled netlist in NetlistErc.lean). -/
 def requiredTestPointNets : List String :=
   ["vbus", "vdd", "vbat_raw", "gnd"]
 
-theorem sec7_testpoints_and_led_defined :
+theorem sec7_testpoints_defined :
     requiredTestPointNets.length = 4 ∧
-    nonKeyComponents.any (fun c => c.ref == "D68" && c.part == "Logo_LED") = true ∧
-    nonKeyComponents.any (fun c => c.ref == "U3" && c.part == "74HC595D_COL8_9_LED") = true := by
+    nonKeyComponents.any (fun c => c.ref == "U3" && c.part == "74HC595D_COL8_9") = true := by
   decide
 
 /-! ### Section 8: Manufacturing & BOM Optimization (Single-Side Economic PCBA) -/
 
-/-- Sec 8.1: Every passive R/C uses standardized 0603 package, has non-empty MPN & LCSC,
+/-- Sec 8.1: Every capacitor uses standardized 0603 package, has non-empty MPN & LCSC,
     and identical (value, package) pairs consolidate onto a single LCSC part number. -/
 theorem sec8_bom_standardization_and_consolidation :
-    allResistors.all (fun r => r.pkg == "0603" && r.mpn != "" && r.lcsc != "") = true ∧
     allCapacitors.all (fun c => c.pkg == "0603" && c.mpn != "" && c.lcsc != "") = true ∧
-    allPairs allResistors (fun a b =>
-      if a.ohm == b.ohm && a.pkg == b.pkg then a.lcsc == b.lcsc else true) = true ∧
     allPairs allCapacitors (fun a b =>
       if a.capacitanceNf == b.capacitanceNf && a.pkg == b.pkg then a.lcsc == b.lcsc else true) = true := by
   decide
@@ -227,13 +206,13 @@ structure VerifiedSchematicChecklist where
   sec2_budget : powerProtSpec.sysPeakLoadMa + powerProtSpec.chargerMaxMa ≤ powerProtSpec.usbPortMaxMa
   sec2_hc595  : powerProtSpec.hc595TotalLoadMa * 5 ≤ powerProtSpec.hc595PkgMaxMa
   sec3_sig    : powerProtSpec.hc595VohLightMv - powerProtSpec.diodeVfAtScanMv > powerProtSpec.nrfVihMinMv
-  sec4_res    : allResistors.all resistorPowerDerated50 = true
+  sec4_parts  : (nonKeyComponents.map (·.ref)).Perm expectedDeviceRefs
   sec4_cap    : allCapacitors.all capacitorDeratedAndDielectricOk = true
   sec4_semi   : 10 * powerProtSpec.xiaoLdoVoutMaxMv ≤ powerProtSpec.matrixDiodeVrMaxMv
   sec5_mcu    : mcuPinBindingsValid electricalSpec.mcuPadCount mcuPinBindings = true
   sec6_prot   : cutoffRatingsOk ∧ 2 * electricalSpec.lipoChargeMa ≤ electricalSpec.lipoCapacityMah
   sec7_tp     : requiredTestPointNets.length = 4
-  sec8_bom    : allResistors.all (fun r => r.pkg == "0603" && r.mpn != "" && r.lcsc != "") = true
+  sec8_bom    : allCapacitors.all (fun c => c.pkg == "0603" && c.mpn != "" && c.lcsc != "") = true
   sec8_1side  : (nonKeyComponents.filter (fun c => c.ref != "BAT1")).all (fun c => c.side == .top) = true
   sec9_telec  : powerProtSpec.telecTxPowerDbm ≤ powerProtSpec.telecMaxAllowedDbm
 
@@ -241,12 +220,12 @@ theorem verifiedChecklistDboardAlice15 : VerifiedSchematicChecklist where
   sec2_budget := sec2_power_budget_and_ldo_margin.1
   sec2_hc595  := sec2_hc595_current_and_decoupling.1
   sec3_sig    := sec3_signal_integrity_valid.1
-  sec4_res    := sec4_all_resistors_power_derated
+  sec4_parts  := sec4_parent_devices_valid
   sec4_cap    := sec4_all_capacitors_derated_and_dielectric
   sec4_semi   := sec4_active_semiconductors_safe.1
   sec5_mcu    := sec5_mcu_and_shifter_pins_valid.2.1
   sec6_prot   := sec6_protection_and_cutoff_valid
-  sec7_tp     := sec7_testpoints_and_led_defined.1
+  sec7_tp     := sec7_testpoints_defined.1
   sec8_bom    := sec8_bom_standardization_and_consolidation.1
   sec8_1side  := sec8_single_side_economic_pcba
   sec9_telec  := sec9_emc_and_telec_valid.2.2

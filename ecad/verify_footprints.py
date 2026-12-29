@@ -207,8 +207,6 @@ def verify():
         "shifter.u3": "U3",
         "pwr.k1": "K1",
         "pwr.j2": "J2",
-        "led.d68": "D68",
-        "led.r1": "R1",
         "shifter.c_u2": "C1",
         "shifter.c_u3": "C2",
         "c_vdd_bulk": "C3",
