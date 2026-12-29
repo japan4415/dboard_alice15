@@ -12,7 +12,7 @@
 | BOM | `BOM.csv` | 7品番、1枚あたり73点。LCSC Part # で照合 |
 | CPL / Pick & Place | `CPL.csv` | 同じ73点。すべて Top、単位 mm、反時計回りが正 |
 
-**設定は FR-4、2層、厚さ 1.6 mm、Single PCB、Economic PCBA、Top の片面実装です。** 外形中心線の外接寸法は 331.82 × 130.24 mm です。長辺が [Economic PCBA のパネル上限](https://jlcpcb.com/capabilities/pcb-assembly-capabilities)を超えるため、単板として入稿します。親基板の端面めっきは不要です。ビアは両面ともレジストで覆います。
+**設定は FR-4、2層、厚さ 1.6 mm、Single PCB、Economic PCBA、Top の片面実装です。** 外形中心線の外接寸法は 326.80 × 130.24 mm です。長辺が [Economic PCBA のパネル上限](https://jlcpcb.com/capabilities/pcb-assembly-capabilities)を超えるため、単板として入稿します。親基板の端面めっきは不要です。ビアは両面ともレジストで覆います。
 
 ルートの `gbr/` は ver.1 用です。`ecad/build/default.csv` は全143点を収録した設計用の部品表で、LCSC 欄にはメーカー型番が入ります。発注用 CSV からは手はんだの MX/Alps スイッチ65個と基板上のテストパッド5個を除外します。電池 BAT1 は別途用意します。
 

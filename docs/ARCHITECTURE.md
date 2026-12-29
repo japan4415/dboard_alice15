@@ -51,7 +51,7 @@
 1. **atopile（`ecad/`）**: 143部品、100ネットの設計用 BOM と KiCad ネットリストを生成します。実装用 BOM は7品番73点です。
 2. **Lean 4 実ネットリスト ERC 検証器（`formal/NetlistErc.lean`、Sec 2–10・12 ルール）**: `atopile` が出力した実ファイル `ecad/build/default.net` を純 Lean 4 の型付き S 式パーサで解析し、未命名/重複ネット・意図しないフローティングピン・4 レール間ショート・XIAO 全電源/BAT ピン・バッテリー JST/SW 経路・`74HC595D` × 2 の VCC/GND/MR/OE・SPI デイジーチェーン（`D8`/`D9`/`D10` → `U2` → `U3`）・10 列出力・`U3` の未使用出力7本の独立性・デカップリング容量・5 テストポイント・全 65 キーマトリクス＋8 XIAO 行ピン＋3 コンデンサ SSOT 同期＋143 BOM フットプリントを全数検証。
 3. **RMK 生成（`firmware/`）**: `firmware/generate_rmk.py` が `firmware/rmk/`（`Cargo.toml`, `.cargo/config.toml`, `memory.x`, `keyboard.toml`, `vial.json`, `src/main.rs` による `Hc595Matrix` + `MatrixSpiDevice`）を生成し、65 キー 1:1 整合を検証。
-4. **build123d / OpenCASCADE（`mcad/`）**: 50 項目の 3D B-Rep 干渉チェック（XIAO `U1`・`74HC595D` `U2`/`U3`・`J2`・`K1`・RF Keep-out 空間 vs プレート／LiPo／スイッチ・5 キー左右 10 か所のスタビライザー開口 vs プレート・最大たわみ時 LiPo／ハンダピン・電池線の通路・全 65 キーキャップの押下と0.5 mm 横ずれ余裕 vs 密着トップケース・USB-C ＆ 電源 SW アクセス空間）ですべて `0.000000 mm³` を検証。外幅 `349.82 mm`（MJF PA12 枠内）・上下ケース徹底肉抜き済（Bottom `187.98 cm³`・Top `52.26 cm³`、計 `240.25 cm³`）。
+4. **build123d / OpenCASCADE（`mcad/`）**: 50 項目の 3D B-Rep 干渉チェック（XIAO `U1`・`74HC595D` `U2`/`U3`・`J2`・`K1`・RF Keep-out 空間 vs プレート／LiPo／スイッチ・5 キー左右 10 か所のスタビライザー開口 vs プレート・最大たわみ時 LiPo／ハンダピン・電池線の通路・全 65 キーキャップの押下と0.5 mm 横ずれ余裕 vs 密着トップケース・USB-C ＆ 電源 SW アクセス空間）ですべて `0.000000 mm³` を検証。外幅 `344.80 mm`（MJF PA12 枠内）・上下ケース徹底肉抜き済（Bottom `185.87 cm³`・Top `51.02 cm³`、計 `236.90 cm³`）。
 
 ### K1 のレバーと指の通り道
 

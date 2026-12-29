@@ -6,8 +6,8 @@ import unittest
 from collections import Counter
 from pathlib import Path
 
-from build123d import Box, Location
-from generate_cad import battery_lead_gauge, edge_frame
+from build123d import Axis, Box, Location
+from generate_cad import CORNER_FILLET_MM, battery_lead_gauge, edge_frame, make_offset_face
 
 ROOT = Path(__file__).resolve().parents[1]
 PITCH = 19.05
@@ -43,6 +43,25 @@ class LayoutTests(unittest.TestCase):
         # Adjacent keys are half the sum of their nominal widths apart.
         spacing = PITCH * (shift["u"] + fn["u"]) / 2
         self.assertAlmostEqual(fn["x_mm"] - shift["x_mm"], spacing, delta=0.05)
+
+    def test_case_side_margins_match_at_esc_and_enter(self):
+        outline = [(p["x_mm"], p["y_mm"]) for p in self.spec["board_outline"]]
+        margin = self.spec["case_spec_mm"]["wall_margin"]
+        case = make_offset_face(outline, margin, fillet_r=CORNER_FILLET_MM)
+
+        # Measure at each key's centreline. A tapered side can have the
+        # correct overall width but leave different margins along the row ends.
+        def side_gap(ref, *, left=False):
+            key = self.keys[ref]
+            self.assertEqual(key["angle_deg"], 0)
+            row = case & Axis((0, key["y_mm"], 0), (1, 0, 0))
+            edge = row.bounding_box().min.X if left else row.bounding_box().max.X
+            return abs(edge - key["x_mm"]) - (PITCH * key["u"] - 1.05) / 2
+
+        left = side_gap("SW60", left=True)
+        self.assertAlmostEqual(left, 9.63, delta=0.01)
+        self.assertAlmostEqual(side_gap("SW65"), left, delta=0.01)
+        self.assertAlmostEqual(side_gap("SW64"), 13.98, delta=0.01)
 
     def test_leads_reach_both_ends_and_pass_under_plate(self):
         outline = [(p["x_mm"], p["y_mm"]) for p in self.spec["board_outline"]]
