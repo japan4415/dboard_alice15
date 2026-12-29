@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from build123d import (
+    Axis,
     Box,
     BuildLine,
     BuildPart,
@@ -143,17 +144,26 @@ class K1Access:
         )
 
     def verify_contact(self):
-        # Check positive engagement, not just the absence of collisions.
+        # Keep the finger on the driving side throughout each stroke. Checking
+        # both stops also covers the intermediate rigid translations along Y.
         for drop in (0, self.flex):
-            for direction in (-1, 1):
-                offset = direction * self.THROW / 2
-                finger = Sphere(self.RADIUS).moved(Location((
-                    self.tip_x + self.ENGAGEMENT - self.RADIUS,
-                    self.y + offset + direction * self.PUSH_OFFSET,
-                    self.pcb_z - self.finger_drop - drop,
-                )))
-                if getattr(finger & self.lever(offset, drop), "volume", 0) <= 1e-3:
-                    raise AssertionError("K1 finger probe cannot engage the lever at its end stop")
+            for stop in (-self.THROW / 2, self.THROW / 2):
+                lever = self.lever(stop, drop)
+                # Require the flat face rather than relying on grip at the bevel.
+                negative, positive = lever.faces().filter_by(Axis.Y).sort_by(Axis.Y)
+                for sign, face in ((-1, negative), (1, positive)):
+                    center_y = self.y + stop + sign * self.PUSH_OFFSET
+                    center_x = self.tip_x + self.ENGAGEMENT - self.RADIUS
+                    center_z = self.pcb_z - self.finger_drop - drop
+                    finger = Sphere(self.RADIUS).moved(Location((center_x, center_y, center_z)))
+                    if (
+                        sign * (center_y - face.center().Y) <= 0
+                        or (finger & lever).volume <= 1e-3
+                        or (face & finger).area <= 1e-6
+                    ):
+                        raise AssertionError(
+                            f"K1 cannot engage the {sign:+d}Y push face at stop={stop}, drop={drop} mm"
+                        )
 
 
 def edge_frame(outline: list[tuple[float, float]], edge_idx: int, t: float):

@@ -4,7 +4,7 @@ import json
 import unittest
 from dataclasses import replace
 
-from build123d import Box, Location
+from build123d import Box, Location, Sphere
 from generate_cad import SPEC_PATH, K1Access
 
 
@@ -51,3 +51,24 @@ class K1AccessTests(unittest.TestCase):
         missed = replace(self.access, finger_drop=4.0)
         with self.assertRaisesRegex(AssertionError, "cannot engage"):
             missed.verify_contact()
+
+    def test_touching_the_tip_without_reaching_the_push_face_fails(self):
+        k = replace(self.access, finger_drop=1.0)
+        finger = Sphere(9).moved(Location((k.tip_x - 8.7, k.y + 1.5, k.pcb_z - 1.0)))
+        self.assertGreater((finger & k.lever(0.75, 0)).volume, 1e-3)
+        with self.assertRaisesRegex(AssertionError, "push face"):
+            k.verify_contact()
+
+    def test_sweeps_contain_the_physical_end_positions(self):
+        k = self.access
+        finger_sweep = k.finger_sweep()
+        lever_sweep = k.lever_sweep()
+        for drop in (0, k.flex):
+            for sign in (-1, 1):
+                with self.subTest(drop=drop, sign=sign):
+                    lever = k.lever(sign * 0.75, drop)
+                    finger = Sphere(9).moved(Location((
+                        k.tip_x - 8.7, k.y + sign * 1.5, k.pcb_z - k.finger_drop - drop,
+                    )))
+                    self.assertLess((finger - finger_sweep).volume, 1e-6)
+                    self.assertLess((lever - lever_sweep).volume, 1e-6)

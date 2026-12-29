@@ -225,8 +225,13 @@ def GasketCaseSpec.isValid (z : GasketCaseSpec) : Prop :=
   -- Ø18 mm finger, 1.5 mm throw, 0.75 mm either side to push, full downward flex.
   z.pwrSwCutoutWidthUm ≥ 18000 + 1500 + 2 * 750 ∧
   z.pwrSwCutoutHeightUm ≥ 18000 + z.gasketMaxTravelUm ∧
-  -- Centre the opening at half travel. Keep the electronics deck intact.
   z.pwrSwFingerBelowPcbUm ≥ 0 ∧
+  -- The sphere must reach past the 200 µm tip bevel to the flat push face.
+  -- At its nearest corner: X = radius - engagement + bevel, Y = lateral
+  -- offset - half lever width, Z = finger drop + lower edge above the PCB.
+  (9000 - 300 + 200 : Int)^2 + (750 - 650 : Int)^2 +
+    (z.pwrSwFingerBelowPcbUm + 400)^2 < (9000 : Int)^2 ∧
+  -- Centre the opening at half travel. Keep the electronics deck intact.
   z.pwrSwCutoutHeightUm - 2 * z.pwrSwFingerBelowPcbUm - z.gasketMaxTravelUm ≤
     2 * (z.switchPlateGapUm + z.topPlateUm + z.topBezelAbovePlateUm - z.electronicsDeckUm)
 
