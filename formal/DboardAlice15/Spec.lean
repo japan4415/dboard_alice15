@@ -199,8 +199,9 @@ def gasketCaseSpec : GasketCaseSpec :=
   , m3InsertRadiusFromBoardUm := 4900   -- centered in wall -> >= 2.0 mm solid wall each side
   , usbCutoutWidthUm          := 14000
   , usbCutoutHeightUm         := 8000
-  , pwrSwCutoutWidthUm        := 9000
-  , pwrSwCutoutHeightUm       := 5000
+  , pwrSwCutoutWidthUm        := 22000  -- K1 finger recess, rounded towards the PCB
+  , pwrSwCutoutHeightUm       := 20400
+  , pwrSwFingerBelowPcbUm     := 550    -- Approach from below the actuator to preserve the deck
   }
 
 /-- Electrical specifications for ver.4 Seeed Studio XIAO nRF52840 + 2x 74HC595D + 1S LiPo. -/
