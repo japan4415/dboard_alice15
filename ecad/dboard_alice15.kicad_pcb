@@ -183,15 +183,14 @@
 		(uuid "04bb83a5-78d3-4e93-8607-4ca8bcb95741")
 		(at 168.23 129.18 -15)
 		(property "Reference" "SW12"
-			(at 7.1 8.2 345)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 -15)
+			(layer "F.SilkS")
 			(uuid "c12a6b1b-5f18-41c0-a28a-5f23c866420d")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -501,15 +500,14 @@
 		(uuid "06cd79c4-a78c-41a3-84a8-d9621b8e54c8")
 		(at 283.43 159.68 15)
 		(property "Reference" "SW33"
-			(at 7.1 8.200002 15)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 15)
+			(layer "F.SilkS")
 			(uuid "6da5f162-7ba7-49a2-92b6-c26dc9bb39b6")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -1355,15 +1353,14 @@
 		(uuid "08a6b25c-7b9a-4dd0-9ec8-554654280595")
 		(at 363.14 118.94)
 		(property "Reference" "SW66"
-			(at 7.1 8.2 0)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 0)
+			(layer "F.SilkS")
 			(uuid "1049a028-dfdf-4cc2-9c54-fed76a6d0f23")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1.5U"
@@ -1673,15 +1670,14 @@
 		(uuid "09faba36-80ae-4787-a935-bd6577e21b70")
 		(at 63.16 98.19)
 		(property "Reference" "SW60"
-			(at 7.1 8.2 0)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 0)
+			(layer "F.SilkS")
 			(uuid "365e08c7-04ee-4057-b34a-05c148381c5c")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -1991,15 +1987,14 @@
 		(uuid "0b792e8f-3129-4608-8bc8-a49c6e7cebad")
 		(at 190.47 174.41 -15)
 		(property "Reference" "SW4"
-			(at 7.1 8.2 345)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 -15)
+			(layer "F.SilkS")
 			(uuid "e7407b3d-be7c-4c87-aad8-9c90fe09872d")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -2845,15 +2840,14 @@
 		(uuid "0e8d2c72-7de9-4371-990c-0b035a767d60")
 		(at 342.48 175.93)
 		(property "Reference" "SW57"
-			(at 7.1 8.2 0)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 0)
+			(layer "F.SilkS")
 			(uuid "ef3a4a36-8fdb-4819-9903-338f3446c614")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -3163,15 +3157,14 @@
 		(uuid "10c87e10-bafc-4199-b57d-117c7c36658e")
 		(at 276.83 181.16 15)
 		(property "Reference" "SW24"
-			(at 7.1 8.200002 15)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 15)
+			(layer "F.SilkS")
 			(uuid "416ac740-9299-46b7-867d-8a7f5eafde47")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1.25U"
@@ -3749,15 +3742,14 @@
 		(uuid "12638b7d-f46d-41f5-8308-262283788785")
 		(at 149.49 143.78 -15)
 		(property "Reference" "SW21"
-			(at 7.1 8.2 345)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 -15)
+			(layer "F.SilkS")
 			(uuid "0dc8dd05-31c9-4272-82e3-850498d6c4d8")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -5943,15 +5935,14 @@
 		(uuid "1e99b193-6cc4-4652-a2ac-ed8658a33be1")
 		(at 183.3 192.183 -15)
 		(property "Reference" "SW5"
-			(at 7.1 8.2 165)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 -15)
+			(layer "F.SilkS")
 			(uuid "efd0cb12-c554-4a1c-ae73-e55e3b8d0926")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 2.25U"
@@ -6369,15 +6360,14 @@
 		(uuid "20e18aa9-caf1-414d-9ff6-6d1193b145e5")
 		(at 228.35 174.5 15)
 		(property "Reference" "SW7"
-			(at 7.1 8.200002 15)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 15)
+			(layer "F.SilkS")
 			(uuid "3a37dcfe-0653-449f-a9fe-40a5a3edc17b")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -6787,15 +6777,14 @@
 		(uuid "243cd578-e45b-4011-96c0-83cd6c30cbe7")
 		(at 339.35 118.94)
 		(property "Reference" "SW59"
-			(at 7.1 8.2 0)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 0)
+			(layer "F.SilkS")
 			(uuid "19f6bf0a-0f86-4d49-89a8-301515afbc01")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -7105,15 +7094,14 @@
 		(uuid "26350708-45b2-4efa-9b79-56b5e2089fc2")
 		(at 106.14 99.92)
 		(property "Reference" "SW42"
-			(at 7.1 8.2 0)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 0)
+			(layer "F.SilkS")
 			(uuid "439d56a9-6583-4480-9a92-e6cbe83436d5")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -8031,15 +8019,14 @@
 		(uuid "2c7a0cc8-d0bd-4e3b-8c02-848f84d27127")
 		(at 245.69 110.76 15)
 		(property "Reference" "SW18"
-			(at 7.1 8.200002 15)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 15)
+			(layer "F.SilkS")
 			(uuid "e1b5f2d8-a48c-48f9-a8c6-9e2320bec542")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -9153,15 +9140,14 @@
 		(uuid "315b757f-1eb3-480f-a98b-faa06dccfe4e")
 		(at 320.37 118.88)
 		(property "Reference" "SW50"
-			(at 7.1 8.2 0)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 0)
+			(layer "F.SilkS")
 			(uuid "b20f74ba-e3a7-4e09-9289-1df38651c194")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -10007,15 +9993,14 @@
 		(uuid "3a3b4f19-d49f-4b57-9e04-3f7d27a2933c")
 		(at 363.968 156.94)
 		(property "Reference" "SW64"
-			(at 7.1 8.2 0)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 0)
+			(layer "F.SilkS")
 			(uuid "1e21b882-9d93-4b72-9863-17bb1f5aa762")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1.25U"
@@ -10325,15 +10310,14 @@
 		(uuid "3dd5e46c-ade2-4fa0-9c8c-e5a4f885de40")
 		(at 83.91 137.94)
 		(property "Reference" "SW54"
-			(at 7.1 8.2 0)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 0)
+			(layer "F.SilkS")
 			(uuid "3948a7bb-faa2-4ec9-9a03-384ee9fe29a4")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1.75U"
@@ -11447,15 +11431,14 @@
 		(uuid "4de57218-0039-4d14-916b-7a43c81e0865")
 		(at 172.15 169.53 -15)
 		(property "Reference" "SW14"
-			(at 7.1 8.2 345)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 -15)
+			(layer "F.SilkS")
 			(uuid "49b83553-0387-46e0-8e46-5db8de99640b")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -12033,15 +12016,14 @@
 		(uuid "4f16c5a0-247c-4f31-81e9-9558c1b7641b")
 		(at 351.07 99.92)
 		(property "Reference" "SW67"
-			(at 7.1 8.2 0)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 0)
+			(layer "F.SilkS")
 			(uuid "e34f000f-8c8a-4ea9-a8b1-fb2419901909")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 2U"
@@ -12459,15 +12441,14 @@
 		(uuid "53bf61a7-665a-4150-b8b4-e92b30dd8233")
 		(at 246.73 169.53 15)
 		(property "Reference" "SW15"
-			(at 7.1 8.200002 15)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 15)
+			(layer "F.SilkS")
 			(uuid "0a09a6a2-35df-43a4-8c3a-e2aeac81ba36")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -12877,15 +12858,14 @@
 		(uuid "552893e0-f1b9-4687-8473-c5f673208041")
 		(at 358.79 137.91)
 		(property "Reference" "SW65"
-			(at 7.1 8.2 0)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 0)
+			(layer "F.SilkS")
 			(uuid "d672db68-dd7f-49a9-8e66-76da414f2192")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 2.25U"
@@ -13303,15 +13283,14 @@
 		(uuid "5620b7a3-c9dc-4f2f-a349-7e892df5cc88")
 		(at 87.14 99.92)
 		(property "Reference" "SW52"
-			(at 7.1 8.2 0)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 0)
+			(layer "F.SilkS")
 			(uuid "89d7c4cc-a9a7-4744-9641-e37bdb839df3")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -14797,15 +14776,14 @@
 		(uuid "612b910b-af7e-42e8-8cb7-3491f805de6f")
 		(at 269.29 143.82 15)
 		(property "Reference" "SW26"
-			(at 7.1 8.200002 15)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 15)
+			(layer "F.SilkS")
 			(uuid "e22cd115-4d07-43da-82a0-75fcef760982")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -15115,15 +15093,14 @@
 		(uuid "6298a46b-a39b-4d02-8dfc-ac990f0f27df")
 		(at 88.14 175.89)
 		(property "Reference" "SW56"
-			(at 7.1 8.2 0)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 0)
+			(layer "F.SilkS")
 			(uuid "82c76b66-6624-4e29-b854-2902900ec686")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1.25U"
@@ -15433,15 +15410,14 @@
 		(uuid "6797b175-d765-4f78-891d-706d4e811af9")
 		(at 278.15 121.78 15)
 		(property "Reference" "SW35"
-			(at 7.1 8.200002 15)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 15)
+			(layer "F.SilkS")
 			(uuid "3ed7b08c-bf09-49a6-9831-c507eaba5231")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -15751,15 +15727,14 @@
 		(uuid "683a2607-0d49-445e-9fcc-f873482bfa32")
 		(at 110.05 137.9)
 		(property "Reference" "SW44"
-			(at 7.1 8.2 0)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 0)
+			(layer "F.SilkS")
 			(uuid "e2d9c656-72df-401c-9296-918203e092bf")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -16169,15 +16144,14 @@
 		(uuid "6c13ee2f-2d18-4db3-846b-1bf96e4d4cd4")
 		(at 110.36 118.94)
 		(property "Reference" "SW43"
-			(at 7.1 8.2 0)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 0)
+			(layer "F.SilkS")
 			(uuid "f9cde2d7-a788-426e-a1f3-74fdd97217d2")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -17023,15 +16997,14 @@
 		(uuid "723c7e17-cad5-4e2f-a62a-ed6f3de23053")
 		(at 227.32 115.68 15)
 		(property "Reference" "SW10"
-			(at 7.1 8.200002 15)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 15)
+			(layer "F.SilkS")
 			(uuid "8024b6b2-dcfa-4dc8-b9e3-b7eab3b3b4c0")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -17341,15 +17314,14 @@
 		(uuid "727c4c70-a54b-43e7-b809-04d737707e8d")
 		(at 303.54 98.71)
 		(property "Reference" "SW41"
-			(at 7.1 8.2 0)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 0)
+			(layer "F.SilkS")
 			(uuid "88701d8d-a5bc-4d67-8845-df07d185b083")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -18195,15 +18167,14 @@
 		(uuid "7535b8c2-81cf-47cc-b6cf-72405bc4d0e7")
 		(at 240.15 190.92 15)
 		(property "Reference" "SW6"
-			(at 7.1 8.200002 195)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 15)
+			(layer "F.SilkS")
 			(uuid "8c1c076b-d0aa-4b49-a239-1435e0016c56")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 2.75U"
@@ -18889,15 +18860,14 @@
 		(uuid "76c4a86e-6e52-4208-acca-d952fda9f35d")
 		(at 323.54 156.88)
 		(property "Reference" "SW48"
-			(at 7.1 8.2 0)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 0)
+			(layer "F.SilkS")
 			(uuid "3395b564-0343-41be-96b5-7862cdf4aef8")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -19207,15 +19177,14 @@
 		(uuid "76cc7379-b30e-43b9-b0d3-f31a9ebf9980")
 		(at 83.41 156.91)
 		(property "Reference" "SW55"
-			(at 7.1 8.2 0)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 0)
+			(layer "F.SilkS")
 			(uuid "d0a1fb12-d446-431b-a4eb-8da1c80a44a6")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 2U"
@@ -20001,15 +19970,14 @@
 		(uuid "796ce0fd-f8c0-4eb8-bf05-1b3f5aa782b5")
 		(at 182.31 113.25 -15)
 		(property "Reference" "SW11"
-			(at 7.1 8.2 345)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 -15)
+			(layer "F.SilkS")
 			(uuid "546d88ac-1ed9-41f3-afa5-643cb333912f")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -21289,15 +21257,14 @@
 		(uuid "84dd8fa3-ad29-4298-9be8-80188c3ee511")
 		(at 145.6 103.41 -15)
 		(property "Reference" "SW29"
-			(at 7.1 8.2 345)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 -15)
+			(layer "F.SilkS")
 			(uuid "cc1f7b1e-7b9d-4c97-9843-83c9290b238f")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -22679,15 +22646,14 @@
 		(uuid "8f8ba84e-9a25-4d96-aa5c-c80235a8a4cf")
 		(at 282.41 100.92 15)
 		(property "Reference" "SW36"
-			(at 7.1 8.200002 15)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 15)
+			(layer "F.SilkS")
 			(uuid "5bee4ba3-30d2-4403-a62a-fe1d34d3f4a5")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -22997,15 +22963,14 @@
 		(uuid "926e67d9-7644-400e-96f7-95bb48c42380")
 		(at 361.55 175.92)
 		(property "Reference" "SW63"
-			(at 7.1 8.2 0)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 0)
+			(layer "F.SilkS")
 			(uuid "62da54a6-2d75-4c16-ba31-a89f0abc56fa")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -23583,15 +23548,14 @@
 		(uuid "936f6599-1675-4ce9-97dd-1e4d17ad1f47")
 		(at 304.58 156.91)
 		(property "Reference" "SW38"
-			(at 7.1 8.2 0)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 0)
+			(layer "F.SilkS")
 			(uuid "8ebb4223-6e93-461b-af0b-a228d55b7638")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -23901,15 +23865,14 @@
 		(uuid "93c28395-8e88-4d03-ad7d-c1e1786680a4")
 		(at 301.36 117.76)
 		(property "Reference" "SW40"
-			(at 7.1 8.2 0)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 0)
+			(layer "F.SilkS")
 			(uuid "f50d3c17-8e6f-4b52-b9fa-32c7863576dd")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -24219,15 +24182,14 @@
 		(uuid "9621db4e-45f9-427b-b4fe-8602e712ec2f")
 		(at 323.54 175.9)
 		(property "Reference" "SW47"
-			(at 7.1 8.2 0)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 0)
+			(layer "F.SilkS")
 			(uuid "395f39ed-6c66-4b27-9b49-280a56393996")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -24537,15 +24499,14 @@
 		(uuid "98a1b417-f3f1-4148-9352-28a12ff63db5")
 		(at 131.48 119.32 -15)
 		(property "Reference" "SW30"
-			(at 7.1 8.2 345)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 -15)
+			(layer "F.SilkS")
 			(uuid "03dbf52a-f605-4360-b9c1-88924a249682")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -24855,15 +24816,14 @@
 		(uuid "98e6dd9e-51ea-4a5c-afc5-03328c07186e")
 		(at 153.76 164.61 -15)
 		(property "Reference" "SW22"
-			(at 7.1 8.2 345)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 -15)
+			(layer "F.SilkS")
 			(uuid "fb59aaf2-6617-490a-aaaf-be4df5e2405b")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -25441,15 +25401,14 @@
 		(uuid "9bfc5acf-798f-4dc6-b476-a9726bdfbb66")
 		(at 250.98 148.73 15)
 		(property "Reference" "SW16"
-			(at 7.1 8.200002 15)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 15)
+			(layer "F.SilkS")
 			(uuid "d0d6655f-d1c7-4482-9cc6-6433c9906069")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -26924,15 +26883,14 @@
 		(uuid "a4c2c29d-3baa-4b5e-8653-6155257040a2")
 		(at 223.08 136.49 15)
 		(property "Reference" "SW9"
-			(at 7.1 8.200002 15)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 15)
+			(layer "F.SilkS")
 			(uuid "cf6f40ce-86f0-46cf-a437-9acfafab6ff9")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -27510,15 +27468,14 @@
 		(uuid "aed05496-1cf4-4821-9190-ffe15f10a400")
 		(at 131.23 138.82 -15)
 		(property "Reference" "SW31"
-			(at 7.1 8.2 345)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 -15)
+			(layer "F.SilkS")
 			(uuid "99794985-d1b5-4c43-8841-25ad08074ddb")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -27828,15 +27785,14 @@
 		(uuid "b0a06384-cdcf-4a36-b9a2-19250ae555d0")
 		(at 151.15 183.615 -15)
 		(property "Reference" "SW23"
-			(at 7.1 8.2 345)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 -15)
+			(layer "F.SilkS")
 			(uuid "af6a11eb-ecbb-4fbf-a03c-9143767a8aaf")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1.25U"
@@ -28414,15 +28370,14 @@
 		(uuid "b1cc4f78-73bb-4ca3-97df-5a86cb50778c")
 		(at 342.57 156.93)
 		(property "Reference" "SW58"
-			(at 7.1 8.2 0)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 0)
+			(layer "F.SilkS")
 			(uuid "69329be0-5ebe-4d0e-bf07-143effec4031")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -29702,15 +29657,14 @@
 		(uuid "b902fe3c-8e46-462a-b298-da9974a52cc0")
 		(at 111.93 175.91)
 		(property "Reference" "SW46"
-			(at 7.1 8.2 0)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 0)
+			(layer "F.SilkS")
 			(uuid "bdb297b7-48b4-44df-be9d-8de8655f9003")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1.25U"
@@ -30288,15 +30242,14 @@
 		(uuid "bb620bf4-ae0d-4fd5-9bc8-11c1f595d6f1")
 		(at 287.67 138.91 15)
 		(property "Reference" "SW34"
-			(at 7.1 8.200002 15)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 15)
+			(layer "F.SilkS")
 			(uuid "fb7e2a3e-24c0-4038-a707-b530fe45180d")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -30606,15 +30559,14 @@
 		(uuid "bbd5b44d-7128-4de5-afee-a21545ec9ca3")
 		(at 163.95 108.33 -15)
 		(property "Reference" "SW19"
-			(at 7.1 8.2 345)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 -15)
+			(layer "F.SilkS")
 			(uuid "6eb020d3-45af-48b8-a1bd-93cf92a49a2f")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -30924,15 +30876,14 @@
 		(uuid "c0498d79-2006-4513-a373-3211375952d7")
 		(at 200.66 118.17 -15)
 		(property "Reference" "SW1"
-			(at 7.1 8.2 345)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 -15)
+			(layer "F.SilkS")
 			(uuid "903aff8c-109c-43cd-8390-75bd88e816b3")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -31778,15 +31729,14 @@
 		(uuid "c4b1ce6d-dda4-48d2-8210-dd188c7636c1")
 		(at 232.61 153.67 15)
 		(property "Reference" "SW8"
-			(at 7.1 8.200002 15)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 15)
+			(layer "F.SilkS")
 			(uuid "6e7d3c76-3db4-404b-9c5c-2ecf13305918")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -32632,15 +32582,14 @@
 		(uuid "c73ac7bc-d310-4fad-8f33-a4c1c457d200")
 		(at 308.81 137.89)
 		(property "Reference" "SW39"
-			(at 7.1 8.2 0)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 0)
+			(layer "F.SilkS")
 			(uuid "d382205d-9a41-428b-846f-b7e62a09aa17")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -34390,15 +34339,14 @@
 		(uuid "d73b3c6a-6c1f-4d4f-ae85-b4b8a478e1ea")
 		(at 86.62 118.94)
 		(property "Reference" "SW53"
-			(at 7.1 8.2 0)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 0)
+			(layer "F.SilkS")
 			(uuid "50135721-6059-4258-a715-556ad7fa33a8")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1.5U"
@@ -34708,15 +34656,14 @@
 		(uuid "d831b13d-b005-4d35-9838-4cf6be34e0a4")
 		(at 135.54 159.69 -15)
 		(property "Reference" "SW32"
-			(at 7.1 8.2 345)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 -15)
+			(layer "F.SilkS")
 			(uuid "f0de322a-faf3-4a08-8d05-990d656b3cc5")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -35026,15 +34973,14 @@
 		(uuid "d8a8fb0d-2032-4d0f-b68f-5bbf213e1438")
 		(at 264.06 105.84 15)
 		(property "Reference" "SW28"
-			(at 7.1 8.200002 15)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 15)
+			(layer "F.SilkS")
 			(uuid "fbea5842-3110-439e-8096-c2a9801ff70a")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -36644,15 +36590,14 @@
 		(uuid "e20dc7c0-ff60-45ac-86c0-c9fca260d5ab")
 		(at 259.82 126.65 15)
 		(property "Reference" "SW27"
-			(at 7.1 8.200002 15)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 15)
+			(layer "F.SilkS")
 			(uuid "6a7d5616-5b6f-4240-b38c-836bcdd4100f")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -36962,15 +36907,14 @@
 		(uuid "e325d335-070a-4d65-87bd-2299b490d2a8")
 		(at 149.91 124.23 -15)
 		(property "Reference" "SW20"
-			(at 7.1 8.2 345)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 -15)
+			(layer "F.SilkS")
 			(uuid "c62f597e-9af5-4099-b878-5cf996c03f9e")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -37280,15 +37224,14 @@
 		(uuid "e3a9cec9-af51-49f6-a20c-5700baa7f3a7")
 		(at 265.05 164.63 15)
 		(property "Reference" "SW25"
-			(at 7.1 8.200002 15)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 15)
+			(layer "F.SilkS")
 			(uuid "3dc337ce-7a09-4db8-8819-77797ce70651")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -37598,15 +37541,14 @@
 		(uuid "e4063641-7474-4148-837e-807e061226b0")
 		(at 125.09 98.15)
 		(property "Reference" "SW37"
-			(at 7.1 8.2 0)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 0)
+			(layer "F.SilkS")
 			(uuid "4c67b313-d803-44d9-893c-b56d917d6945")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -37916,15 +37858,14 @@
 		(uuid "e433abf1-0947-4b30-88af-94cef5457df0")
 		(at 114.31 156.93)
 		(property "Reference" "SW45"
-			(at 7.1 8.2 0)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 0)
+			(layer "F.SilkS")
 			(uuid "b49ac456-c03d-4e0e-bc92-73d252f6dc99")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -38502,15 +38443,14 @@
 		(uuid "e69becab-4c68-483d-8e8b-92048181303a")
 		(at 186.56 134.07 -15)
 		(property "Reference" "SW2"
-			(at 7.1 8.2 345)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 -15)
+			(layer "F.SilkS")
 			(uuid "e501383a-0416-4ef9-8013-283b43510276")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -39356,15 +39296,14 @@
 		(uuid "f1b976df-8663-4e04-a7c1-fcf6e1f8eeaf")
 		(at 167.83 148.73 -15)
 		(property "Reference" "SW13"
-			(at 7.1 8.2 345)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 -15)
+			(layer "F.SilkS")
 			(uuid "f0473e38-e93d-48f6-bcf8-76acf787eb2d")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -39674,15 +39613,14 @@
 		(uuid "f527d7d8-9f94-451e-9b82-e617a292233f")
 		(at 241.42 131.57 15)
 		(property "Reference" "SW17"
-			(at 7.1 8.200002 15)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 15)
+			(layer "F.SilkS")
 			(uuid "33b00ffd-b160-4754-ad96-d02301bd676c")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -39992,15 +39930,14 @@
 		(uuid "f7e0fc02-190c-44c9-bb83-ef95ddd44741")
 		(at 327.84 137.87)
 		(property "Reference" "SW49"
-			(at 7.1 8.2 0)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 0)
+			(layer "F.SilkS")
 			(uuid "af56f930-280a-472d-b8e2-85034bdcf2df")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -40846,15 +40783,14 @@
 		(uuid "fd50888b-d3a6-4eed-8001-29d323d5ff07")
 		(at 186.2 153.63 -15)
 		(property "Reference" "SW3"
-			(at 7.1 8.2 345)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 -15)
+			(layer "F.SilkS")
 			(uuid "f0e2416f-c611-4695-92c3-e77b86f313bb")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -41164,15 +41100,14 @@
 		(uuid "feba5445-c703-45d1-a470-69f93eee7f74")
 		(at 322.52 99.92)
 		(property "Reference" "SW51"
-			(at 7.1 8.2 0)
-			(layer "B.SilkS")
+			(at -0.65 -4.05 0)
+			(layer "F.SilkS")
 			(uuid "38c6b472-c86d-4d6d-b70a-9defb015edd3")
 			(effects
 				(font
-					(size 0.84 0.84)
-					(thickness 0.14)
+					(size 0.95 0.95)
+					(thickness 0.15)
 				)
-				(justify mirror)
 			)
 		)
 		(property "Value" "MX/Alps 1U"
@@ -52112,6 +52047,17 @@
 			)
 		)
 	)
+	(gr_text "1S LiPo"
+		(at 176.2 84.05 0)
+		(layer "F.SilkS")
+		(uuid "94fb669a-49f5-442c-85ae-c3ce560b7f45")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.16)
+			)
+		)
+	)
 	(gr_text "-"
 		(at 165.6 91 0)
 		(layer "F.SilkS")
@@ -52134,40 +52080,15 @@
 			)
 		)
 	)
-	(gr_text "dboard   /   ALICE 15     V5"
-		(at 209.4 158 0)
-		(layer "B.SilkS")
-		(uuid "76e8546d-e643-4db6-b0f4-1ec7ff22818b")
-		(effects
-			(font
-				(size 1.2 1.2)
-				(thickness 0.2)
-			)
-			(justify mirror)
-		)
-	)
-	(gr_text "1S   LiPo"
-		(at 183 87 0)
-		(layer "B.SilkS")
-		(uuid "94fb669a-49f5-442c-85ae-c3ce560b7f45")
-		(effects
-			(font
-				(size 1.1 1.1)
-				(thickness 0.183333)
-			)
-			(justify mirror)
-		)
-	)
 	(gr_text "USB-C"
-		(at 211.9 80.35 0)
-		(layer "B.SilkS")
+		(at 227.35 80.45 0)
+		(layer "F.SilkS")
 		(uuid "e88ee574-a13c-4dbb-bd43-8fbd91b5b07e")
 		(effects
 			(font
-				(size 1.1 1.1)
-				(thickness 0.183333)
+				(size 1 1)
+				(thickness 0.16)
 			)
-			(justify mirror)
 		)
 	)
 	(segment

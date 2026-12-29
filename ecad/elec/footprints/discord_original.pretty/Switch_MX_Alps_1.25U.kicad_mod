@@ -4,15 +4,14 @@
 	(generator_version "9.0")
 	(layer "F.Cu")
 	(property "Reference" "REF**"
-		(at 7.1 8.2 0)
-		(layer "B.SilkS")
+		(at -0.65 -4.05 0)
+		(layer "F.SilkS")
 		(uuid "ea5b829c-9a3e-46b1-a9c6-24df9eb38c0a")
 		(effects
 			(font
-				(size 1 1)
+				(size 0.95 0.95)
 				(thickness 0.15)
 			)
-			(justify mirror)
 		)
 	)
 	(property "Value" "Switch_MX_Alps_1.25U"

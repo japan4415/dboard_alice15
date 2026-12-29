@@ -19,7 +19,6 @@ LAYERS = {
     "gts": "F.Mask",
     "gbs": "B.Mask",
     "gto": "F.Silkscreen",
-    "gbo": "B.Silkscreen",
     "gtp": "F.Paste",
     "gm1": "Edge.Cuts",
 }

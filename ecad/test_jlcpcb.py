@@ -173,6 +173,9 @@ class JlcpcbChecks(unittest.TestCase):
         tilted = rb"RoundRect,(0\.225000X-0\.120276X[^*]+)"
         with ZipFile(OUTPUT / GERBERS) as source:
             files = {name: source.read(name) for name in source.namelist()}
+        extensions = [Path(name).suffix for name in files]
+        self.assertEqual(extensions.count(".gto"), 1)
+        self.assertNotIn(".gbo", extensions)
         with TemporaryDirectory() as tmp:
             path = Path(tmp)
             check_fabrication(OUTPUT / GERBERS, self.board, path)

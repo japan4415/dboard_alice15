@@ -10,6 +10,17 @@ BOARD = ECAD.parent / "dboard_alice15_ver.1.kicad_pcb"
 LIBRARIES = {"discord_original", "dboard_logo"}
 
 
+def place_switch_reference(fp):
+    """Put the readable designator between the upper switch pads, inside the ring."""
+    ref = fp.Reference()
+    ref.SetLayer(pcbnew.F_SilkS)
+    ref.SetMirrored(False)
+    ref.SetFPRelativePosition(pcbnew.VECTOR2I_MM(-0.65, -4.05))
+    ref.SetTextAngleDegrees(fp.GetOrientationDegrees())
+    ref.SetTextSize(pcbnew.VECTOR2I_MM(0.95, 0.95))
+    ref.SetTextThickness(pcbnew.FromMM(0.15))
+
+
 def extract(output: Path) -> None:
     # Legacy modules have no UUIDs. Keep KiCad's assigned IDs stable across runs.
     pcbnew.KIID.SeedGenerator(15)
@@ -30,6 +41,7 @@ def extract(output: Path) -> None:
         fp.SetValue(name)
         # Keep the switch outline for assembly drawings, clear of the top artwork.
         if name.startswith("Switch_MX_Alps_"):
+            place_switch_reference(fp)
             for item in fp.GraphicalItems():
                 if item.GetLayer() == pcbnew.F_SilkS:
                     item.SetLayer(pcbnew.F_Fab)

@@ -68,6 +68,26 @@ def outline_edges(board):
     return edges
 
 
+def check_legend(board):
+    """Reject back artwork before plotting a front-only silkscreen."""
+    for owner in [board, *children(board, "footprint")]:
+        for item in owner:
+            if not isinstance(item, list) or not children(item, "layer"):
+                continue
+            layer = field(item, "layer")
+            check(layer != "B.SilkS", f"Unexpected B.SilkS item: {item[0]}")
+            kind = str(item[0])
+            if kind == "property" and item[1] == "Reference":
+                hidden = children(item, "hide") and field(item, "hide") == "yes"
+                check(
+                    layer == "F.SilkS" and not hidden,
+                    f"{item[2]}: expected visible reference on F.SilkS",
+                )
+            if layer == "F.SilkS" and kind in ("property", "gr_text", "fp_text"):
+                for flags in children(child(item, "effects"), "justify"):
+                    check("mirror" not in map(str, flags), "Mirrored text on F.SilkS")
+
+
 def check_copper(board, nets, pins):
     # The antenna rule area covers F.Cu and B.Cu only.
     layers = {
@@ -141,6 +161,7 @@ def verify(board, spec, netlist, libraries):
             round(origin["y_mm"] - point["y_mm"], 3),
         )
 
+    check_legend(board)
     corners = list(map(xy, spec["board_outline"]))
     expected = rounded_outline(corners, [p["pcb_radius_mm"] for p in spec["board_outline"]])
     actual = outline_edges(board)
