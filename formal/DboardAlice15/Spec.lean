@@ -6,9 +6,12 @@ namespace DboardAlice15
 /-- The rear edge is straight except for a 12 mm USB-C extension. Build the
     outside contour and its two overlapping convex regions from the same points. -/
 def rearY : Int := 131280
+-- Match the Esc and Enter side margins to 0.01 mm. The front corner
+-- stays on the original sloped edge, rounded to the nearest micrometre.
+def rightX : Int := 310330
 def bodyOutline : List Pt :=
   [ ⟨-16470, rearY⟩, ⟨-16470, 33760⟩, ⟨131530, 13040⟩,
-    ⟨147390, 13080⟩, ⟨315350, 36560⟩, ⟨315260, rearY⟩ ]
+    ⟨147390, 13080⟩, ⟨rightX, 35858⟩, ⟨rightX, rearY⟩ ]
 
 def rearRight : Pt := ⟨171000, rearY⟩
 def rearLeft : Pt := ⟨79000, rearY⟩
@@ -93,7 +96,7 @@ def allKeys : List KeySpec :=
   , { ref := "SW59", diodeRef := "D59", widthQtrU := 4, center := { x := 269350, y := 101060 }, angle := .deg0, row := 6, col := 8 }
   , { ref := "SW60", diodeRef := "D60", widthQtrU := 4, center := { x := -6840, y := 121810 }, angle := .deg0, row := 7, col := 0 }
   , { ref := "SW63", diodeRef := "D63", widthQtrU := 4, center := { x := 291550, y := 44080 }, angle := .deg0, row := 7, col := 5 }
-  , { ref := "SW64", diodeRef := "D64", widthQtrU := 5, center := { x := 303493, y := 63060 }, angle := .deg0, row := 7, col := 6 }
+  , { ref := "SW64", diodeRef := "D64", widthQtrU := 5, center := { x := 293968, y := 63060 }, angle := .deg0, row := 7, col := 6 }
   , { ref := "SW65", diodeRef := "D65", widthQtrU := 9, center := { x := 288790, y := 82090 }, angle := .deg0, row := 7, col := 7 }
   , { ref := "SW66", diodeRef := "D66", widthQtrU := 6, center := { x := 293140, y := 101060 }, angle := .deg0, row := 7, col := 8 }
   , { ref := "SW67", diodeRef := "D67", widthQtrU := 8, center := { x := 281070, y := 120080 }, angle := .deg0, row := 7, col := 9 }
@@ -188,7 +191,7 @@ def mcuPinBindings : List McuPinBinding :=
   ]
 
 /-- Ver.5 ultra-slim MJF 3D-printed one-piece gasket-mount case specification (XIAO nRF52840 + 5 deg tilt).
-    Outer width = 331.82 + 2 * 9.0 = 349.82 mm (< 370 mm JLC3DP MJF PA12-HP Nylon build bed limit!). -/
+    Outer width = 326.80 + 2 * 9.0 = 344.80 mm (< 370 mm JLC3DP MJF PA12-HP Nylon build bed limit!). -/
 def gasketCaseSpec : GasketCaseSpec :=
   { typingTiltDeg             := 5
   , bottomFloorMinUm          := 2500   -- 2.5 mm uniform floor + 2.2 mm anti-warp ribs (ideal for MJF PA12)
@@ -204,7 +207,7 @@ def gasketCaseSpec : GasketCaseSpec :=
   , solderPinDepthUm          := 3300
   , lipoThicknessUm           := 3800   -- 381634 / 301535 thin 1S LiPo (250 mAh)
   , onboardMaxTopHeightUm     := 5600   -- J2 JST-PH (5.6 mm) > XIAO nRF52840 (5.0 mm); 3.4 mm deck margin
-  , wallMarginUm              := 9000   -- 0.8 mm clearance + 4.0 mm gasket seat + 4.2 mm outer wall -> 349.82 mm (< 370 mm MJF!)
+  , wallMarginUm              := 9000   -- 0.8 mm clearance + 4.0 mm gasket seat + 4.2 mm outer wall
   , pcbClearanceUm            := 800
   , gasketTabProtrusionUm     := 4800
   , gasketTabWidthUm          := 18000

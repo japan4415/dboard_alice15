@@ -496,7 +496,7 @@ def main() -> None:
             Rectangle(usb_w + 5.0, wall_margin + 2.0, mode=Mode.SUBTRACT)
         with Locations(Location((x_min + wall_margin / 2.0, comps["K1"]["y_mm"]), 0)):
             Rectangle(wall_margin + 2.0, pwr_w + 5.0, mode=Mode.SUBTRACT)
-        # Longitudinal spine rib + 4 transverse anti-warp ribs across the 350 mm floor
+        # Longitudinal spine rib + 4 transverse anti-warp ribs across the floor
         with Locations(Location((cx_mid, cy_mid), 0)):
             Rectangle(x_max - x_min + 10.0, rib_w, mode=Mode.SUBTRACT)
         for rx in (15.0, 95.0, 175.0, 255.0):
