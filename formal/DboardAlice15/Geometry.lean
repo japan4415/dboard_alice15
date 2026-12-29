@@ -11,6 +11,7 @@ inductive KeyAngle where
   | deg0
   | deg15
   | degNeg15
+  | degNeg90
   deriving Repr, DecidableEq
 
 /-- Which side of the PCB a component body occupies. -/
@@ -24,6 +25,7 @@ def KeyAngle.toDegInt : KeyAngle → Int
   | .deg0     => 0
   | .deg15    => 15
   | .degNeg15 => -15
+  | .degNeg90 => -90
 
 /-- Fixed-point (cos * 10000, sin * 10000).
     True values: cos(15°) ≈ 0.9659258, sin(15°) ≈ 0.2588190.
@@ -32,6 +34,7 @@ def KeyAngle.cosSin10000 : KeyAngle → Int × Int
   | .deg0     => (10000, 0)
   | .deg15    => (9659, 2588)
   | .degNeg15 => (9659, -2588)
+  | .degNeg90 => (0, -10000)
 
 /-- Conservative padding (µm) added to rotated half-extents so the integer OBB
     strictly encloses the exact real-valued rotated rectangle. -/
@@ -39,6 +42,7 @@ def KeyAngle.trigPadUm : KeyAngle → Int
   | .deg0     => 0
   | .deg15    => 10
   | .degNeg15 => 10
+  | .degNeg90 => 0
 
 /-- 4-corner Oriented Bounding Box (OBB) in CCW order. -/
 structure OBB where

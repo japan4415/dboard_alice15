@@ -113,6 +113,45 @@ def nonKeyComponents : List ComponentSpec :=
   , { ref := "BAT1", part := "LiPo_381634",        lcsc := "LIPO-250",  center := { x := -24500, y := 64000  }, widthUm := 16000, heightUm := 34000, angle := .deg0, side := .bottom }
   ]
 
+/-- Top-side parts below the plate. Angles are CCW in the same frame as the keys. -/
+structure PcbPlacement where
+  ref : String
+  center : Pt
+  angle : KeyAngle
+  widthUm : Int
+  heightUm : Int
+
+/-- Include the lands in the envelope for the small parts and test points. -/
+def PcbPlacement.bounds (p : PcbPlacement) : OBB :=
+  obbFromCenter p.center p.widthUm p.heightUm p.angle
+
+/-- Each SOD-123 sits in the gap below its switch, with its anode aligned to
+    the Alps pin. Rotate the local offset with the switch, including ±15° keys. -/
+def diodePlacement (k : KeySpec) : PcbPlacement :=
+  let (cs, sn) := k.angle.cosSin10000
+  let dx := 850
+  -- D63 is next to the sloped lower edge of the PCB.
+  let dy := if k.diodeRef == "D63" then -8700 else -9300
+  { ref := k.diodeRef
+    center := { x := k.center.x + (dx * cs - dy * sn) / 10000
+                y := k.center.y + (dx * sn + dy * cs) / 10000 }
+    angle := k.angle, widthUm := 4200, heightUm := 2000 }
+
+def pcbPlacements : List PcbPlacement :=
+  allKeys.map diodePlacement ++
+  [ ⟨"C1",  ⟨-22750, 103050⟩, .deg0,     2450, 1000⟩
+  , ⟨"C2",  ⟨-13750, 103050⟩, .deg0,     2450, 1000⟩
+  , ⟨"C3",  ⟨-15300, 121765⟩, .degNeg90, 2450, 1000⟩
+  , ⟨"TP1", ⟨-15300, 128000⟩, .deg0,     1000, 1000⟩
+  , ⟨"TP2", ⟨-19500, 104000⟩, .deg0,     1000, 1000⟩
+  , ⟨"TP3", ⟨-34250, 104000⟩, .deg0,     1000, 1000⟩
+  , ⟨"TP4", ⟨-30500, 104000⟩, .deg0,     1000, 1000⟩
+  , ⟨"TP5", ⟨ -9250, 106500⟩, .deg0,     1000, 1000⟩
+  ]
+
+/-- KiCad sheet coordinates (µm) of CAD (0, 0). Invert Y when placing. -/
+def pcbOrigin : Pt := ⟨70000, 220000⟩
+
 /-- Verified Seeed Studio XIAO nRF52840 (14 castellated pins + 2 underside BAT pads = 16 pads) pin assignments.
     D0..D7 (pads 1..8) = 8 matrix row inputs (Embassy async Pull::Down),
     D8/D9/D10 (pads 9..11) = SPI SCK / Latch (RCLK) / MOSI driving 2x 74HC595D (10 cols + Q10 Logo LED). -/

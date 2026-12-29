@@ -53,11 +53,17 @@
 3. **RMK 生成（`firmware/`）**: `firmware/generate_rmk.py` が `firmware/rmk/`（`Cargo.toml`, `.cargo/config.toml`, `memory.x`, `keyboard.toml`, `vial.json`, `src/main.rs` による `Hc595Matrix` + `LOGO_LED_BIT`）を生成し、65 キー 1:1 整合を検証。
 4. **build123d / OpenCASCADE（`mcad/`）**: 36 項目の 3D B-Rep 干渉チェック（XIAO `U1`・`74HC595D` `U2`/`U3`・`J2`・`K1`・RF Keep-out 空間 vs プレート／LiPo／スイッチ・最大たわみ時 LiPo／ハンダピン・全 65 キーキャップ＋0.5 mm 横ずれ余裕 vs 密着トップケース・USB-C ＆ 電源 SW アクセス空間）ですべて `0.000000 mm³` を検証。外幅 `369.82 mm`（MJF PA12 枠内）・上下ケース徹底肉抜き済（Bottom `192.29 cm³`・Top `53.64 cm³`、計 `245.93 cm³`）。
 
+### ver.4 の基板と設計仕様の対応
+
+配置は Lean の `allKeys`（65個）、`nonKeyComponents`（外付けの BAT1 を除く7個）、`pcbPlacements`（73個）で管理します。`pcb_placements_valid` は基板上の145個のリファレンスの一意性を検査します。プレート下のダイオード・コンデンサ・テストポイントはランドを含む外接矩形で扱い、相互、他の表面部品、プレート開口、基板端からそれぞれ 0.50 mm 以上、RF 禁止領域から 2.00 mm 以上離れることを検査します。
+
+配線と銅箔ゾーンは `ecad/dboard_alice15.kicad_pcb` に保存します。`verify_board.py` は外形・厚さ・配置・RF 禁止領域を Lean の出力と照合し、追加した73部品のランドが証明に使った外接矩形に収まることを確認します。さらに、MX/Alps の重複パッドを含む端子形状とネット、銅箔が表裏2層であること、両面の GND 充填、複数端子を持つ GND 以外のネットに配線があることを確認します。各配線の導通とクリアランスは [KiCad の DRC](DEVELOPMENT.md#kicad) で検査します。
+
 ---
 
 ## 3. 座標系・Z 軸スタックアップ規約（ver.4）
 
-- **平面座標**: Y 上向き正、CCW 正角度（既存 KiCad からは `y_cad = -y_kicad` 変換）。
+- **平面座標**: Y 上向き正、CCW 正角度。ver.4 の KiCad シート上では `pcbOrigin` を基準に `(70 + x_cad, 220 - y_cad)` mm へ変換し、回転角は維持します。
 - **基板ローカル Z 座標（タイピング面基準・5° 傾斜前）**:
   - `Z = -2.5 mm`（前端）〜 `-14.5 mm`（後端）: 5° 傾斜するボトムケース底面（均一 2.5 mm 底厚＋2.2 mm 補強リブ 5 本）
   - `Z = 0.0 mm`: ボトムケース内部キャビティ基準面（リブ上端）

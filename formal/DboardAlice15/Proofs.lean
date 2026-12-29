@@ -106,7 +106,23 @@ theorem electrical_ratings_safe : electricalSpec.isSafe := by
   dsimp only [ElectricalSpec.isSafe, electricalSpec]
   omega
 
-/-- Master verification certificate required to export downstream ECAD/MCAD/ZMK specs. -/
+/-- The low-profile parts under the plate must clear the switch and stabilizer
+    openings, other top-side components, the board edge and the antenna. -/
+def pcbPlacementsValid : Bool :=
+  let top := nonKeyComponents.filter (fun c => c.side != .bottom)
+  let refs := allKeys.map (·.ref) ++ top.map (·.ref) ++ pcbPlacements.map (·.ref)
+  refs.length == 145 && refs.eraseDups.length == 145 &&
+  allPairs pcbPlacements (fun a b => obbSeparatedBy a.bounds b.bounds 500) &&
+  pcbPlacements.all (fun p =>
+    obbInsideConvexWithMargin boardOutline 500 p.bounds &&
+    obbSeparatedBy bleAntennaKeepOut.toOBB p.bounds 2000 &&
+    top.all (fun c => obbSeparatedBy c.bodyOBB p.bounds 500) &&
+    allKeys.all (fun k => obbSeparatedBy k.plateCutoutOBB p.bounds 500))
+
+theorem pcb_placements_valid : pcbPlacementsValid = true := by
+  native_decide
+
+/-- Master verification certificate required to export downstream ECAD/MCAD/RMK specs. -/
 structure VerifiedDesign where
   convexBoard      : isStrictlyConvexCCW boardOutline = true
   keyCount         : allKeys.length = 65
@@ -131,6 +147,7 @@ structure VerifiedDesign where
   matrixBounds     : allKeysInMatrixBounds allKeys electricalSpec.matrixRows electricalSpec.matrixCols = true
   matrixUnique     : allMatrixCellsUnique allKeys = true
   refsUnique       : allKeyRefsUnique allKeys = true
+  pcbPartsValid    : pcbPlacementsValid = true
   mcuPinsValid     : mcuPinBindingsValid electricalSpec.mcuPadCount mcuPinBindings = true
   elecSafe         : electricalSpec.isSafe
 
@@ -151,6 +168,7 @@ theorem verifiedDboardAlice15 : VerifiedDesign where
   matrixBounds     := matrix_bounds_valid
   matrixUnique     := matrix_cells_unique
   refsUnique       := key_refs_unique
+  pcbPartsValid    := pcb_placements_valid
   mcuPinsValid     := mcu_pins_valid_and_unique
   elecSafe         := electrical_ratings_safe
 

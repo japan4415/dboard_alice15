@@ -1,0 +1,238 @@
+"""Check the routed ver.4 board against Lean, the netlist and KiCad's project rules."""
+
+import argparse
+import json
+import shutil
+import subprocess
+from collections import Counter
+
+from verify_footprints import (
+    ECAD,
+    ROOT,
+    check,
+    check_rf_zone,
+    child,
+    children,
+    field,
+    load_footprints,
+    pad_geometry,
+    read,
+)
+
+PCB = ECAD / "dboard_alice15.kicad_pcb"
+
+
+def outline_edges(board):
+    # KiCad also uses Edge.Cuts for internal milling, including footprint graphics.
+    edges = Counter()
+    for owner in [board, *children(board, "footprint")]:
+        for item in owner:
+            if not isinstance(item, list) or not children(item, "layer"):
+                continue
+            if field(item, "layer") != "Edge.Cuts":
+                continue
+            check(
+                owner is board and str(item[0]) == "gr_line",
+                f"Unexpected Edge.Cuts geometry: {item[0]}",
+            )
+            edges[
+                frozenset(tuple(child(item, end)[1:]) for end in ("start", "end"))
+            ] += 1
+    return edges
+
+
+def check_copper(board, nets, pins):
+    # The antenna rule area covers F.Cu and B.Cu only.
+    layers = {
+        layer[1] for layer in child(board, "layers")[1:] if layer[1].endswith(".Cu")
+    }
+    check(layers == {"F.Cu", "B.Cu"}, f"Unexpected copper stackup: {sorted(layers)}")
+    poured = set()
+    for zone in children(board, "zone"):
+        if children(zone, "keepout") or field(zone, "net_name") != "gnd":
+            continue
+        check(nets.get(child(zone, "net")[1]) == "gnd", "GND zone net mismatch")
+        assigned = {
+            str(layer)
+            for tag in ("layer", "layers")
+            for item in children(zone, tag)
+            for layer in item[1:]
+        }
+        filled = {field(poly, "layer") for poly in children(zone, "filled_polygon")}
+        check(
+            field(zone, "fill") == "yes" and filled == assigned,
+            "Refill GND zone after edits",
+        )
+        poured.update(filled)
+    check(poured == layers, "Refill and save GND zones on both copper layers")
+
+    # A declared net alone is not routing. KiCad DRC checks actual connectivity.
+    routed = {
+        nets[child(track, "net")[1]]
+        for kind in ("segment", "arc")
+        for track in children(board, kind)
+    }
+    required = {name for name, count in Counter(pins.values()).items() if count > 1}
+    missing = required - routed - {"gnd"}
+    check(not missing, f"Nets missing tracks: {sorted(missing)}")
+
+
+def check_land_envelope(pos, library):
+    """Check the local land bounds assumed by Lean before footprint rotation."""
+    for pad in children(library, "pad"):
+        at = child(pad, "at")
+        angle = at[3] if len(at) > 3 else 0
+        check(angle % 90 == 0, f"{pos['ref']}: unsupported local pad angle")
+        _, w, h = child(pad, "size")
+        if angle % 180:
+            w, h = h, w
+        check(
+            abs(at[1]) * 2 + w <= pos["width_mm"] + 1e-9
+            and abs(at[2]) * 2 + h <= pos["height_mm"] + 1e-9,
+            f"{pos['ref']}.{pad[1]}: land outside Lean placement envelope",
+        )
+
+
+def verify(board, spec, netlist, libraries):
+    origin = spec["pcb_origin_mm"]
+
+    def xy(point):
+        return (
+            round(origin["x_mm"] + point["x_mm"], 3),
+            round(origin["y_mm"] - point["y_mm"], 3),
+        )
+
+    corners = list(map(xy, spec["board_outline"]))
+    expected = Counter(
+        frozenset(pair) for pair in zip(corners, corners[1:] + corners[:1])
+    )
+    check(
+        outline_edges(board) == expected,
+        "Edge.Cuts differs from the Lean board outline",
+    )
+    check(
+        child(child(board, "general"), "thickness")[1]
+        == spec["case_spec_mm"]["pcb_thickness"],
+        "PCB thickness differs from the case stackup",
+    )
+
+    parts = [c for c in spec["components"] if c["ref"] != "BAT1"]
+    positions = {c["ref"]: c for c in parts + spec["keys"] + spec["pcb_placements"]}
+    components = {
+        field(c, "ref"): c for c in children(child(netlist, "components"), "comp")
+    }
+    check(components.keys() == positions.keys(), "Lean and netlist references differ")
+    for pos in spec["pcb_placements"]:
+        check_land_envelope(pos, libraries[field(components[pos["ref"]], "footprint")])
+
+    nets = {n[1]: n[2] for n in children(board, "net")}
+    pins = {}
+    for net in children(child(netlist, "nets"), "net"):
+        for node in children(net, "node"):
+            pin = (field(node, "ref"), field(node, "pin"))
+            check(pin not in pins, f"Duplicate netlist pin {pin}")
+            pins[pin] = field(net, "name")
+    check(
+        set(nets.values()) - {""} == set(pins.values()), "PCB and netlist nets differ"
+    )
+    check_copper(board, nets, pins)
+
+    physical_pads = 0
+    seen = set()
+    for fp in children(board, "footprint"):
+        props = {p[1]: p[2] for p in children(fp, "property")}
+        ref = props["Reference"]
+        pos = positions.pop(ref, None)
+        check(pos is not None, f"Unexpected or duplicate footprint {ref}")
+        comp = components[ref]
+        check(
+            fp[1] == field(comp, "footprint")
+            and props["Value"] == field(comp, "value"),
+            f"{ref}: footprint or value differs from netlist",
+        )
+        at = child(fp, "at")
+        angle = at[3] if len(at) > 3 else 0
+        check(
+            field(fp, "layer") == "F.Cu"
+            and pos.get("side", "top") == "top"
+            and tuple(at[1:3]) == xy(pos)
+            and (angle - pos["angle_deg"]) % 360 == 0,
+            f"{ref}: expected top at {xy(pos)}, {pos['angle_deg']} degrees, found {at[1:]}",
+        )
+        if ref == "U1":
+            rf = spec["rf_keepout_mm"]
+            check_rf_zone(fp, rf, *xy(rf))
+
+        # Rotated footprints can move by a few nanometres on a KiCad save.
+        check(
+            pad_geometry(fp, round_to_um=True)
+            == pad_geometry(libraries[fp[1]], round_to_um=True),
+            f"{ref}: pad geometry differs from library",
+        )
+        for pad in children(fp, "pad"):
+            if not pad[1]:
+                check(not children(pad, "net"), f"{ref}: net on mechanical pad")
+                continue
+            # Both MX and Alps lands must carry the net of the same logical pin.
+            pin = (ref, str(pad[1]))
+            _, code, name = child(pad, "net")
+            check(
+                name == pins.get(pin) == nets.get(code),
+                f"{ref}.{pad[1]}: unexpected net {name}",
+            )
+            seen.add(pin)
+            physical_pads += 1
+
+    check(not positions, f"Missing footprints: {sorted(positions)}")
+    check(seen == pins.keys(), f"Missing pins: {pins.keys() - seen}")
+    print(
+        f"[pcb] {len(components)} placements, {len(pins)} pins, {physical_pads} numbered pads, "
+        f"{len(set(pins.values()))} nets verified"
+    )
+
+
+def run_drc(required):
+    cli = shutil.which("kicad-cli") or shutil.which(
+        "/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli"
+    )
+    if not cli:
+        check(not required, "kicad-cli is required for PCB DRC")
+        print(
+            "[pcb] DRC skipped (kicad-cli unavailable). Run verify_board.py --require-drc with KiCad 9."
+        )
+        return
+
+    report = ECAD / "build/drc.json"
+    subprocess.run(
+        [
+            cli,
+            "pcb",
+            "drc",
+            "--all-track-errors",
+            "--severity-all",
+            "--exit-code-violations",
+            "--format",
+            "json",
+            "--output",
+            str(report),
+            str(PCB),
+        ],
+        cwd=ECAD,
+        check=True,
+    )
+    result = json.loads(report.read_text(encoding="utf-8"))
+    check(not result["violations"] and not result["unconnected_items"], f"See {report}")
+    print(f"[pcb] KiCad {result['kicad_version']}: 0 violations, 0 unconnected items")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--require-drc", action="store_true", help="Fail if kicad-cli is unavailable"
+    )
+    args = parser.parse_args()
+    spec = json.loads(
+        (ROOT / "spec/dboard_alice15.verified.json").read_text(encoding="utf-8")
+    )
+    verify(read(PCB), spec, read(ECAD / "build/default.net"), load_footprints())
+    run_drc(args.require_drc)
