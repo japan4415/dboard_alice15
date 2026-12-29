@@ -8,7 +8,7 @@ from collections import defaultdict
 from copy import deepcopy
 
 import sexpdata
-from verify_board import PCB, verify
+from verify_board import PCB, check_legend, verify
 from verify_footprints import (
     ECAD,
     ROOT,
@@ -34,6 +34,40 @@ class BoardChecks(unittest.TestCase):
 
     def test_routed_board(self):
         self.check_board(self.board)
+
+    def test_front_labels(self):
+        for fp in children(self.board, "footprint"):
+            ref = next(p for p in children(fp, "property") if p[1] == "Reference")
+            if ref[2].startswith("SW"):
+                at = child(fp, "at")
+                angle = at[3] if len(at) > 3 else 0
+                self.assertEqual(child(ref, "at")[1:], [-0.65, -4.05, angle], ref[2])
+                library = self.libraries[fp[1]]
+                template = next(p for p in children(library, "property") if p[1] == "Reference")
+                self.assertEqual(field(template, "layer"), "F.SilkS")
+                self.assertFalse(children(template, "hide"))
+                self.assertEqual(child(template, "at")[1:], [-0.65, -4.05, 0])
+                self.assertEqual(child(template, "effects"), child(ref, "effects"))
+
+    def test_reject_missing_or_duplicate_label(self):
+        for name in ("USB-C", "GND"):
+            label = next(g for g in children(self.board, "gr_text") if g[1] == name)
+            for board in ([g for g in self.board if g is not label], [*self.board, label]):
+                with self.subTest(name=name, size=len(board)), self.assertRaisesRegex(ValueError, name):
+                    check_legend(board)
+
+    def test_reject_back_hidden_and_mirrored_marks(self):
+        for mark, error in [
+            ('(gr_text "USB-C" (layer "B.SilkS"))', "B.SilkS"),
+            ('(footprint "SW" (fp_line (layer "B.SilkS")))', "B.SilkS"),
+            ('(footprint "SW" (pad "1" thru_hole circle (layers "*.Cu" "B.SilkS")))', "B.SilkS"),
+            ('(zone (layers "F.SilkS" "B.SilkS"))', "B.SilkS"),
+            ('(footprint "SW" (property "Reference" "SW1" (layer "F.SilkS") (hide yes)))', "SW1"),
+            ('(gr_text "USB-C" (layer "F.SilkS") (effects (justify mirror)))', "Mirrored"),
+            ('(gr_text_box "BAT" (layer "F.SilkS") (effects (justify mirror)))', "Mirrored"),
+        ]:
+            with self.subTest(mark=mark), self.assertRaisesRegex(ValueError, error):
+                check_legend([sexpdata.loads(mark)])
 
     def test_smooth_track_joins(self):
         def point(item, tag):
