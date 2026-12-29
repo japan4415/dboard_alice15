@@ -1,11 +1,10 @@
-#!/usr/bin/env python3
 """
-Parametric MCAD generator & Tier-2 3D interference verifier for dboard_alice15 ver.3:
-  - Onboard Raytac MDBT50Q-1MV2 (nRF52840, TELEC) PCBA + USB-C + 1S thin LiPo (381634)
+Parametric MCAD generator & Tier-2 3D interference verifier for dboard_alice15 ver.4:
+  - XIAO nRF52840 PCBA + USB-C + 1S thin LiPo (381634)
   - Ultra-slim one-piece 3D-printed top_case & bottom_case (5 deg tilt, M3 heat-set inserts)
   - Gasket mount (9 perimeter tabs, 3.0 mm -> 2.0 mm compressed PORON/silicone gaskets)
   - Separate 1.5 mm switch_plate (65 MX cutouts + 5 2U stabilizers + open RF antenna keepout notch)
-  - Rear USB-C port cutout + left-edge power slide switch (K1) cutout + bottom reset pinhole
+  - Rear USB-C port cutout + left-edge power slide switch (K1) finger recess
 
 Consumes ONLY the Lean 4 formally verified specification:
     spec/dboard_alice15.verified.json
@@ -14,9 +13,11 @@ from __future__ import annotations
 
 import json
 import math
+from dataclasses import dataclass
 from pathlib import Path
 
 from build123d import (
+    Axis,
     Box,
     BuildLine,
     BuildPart,
@@ -29,8 +30,10 @@ from build123d import (
     Location,
     Locations,
     Mode,
+    Plane,
     Polyline,
     Rectangle,
+    Sphere,
     export_gltf,
     export_step,
     export_stl,
@@ -40,7 +43,6 @@ from build123d import (
     insert,
     make_face,
     offset,
-    scale,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -62,6 +64,106 @@ M3_COUNTERBORE_DIA_MM = 6.2
 M3_INSERT_DEPTH_MM = 5.5
 GASKET_POCKET_CLEARANCE_MM = 0.5
 KEYCAP_BEZEL_MARGIN_MM = 0.80  # Crisp 0.80 mm radial clearance around every keycap (min central Alice bridge 3.17 mm)
+
+
+@dataclass(frozen=True)
+class K1Access:
+    """Board-local PCM12SMTR geometry, Littelfuse PCM Series p.2 (2025-03-14)."""
+
+    body_x: float
+    y: float
+    pcb_z: float
+    flex: float
+    finger_drop: float
+
+    BODY_DEPTH = 2.6
+    BODY_WIDTH = 6.7
+    BODY_HEIGHT = 1.4
+    LEVER_LENGTH = 1.5
+    LEVER_WIDTH = 1.3
+    LEVER_HEIGHT = 0.8
+    LEVER_TOP = 1.2
+    THROW = 1.5
+    # Design probe, not anthropometric limits. Allow the pad to engage the tip
+    # and slide with its centre offset to either side of the actuator.
+    RADIUS = 9.0
+    ENGAGEMENT = 0.30
+    PUSH_OFFSET = 0.75
+
+    @property
+    def tip_x(self):
+        return self.body_x - self.BODY_DEPTH / 2 - self.LEVER_LENGTH
+
+    @property
+    def lever_z(self):
+        return self.pcb_z + self.LEVER_TOP - self.LEVER_HEIGHT / 2
+
+    def lever(self, position, drop):
+        # Small bevels on the tip follow the footprint's F.Fab outline.
+        x, w = self.tip_x, self.LEVER_WIDTH / 2
+        with BuildPart() as actuator:
+            with BuildSketch():
+                with BuildLine():
+                    Polyline((x, -w + 0.2), (x + 0.2, -w), (x + self.LEVER_LENGTH, -w),
+                             (x + self.LEVER_LENGTH, w), (x + 0.2, w), (x, w - 0.2), close=True)
+                make_face()
+            extrude(amount=self.LEVER_HEIGHT)
+        return actuator.part.moved(Location((0, self.y + position, self.lever_z - self.LEVER_HEIGHT / 2 - drop)))
+
+    def lever_sweep(self):
+        return Box(self.LEVER_LENGTH, self.LEVER_WIDTH + self.THROW, self.LEVER_HEIGHT + self.flex).moved(
+            Location((self.tip_x + self.LEVER_LENGTH / 2, self.y, self.lever_z - self.flex / 2))
+        )
+
+    def assembly_model(self):
+        # Draw the nominal housing and lever in POS.2. Keep the larger
+        # component envelope from the spec for collision checks.
+        body = Box(self.BODY_DEPTH, self.BODY_WIDTH, self.BODY_HEIGHT).moved(
+            Location((self.body_x, self.y, self.pcb_z + self.BODY_HEIGHT / 2))
+        )
+        return body + self.lever(-self.THROW / 2, 0)
+
+    def rounded_access(self, end_x, width, height, radius):
+        # A filleted box is the exact sweep of a sphere over a smaller box.
+        # Start far outside the left wall so the outer end never clips the approach.
+        length = 4 * radius
+        blank = Box(length, width, height)
+        return fillet(blank.edges(), radius).moved(
+            Location((end_x - length / 2, self.y, self.pcb_z - self.finger_drop - self.flex / 2))
+        )
+
+    def recess(self, pcb_left, width, height):
+        return self.rounded_access(pcb_left, width, height, radius=9.5)
+
+    def finger_sweep(self):
+        return self.rounded_access(
+            self.tip_x + self.ENGAGEMENT,
+            2 * self.RADIUS + self.THROW + 2 * self.PUSH_OFFSET,
+            2 * self.RADIUS + self.flex,
+            self.RADIUS,
+        )
+
+    def verify_contact(self):
+        # Keep the finger on the driving side throughout each stroke. Checking
+        # both stops also covers the intermediate rigid translations along Y.
+        for drop in (0, self.flex):
+            for stop in (-self.THROW / 2, self.THROW / 2):
+                lever = self.lever(stop, drop)
+                # Require the flat face rather than relying on grip at the bevel.
+                negative, positive = lever.faces().filter_by(Axis.Y).sort_by(Axis.Y)
+                for sign, face in ((-1, negative), (1, positive)):
+                    center_y = self.y + stop + sign * self.PUSH_OFFSET
+                    center_x = self.tip_x + self.ENGAGEMENT - self.RADIUS
+                    center_z = self.pcb_z - self.finger_drop - drop
+                    finger = Sphere(self.RADIUS).moved(Location((center_x, center_y, center_z)))
+                    if (
+                        sign * (center_y - face.center().Y) <= 0
+                        or (finger & lever).volume <= 1e-3
+                        or (face & finger).area <= 1e-6
+                    ):
+                        raise AssertionError(
+                            f"K1 cannot engage the {sign:+d}Y push face at stop={stop}, drop={drop} mm"
+                        )
 
 
 def edge_frame(outline: list[tuple[float, float]], edge_idx: int, t: float):
@@ -99,7 +201,7 @@ def compute_m3_screw_positions(
 ) -> list[tuple[float, float]]:
     """10 M3 heat-set insert screw locations (clear of gasket tabs, USB-C, and left-edge K1 switch)."""
     placements = [
-        (0, 0.04),  # Left top corner (y=127.5, well above K1 power switch at y=115.0)
+        (0, 0.04),  # Left top corner (y=127.5, well above K1)
         (0, 0.88),  # Left bottom corner
         (1, 0.51),  # Bottom-left mid
         (2, 0.50),  # Bottom-center V-apex
@@ -207,9 +309,9 @@ def main() -> None:
     rf = spec["rf_keepout_mm"]
     cs = spec["case_spec_mm"]
 
-    wall_margin = cs["wall_margin"]              # 11.0 mm
-    pcb_clearance = cs["pcb_clearance"]          # 1.0 mm
-    tab_protrusion = cs["gasket_tab_protrusion"] # 6.0 mm
+    wall_margin = cs["wall_margin"]              # 9.0 mm
+    pcb_clearance = cs["pcb_clearance"]          # 0.8 mm
+    tab_protrusion = cs["gasket_tab_protrusion"] # 4.8 mm
     tab_width = cs["gasket_tab_width"]           # 18.0 mm
     gasket_comp = cs["gasket_compressed"]        # 2.0 mm
     m3_insert_dia = cs["m3_insert_hole_dia"]     # 4.2 mm
@@ -217,8 +319,9 @@ def main() -> None:
     tilt_deg = cs["typing_tilt_deg"]             # 5 deg
     usb_w = cs["usb_cutout_width"]               # 14.0 mm
     usb_h = cs["usb_cutout_height"]              # 8.0 mm
-    pwr_w = cs["pwr_sw_cutout_width"]            # 9.0 mm
-    pwr_h = cs["pwr_sw_cutout_height"]           # 5.0 mm
+    pwr_w = cs["pwr_sw_cutout_width"]
+    pwr_h = cs["pwr_sw_cutout_height"]
+    max_flex = cs["gasket_max_travel"]
 
     # Board-local Z coordinates (z = 0.0 is internal floor of bottom_case)
     z_floor_0 = 0.0
@@ -390,6 +493,7 @@ def main() -> None:
     bottom_solid = bottom_solid - p_wall_relief.part
 
     # Subtract 9 lower gasket pockets
+    gasket_pockets = []
     for px, py, nx, ny, ang in tabs:
         p_depth = tab_protrusion + GASKET_POCKET_CLEARANCE_MM + 1.0
         p_shift = (tab_protrusion + GASKET_POCKET_CLEARANCE_MM - 1.0) / 2.0
@@ -400,6 +504,7 @@ def main() -> None:
                 Rectangle(tab_width + 2.0 * GASKET_POCKET_CLEARANCE_MM, p_depth)
             extrude(amount=gasket_comp + 1.0)
         bottom_solid = bottom_solid - gp.part
+        gasket_pockets.append(gp.part)
 
     # Align the rear USB-C opening and both plug checks with the XIAO centre from the spec.
     u1 = comps["U1"]
@@ -410,14 +515,18 @@ def main() -> None:
         extrude(amount=usb_h + 1.0)   # 9.0 mm tall (5.6 .. 14.6 mm) -> clears both rest and -1.5 mm flexed plug!
     bottom_solid = bottom_solid - p_usb_cut.part
 
-    # Left-edge Power Slide Switch (K1: PCM12SMTR at y = 97.0) actuator cutout
+    # K1: round mouth narrowing towards the PCB. Keep the complete deck above it.
     k1 = comps["K1"]
-    pwr_z_bot = z_pcb_top - 0.5   # 7.1 mm .. 12.1 mm
-    with BuildPart() as p_pwr_cut:
-        with BuildSketch(Location((x_min + wall_margin / 2.0, k1["y_mm"], pwr_z_bot))):
-            Rectangle(wall_margin + 6.0, pwr_w)
-        extrude(amount=pwr_h)
-    bottom_solid = bottom_solid - p_pwr_cut.part
+    if (k1["lcsc"], k1["angle_deg"], k1["side"]) != ("C221841", 0, "top"):
+        raise ValueError("Update the K1 actuator model for this switch or orientation")
+    access = K1Access(k1["x_mm"], k1["y_mm"], z_pcb_top, max_flex, cs["pwr_sw_finger_below_pcb"])
+    pcb_left = min(x for x, _ in outline)
+    pwr_cut = access.recess(pcb_left, pwr_w, pwr_h)
+    if pwr_cut.bounding_box().max.Z > z_elec_ceiling or pcb_left - access.tip_x < access.ENGAGEMENT + 0.4:
+        raise AssertionError("K1 needs more deck or PCB edge clearance")
+    print(f"[K1] tip X={access.tip_x:.2f}, beyond PCB={pcb_left - access.tip_x:.2f}, "
+          f"below outer face={access.tip_x - x_min:.2f} mm")
+    bottom_solid = bottom_solid - pwr_cut
 
     # 10 M3 through-holes + bottom counterbores + 45 deg FDM support-free transition cones
     cb_top_z = 4.0
@@ -496,9 +605,10 @@ def main() -> None:
                 Rectangle(tab_width + 2.0 * GASKET_POCKET_CLEARANCE_MM, p_depth)
             extrude(amount=upper_pocket_h + 0.5)
         top_solid = top_solid - ugp.part
+        gasket_pockets.append(ugp.part)
 
     # Upper portions of rear USB-C & left power switch cutouts
-    top_solid = top_solid - p_usb_cut.part - p_pwr_cut.part
+    top_solid = top_solid - p_usb_cut.part - pwr_cut
 
     # Stencil-bridged trasapi logo backlight cutout (22 x 22 mm centered over D68; zero floating islands)
     vol_before_logo = top_solid.volume
@@ -545,7 +655,6 @@ def main() -> None:
     pcb_solid = part_pcb.part.locate(Location((0, 0, z_pcb_0)))
 
     solder_pin_h = 3.3
-    max_flex = cs["gasket_max_travel"]
     pin_solids_flexed, switch_solids, keycap_solids, keycap_margin_solids = [], [], [], []
     for k in keys:
         with BuildPart() as sp:
@@ -652,14 +761,12 @@ def main() -> None:
         extrude(amount=6.4)
     usb_plug_flexed = p_usb_plug_flex.part
 
-    with BuildPart() as p_pwr_access:
-        with BuildSketch(Location((x_min + wall_margin / 2.0, k1["y_mm"], pwr_z_bot + 0.5))):
-            Rectangle(wall_margin + 8.0, 7.0)
-        extrude(amount=4.0)
-    pwr_sw_access = p_pwr_access.part
+    pwr_sw_access = access.finger_sweep()
+    lever_sweep = access.lever_sweep()
+    access.verify_contact()
 
     # ------------------------------------------------------------------
-    # 6. Tier-2 OpenCASCADE 3D B-Rep Boolean Interference Verification (36 checks)
+    # 6. Tier-2 OpenCASCADE 3D B-Rep Boolean Interference Verification
     # ------------------------------------------------------------------
     # Verify single-connected solid integrity (catches any accidental floating stencil islands!)
     for sname, ssolid in (("top_case", top_solid), ("bottom_case", bottom_solid), ("switch_plate", plate_solid)):
@@ -703,12 +810,26 @@ def main() -> None:
     assert_zero_interference("pwr_sw_access", pwr_sw_access, "bottom_case", bottom_solid)
     assert_zero_interference("pwr_sw_access", pwr_sw_access, "top_case", top_solid)
     assert_zero_interference("pwr_sw_access", pwr_sw_access, "m3_inserts", m3_inserts_compound)
+    assert_zero_interference("pwr_sw_access", pwr_sw_access, "pcb", pcb_solid)
+    assert_zero_interference("pwr_sw_access", pwr_sw_access, "switch_plate", plate_solid)
+    assert_zero_interference("pwr_sw_access", pwr_sw_access, "all_gaskets", all_gaskets)
+    assert_zero_interference("pwr_sw_access", pwr_sw_access, "K1_body", k1_solid)
+    assert_zero_interference("K1_lever_sweep", lever_sweep, "bottom_case", bottom_solid)
+    assert_zero_interference("K1_lever_sweep", lever_sweep, "top_case", top_solid)
+    web = min(pwr_cut.distance_to(pocket) for pocket in gasket_pockets)
+    bottom_gap = pwr_sw_access.distance_to(bottom_solid)
+    top_gap = pwr_sw_access.distance_to(top_solid)
+    print(f"[K1] Ø{2 * access.RADIUS:g} mm finger clearance: bottom={bottom_gap:.3f}, "
+          f"top={top_gap:.3f} mm, gasket pocket web={web:.3f} mm")
+    if min(bottom_gap, top_gap) < 0.35 or web < 1.2:
+        raise AssertionError("Insufficient K1 finger clearance or gasket pocket wall thickness")
 
     # ------------------------------------------------------------------
     # 7. Export Print-Ready 3D Files (STL/STEP/GLB) & Separate Plate Files (DXF/SVG/STEP)
     # ------------------------------------------------------------------
     bottom_print = bottom_solid.moved(desk_frame.inverse())
-    top_print = top_solid.moved(Location((0, 0, z_case_top), (180, 0, 0)))
+    # Exact half-turn keeps shared STL vertices on the bed at the same Z.
+    top_print = top_solid.moved(Plane(origin=(0, 0, z_case_top), x_dir=(1, 0, 0), z_dir=(0, 0, -1)).location)
 
     full_assembly_local = Compound(
         children=[
@@ -720,7 +841,7 @@ def main() -> None:
             u2_solid,
             u3_solid,
             j2_solid,
-            k1_solid,
+            access.assembly_model(),
             switches_compound,
             plate_solid,
             upper_gaskets,

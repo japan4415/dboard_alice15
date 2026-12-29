@@ -17,7 +17,7 @@
 | **PCBA 製造最適化** | 全ハンダ実装 SMD 部品を **`.top` 片面統一**（Basic 6 種＋Extended 2〜3 種のみ、全品 JLCPCB 実在庫・Min 1・Economic PCBA 対応） |
 | **ファームウェア** | **RMK（Rust / Embassy / Vial）**（`board = "XIAO BLE"`, `Hc595Matrix`, USB/BLE 両対応、`firmware/rmk/` へ自動生成、自分で Rust を自由にカスタマイズ可能）※同一基板で ZMK `595` ドライバも動作可能 |
 | **マウント方式・ケース** | **ガスケットマウント**（別体 1.5 mm アルミ 5052 プレートの 9 タブを 3.0 → 2.0 mm 圧縮 PORON で挟持）＋一体造形 MJF 3D プリント上下シェル（**チルト 5°・外周 2.5 mm シェル徹底肉抜き＋補強リブ・MJF `≤ 370 mm` 対応**、M3 ヒートセットインサート × 10） |
-| **完成外形（机上 5° 設置時）** | `369.82 × 138.60 × 32.89 mm`（トップ厚 `7.50 mm`、合計体積 `245.93 cm³`） |
+| **完成外形（机上 5° 設置時）** | `369.82 × 138.60 × 32.89 mm`（トップ厚 `7.50 mm`、合計体積 `245.66 cm³`） |
 
 ---
 
@@ -33,7 +33,7 @@ spec/dboard_alice15.verified.json   証明書付きマスターデータ（直�
 ecad/ (atopile)                  firmware/ (RMK)              mcad/ (build123d / OCCT)
  ・145 部品片面 PCBA BOM          ・Rust/Embassy Hc595Matrix   ・MJF 肉抜き上下 STL/STEP
  ・74HC595 LED 電流アサーション    ・keyboard.toml / vial.json  ・別体 1.5 mm アルミプレート DXF
- ・KiCad ネットリスト出力          ・65 キー BLE/USB + Vial     ・36 項目の 3D B-Rep 干渉検査
+ ・KiCad ネットリスト出力          ・65 キー BLE/USB + Vial     ・42 項目の 3D B-Rep 干渉検査
    │
    ▼  lake exe verify-netlist
 formal/NetlistErc.lean      実 KiCad ネットリストに対する 12 ルール ERC 検証（Sec 2-10）
@@ -72,7 +72,7 @@ uv pip install --python .venv/bin/python -r requirements.txt
 | `spec/` | Lean 4 が証明通過後にのみ出力する検証済みマスター JSON |
 | `ecad/` | **atopile** JLCPCB 片面 Economic PCBA 回路プロジェクト（`.ato` 定義・仕様同期スクリプト） |
 | `firmware/` | **RMK（Rust / Vial）** プロジェクト自動生成スクリプトおよび生成物（`firmware/rmk/`） |
-| `mcad/` | **build123d** パラメトリック CAD 生成スクリプト・36 項目 3D 干渉検査 |
+| `mcad/` | **build123d** パラメトリック CAD 生成スクリプト・42 項目 3D 干渉検査 |
 | `scripts/` | 一括検証スクリプト（`verify_all.sh`） |
 | `docs/` | 設計アーキテクチャ・開発ガイド |
 | `AGENTS.md` | AI コーディングエージェント向けの編集ルール・検証手順 |

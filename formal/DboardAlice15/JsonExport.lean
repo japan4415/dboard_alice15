@@ -114,7 +114,8 @@ def renderVerifiedJson (_cert : VerifiedDesign) : String :=
     \"usb_cutout_width\": {umToMmJson gc.usbCutoutWidthUm},
     \"usb_cutout_height\": {umToMmJson gc.usbCutoutHeightUm},
     \"pwr_sw_cutout_width\": {umToMmJson gc.pwrSwCutoutWidthUm},
-    \"pwr_sw_cutout_height\": {umToMmJson gc.pwrSwCutoutHeightUm}
+    \"pwr_sw_cutout_height\": {umToMmJson gc.pwrSwCutoutHeightUm},
+    \"pwr_sw_finger_below_pcb\": {umToMmJson gc.pwrSwFingerBelowPcbUm}
   },
   \"board_outline\": [
     {outlineJson}

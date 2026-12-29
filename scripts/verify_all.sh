@@ -26,7 +26,8 @@ echo "=== [5/6] RMK: Generate & Validate Rust/Embassy/Vial Firmware (XIAO nRF528
 "$ROOT/.venv/bin/python" "$ROOT/firmware/generate_rmk.py"
 
 echo ""
-echo "=== [6/6] build123d: Ultra-Slim 369.8mm MJF Gasket CAD & 36-Item 3D Interference Check ==="
+echo "=== [6/6] build123d: MJF Gasket CAD, 42 3D Interference Checks & K1 Finger Access ==="
+"$ROOT/.venv/bin/python" -m unittest discover -s "$ROOT/mcad" -p 'test_k1_access.py'
 "$ROOT/.venv/bin/python" "$ROOT/mcad/generate_cad.py"
 
 echo ""

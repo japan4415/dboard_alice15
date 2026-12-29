@@ -53,8 +53,9 @@
     "m3_insert_radius_from_board": 4.900,
     "usb_cutout_width": 14.000,
     "usb_cutout_height": 8.000,
-    "pwr_sw_cutout_width": 9.000,
-    "pwr_sw_cutout_height": 5.000
+    "pwr_sw_cutout_width": 22.000,
+    "pwr_sw_cutout_height": 20.400,
+    "pwr_sw_finger_below_pcb": 0.550
   },
   "board_outline": [
     {"x_mm": -36.470, "y_mm": 131.280},

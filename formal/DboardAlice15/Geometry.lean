@@ -190,8 +190,9 @@ structure GasketCaseSpec where
   m3InsertRadiusFromBoardUm : Int  -- radial offset of M3 insert center from boardOutline (5500 µm)
   usbCutoutWidthUm          : Int  -- rear USB-C port slot width (14000 µm)
   usbCutoutHeightUm         : Int  -- rear USB-C port slot height (8000 µm)
-  pwrSwCutoutWidthUm        : Int  -- left-edge power slide switch actuator slot width (9000 µm)
-  pwrSwCutoutHeightUm       : Int  -- left-edge power slide switch actuator slot height (5000 µm)
+  pwrSwCutoutWidthUm        : Int  -- K1 recess mouth along Y
+  pwrSwCutoutHeightUm       : Int  -- K1 recess mouth along Z
+  pwrSwFingerBelowPcbUm     : Int  -- finger axis below the PCB top face
   deriving Repr, DecidableEq
 
 /-- Board-local case height (perpendicular to typing plane, excluding rear tilt wedge). -/
@@ -221,8 +222,18 @@ def GasketCaseSpec.isValid (z : GasketCaseSpec) : Prop :=
   (z.wallMarginUm - z.m3InsertRadiusFromBoardUm) * 2 ≥ z.m3InsertHoleDiaUm + 4000 ∧
   z.usbCutoutWidthUm ≥ 12000 ∧
   z.usbCutoutHeightUm ≥ 7500 ∧
-  z.pwrSwCutoutWidthUm ≥ 8000 ∧
-  z.pwrSwCutoutHeightUm ≥ 4000
+  -- Ø18 mm finger, 1.5 mm throw, 0.75 mm either side to push, full downward flex.
+  z.pwrSwCutoutWidthUm ≥ 18000 + 1500 + 2 * 750 ∧
+  z.pwrSwCutoutHeightUm ≥ 18000 + z.gasketMaxTravelUm ∧
+  z.pwrSwFingerBelowPcbUm ≥ 0 ∧
+  -- The sphere must reach past the 200 µm tip bevel to the flat push face.
+  -- At its nearest corner: X = radius - engagement + bevel, Y = lateral
+  -- offset - half lever width, Z = finger drop + lower edge above the PCB.
+  (9000 - 300 + 200 : Int)^2 + (750 - 650 : Int)^2 +
+    (z.pwrSwFingerBelowPcbUm + 400)^2 < (9000 : Int)^2 ∧
+  -- Centre the opening at half travel. Keep the electronics deck intact.
+  z.pwrSwCutoutHeightUm - 2 * z.pwrSwFingerBelowPcbUm - z.gasketMaxTravelUm ≤
+    2 * (z.switchPlateGapUm + z.topPlateUm + z.topBezelAbovePlateUm - z.electronicsDeckUm)
 
 /-- Parametric theorem: Any valid ver.3 gasket case guarantees total height exceeds
     floor + thin LiPo + max flex + PCB + onboard electronics + deck + 3.5 mm combined clearance. -/
