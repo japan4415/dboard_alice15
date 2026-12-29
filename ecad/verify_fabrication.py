@@ -194,6 +194,35 @@ def check_arcs(board, layer, objects):
     return count
 
 
+def check_legend_strokes(board, objects):
+    """Check that each centred label has ink, independently of the decorative arcs."""
+    strokes = defaultdict(list)
+    for obj in objects:
+        if isinstance(obj, Line) and obj.polarity_dark and isinstance(obj.aperture, CircleAperture):
+            midpoint = complex(obj.x1 + obj.x2, obj.y1 + obj.y2) / 2
+            strokes[obj.aperture.diameter].append(midpoint)
+
+    def check_label(name, item, x, y):
+        # Gerbers contain strokes, not strings. Look within one character height
+        # of the anchor, using the text's own pen width to exclude part outlines.
+        font = child(child(item, "effects"), "font")
+        height = child(font, "size")[2]
+        width = child(font, "thickness")[1]
+        center = complex(x, y)
+        check(
+            any(abs(p - center) <= height for p in strokes[width]),
+            f"F.Silkscreen: missing strokes for {name} at ({x:.3f}, {y:.3f})",
+        )
+
+    for fp in children(board, "footprint"):
+        ref = next(p for p in children(fp, "property") if p[1] == "Reference")
+        check_label(ref[2], ref, *footprint_xy(child(fp, "at"), *child(ref, "at")[1:3]))
+    for text in children(board, "gr_text"):
+        if field(text, "layer") == "F.SilkS":
+            x, y = child(text, "at")[1:3]
+            check_label(text[1], text, x, -y)
+
+
 def check_pours(board, layer, objects):
     expected = Counter(
         tuple((pt[1], -pt[2]) for pt in children(child(poly, "pts"), "xy"))
@@ -248,7 +277,7 @@ def check_fabrication(archive, board, tmp):
             if layer.endswith(".Cu") or layer in ("F.Silkscreen", "Edge.Cuts"):
                 arcs[layer] = check_arcs(board, layer, objects)
             if layer.endswith(".Silkscreen"):
-                check(any(o.polarity_dark for o in objects), f"{layer}: missing silkscreen")
+                check_legend_strokes(board, objects)
                 continue
             check(all(o.polarity_dark for o in objects), f"{layer}: unexpected clear primitives")
             flashes = [flash_profile(o) for o in objects if isinstance(o, Flash)]

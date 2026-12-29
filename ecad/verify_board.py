@@ -68,24 +68,44 @@ def outline_edges(board):
     return edges
 
 
+def assigned_layers(item):
+    return {
+        str(layer)
+        for tag in ("layer", "layers")
+        for entry in children(item, tag)
+        for layer in entry[1:]
+    }
+
+
 def check_legend(board):
     """Reject back artwork before plotting a front-only silkscreen."""
+    labels = Counter()
     for owner in [board, *children(board, "footprint")]:
         for item in owner:
-            if not isinstance(item, list) or not children(item, "layer"):
+            if not isinstance(item, list):
                 continue
-            layer = field(item, "layer")
-            check(layer != "B.SilkS", f"Unexpected B.SilkS item: {item[0]}")
+            layers = assigned_layers(item)
+            check(not layers & {"B.SilkS", "*.SilkS"}, f"Unexpected B.SilkS item: {item[0]}")
             kind = str(item[0])
             if kind == "property" and item[1] == "Reference":
                 hidden = children(item, "hide") and field(item, "hide") == "yes"
                 check(
-                    layer == "F.SilkS" and not hidden,
+                    "F.SilkS" in layers and not hidden,
                     f"{item[2]}: expected visible reference on F.SilkS",
                 )
-            if layer == "F.SilkS" and kind in ("property", "gr_text", "fp_text"):
-                for flags in children(child(item, "effects"), "justify"):
+            if "F.SilkS" not in layers:
+                continue
+            if kind == "gr_text":
+                labels[" ".join(item[1].split())] += 1
+            for effects in children(item, "effects"):
+                for flags in children(effects, "justify"):
                     check("mirror" not in map(str, flags), "Mirrored text on F.SilkS")
+    required = Counter(
+        ["USB-C", "1S LiPo", "dboard / ALICE 15", "V5", "+", "-",
+         "3V3", "5V", "BAT", "GND", "GND"]
+    )
+    for label, count in required.items():
+        check(labels[label] == count, f"F.SilkS: expected {count} × {label}, found {labels[label]}")
 
 
 def check_copper(board, nets, pins):
@@ -99,12 +119,7 @@ def check_copper(board, nets, pins):
         if children(zone, "keepout") or field(zone, "net_name") != "gnd":
             continue
         check(nets.get(child(zone, "net")[1]) == "gnd", "GND zone net mismatch")
-        assigned = {
-            str(layer)
-            for tag in ("layer", "layers")
-            for item in children(zone, tag)
-            for layer in item[1:]
-        }
+        assigned = assigned_layers(zone)
         filled = {field(poly, "layer") for poly in children(zone, "filled_polygon")}
         check(
             field(zone, "fill") == "yes" and filled == assigned,

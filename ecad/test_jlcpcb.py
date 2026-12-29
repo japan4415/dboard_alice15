@@ -176,6 +176,10 @@ class JlcpcbChecks(unittest.TestCase):
         extensions = [Path(name).suffix for name in files]
         self.assertEqual(extensions.count(".gto"), 1)
         self.assertNotIn(".gbo", extensions)
+        # Drop the first run of 0.15 mm switch text while keeping the waves and rings.
+        silk = next(data for name, data in files.items() if name.endswith(".gto"))
+        aperture = re.search(rb"%ADD(\d+)C,0\.150000\*%", silk)[1]
+        switch_text = rb"(?m)^D" + aperture + rb"\*\s+(?:X\d+Y-\d+D0[12]\*\s+)+"
         with TemporaryDirectory() as tmp:
             path = Path(tmp)
             check_fabrication(OUTPUT / GERBERS, self.board, path)
@@ -190,6 +194,7 @@ class JlcpcbChecks(unittest.TestCase):
                 (".gtl", rb"(?m)^X\d+Y(-\d+)D03\*", rb"X0Y\1D03*", "F.Cu:"),
                 (".gtl", arc_direction, reverse_arc, "F.Cu: arcs"),
                 (".gbl", arc_direction, reverse_arc, "B.Cu: arcs"),
+                (".gto", switch_text, b"", "F.Silkscreen: missing strokes for SW"),
                 (".gto", arc_direction, reverse_arc, "F.Silkscreen: arcs"),
                 (".gto", arc_plot, rb"\g<0>\n\g<0>", "F.Silkscreen: arcs"),
                 (".gbl", first_edge, curve_edge, "B.Cu:"),
