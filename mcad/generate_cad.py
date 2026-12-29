@@ -287,6 +287,27 @@ def assert_zero_interference(
     print(f"  [3D OK] {name_a:26s} ∩ {name_b:20s} = {vol:.6f} mm^3")
 
 
+def verify_plate_slots(plate, keys, z_mid, thickness):
+    """Check the finished plate independently in board coordinates."""
+    slots = []
+    for key in keys:
+        if not key["stabilizer"]:
+            continue
+        angle = key["angle_deg"]
+        rad = math.radians(angle)
+        for dx in (-STAB_OFFSET_MM, STAB_OFFSET_MM):
+            x = key["x_mm"] + dx * math.cos(rad)
+            y = key["y_mm"] + dx * math.sin(rad)
+            slot = Box(STAB_SLOT_W_MM, STAB_SLOT_H_MM, thickness)
+            slots.append(slot.moved(Location((x, y, z_mid), (0, 0, angle))))
+    assert_zero_interference("stabilizer_slots", Compound(children=slots), "switch_plate", plate)
+
+    # Each pair of slots joins its MX hole. The only other opening is the logo.
+    top = plate.faces().sort_by(Axis.Z)[-1]
+    if len(top.inner_wires()) != len(keys) + 1:
+        raise AssertionError("Expected one enclosed cutout per switch and one logo window")
+
+
 def export_sketch_dxf(sketch, path: Path) -> None:
     exporter = ExportDXF(version="R2010")
     exporter.add_shape(sketch)
@@ -361,13 +382,9 @@ def main() -> None:
             with Locations(loc):
                 Rectangle(MX_CUTOUT_MM, MX_CUTOUT_MM, mode=Mode.SUBTRACT)
                 if k["stabilizer"]:
-                    rad = math.radians(k["angle_deg"])
-                    c, s = math.cos(rad), math.sin(rad)
-                    for sign in (-1.0, 1.0):
-                        sx = k["x_mm"] + sign * STAB_OFFSET_MM * c
-                        sy = k["y_mm"] + sign * STAB_OFFSET_MM * s
-                        with Locations(Location((sx, sy), k["angle_deg"])):
-                            Rectangle(STAB_SLOT_W_MM, STAB_SLOT_H_MM, mode=Mode.SUBTRACT)
+                    # The enclosing Locations already applies the key position and angle.
+                    with Locations((-STAB_OFFSET_MM, 0), (STAB_OFFSET_MM, 0)):
+                        Rectangle(STAB_SLOT_W_MM, STAB_SLOT_H_MM, mode=Mode.SUBTRACT)
                     Rectangle(STAB_OFFSET_MM * 2.0, 6.0, mode=Mode.SUBTRACT)
 
         # Open top-left corner notch removing ALL metal/FR4 plate above XIAO nRF52840 BLE antenna keepout,
@@ -788,6 +805,7 @@ def main() -> None:
     assert_zero_interference("all_gaskets", all_gaskets, "switch_plate", plate_solid)
     assert_zero_interference("all_gaskets", all_gaskets, "m3_inserts", m3_inserts_compound)
     assert_zero_interference("65_switches", switches_compound, "switch_plate", plate_solid)
+    verify_plate_slots(plate_solid, keys, (z_plate_0 + z_plate_top) / 2, cs["top_plate"])
     assert_zero_interference("65_switches", switches_compound, "top_case", top_solid)
     assert_zero_interference("65_keycaps", keycaps_compound, "top_case", top_solid)
     assert_zero_interference("65_keycaps_plus_0.5mm", keycaps_shifted_compound, "top_case", top_solid)

@@ -123,7 +123,7 @@ atopile 0.2 は MPN で BOM を集約するため、スイッチは幅ごとに 
   - `bottom_case_print.stl` — 5° 接地面が `Z = 0` にフラット配置済み
   - `top_case_print.stl` — 天面が `Z = 0` になるよう 180° 反転済み（サポートレス印刷向け）
 - **別体 1.5 mm スイッチプレート発注用（FR4 / アルミ / アクリル）**:
-  - `switch_plate.dxf` / `switch_plate.svg` / `switch_plate.step`（65 MX 穴＋5 スタビライザー穴＋9 ガスケットタブ）
+  - `switch_plate.dxf` / `switch_plate.svg` / `switch_plate.step`（65 MX 穴＋5 キー分の左右 10 か所のスタビライザー開口＋9 ガスケットタブ）
 - **macOS QuickLook / 3D 確認**:
   - Finder で `full_assembly.stl` や `bottom_case_print.stl` を選びスペースキー
   - FreeCAD / Fusion 等で `full_assembly.step`, `bottom_case.step`, `top_case.step` を開く
