@@ -1,4 +1,4 @@
-"""Read back ver.4 KiCad 9 Gerbers and Excellon holes in the actual upload ZIP."""
+"""Read back ver.5 KiCad 9 Gerbers and Excellon holes in the actual upload ZIP."""
 
 import math
 import warnings

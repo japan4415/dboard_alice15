@@ -2,7 +2,7 @@
 # requires-python = ">=3.12"
 # dependencies = ["gerbonara==1.6.3", "sexpdata==1.0.2"]
 # ///
-"""Build the ver.4 JLCPCB upload files from the verified KiCad project."""
+"""Build the ver.5 JLCPCB upload files from the verified KiCad project."""
 
 import argparse
 import csv
@@ -25,7 +25,7 @@ BUILD = ECAD / "build"
 OUTPUT = BUILD / "jlcpcb"
 BOM = "BOM.csv"
 CPL = "CPL.csv"
-GERBERS = "dboard_alice15_v4-Gerber.zip"
+GERBERS = "dboard_alice15_v5-Gerber.zip"
 BOM_FIELDS = ["Comment", "Designator", "Footprint", "LCSC Part #"]
 CPL_FIELDS = ["Designator", "Mid X", "Mid Y", "Layer", "Rotation"]
 

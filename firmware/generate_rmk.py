@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Generate complete RMK (Rust / Embassy / Vial) firmware project for dboard_alice15 ver.4
+Generate complete RMK (Rust / Embassy / Vial) firmware project for dboard_alice15 ver.5
 (Seeed Studio XIAO nRF52840 + 2x 74HC595D Hc595Matrix + Q10 Logo LED)
 directly from Lean-verified spec JSON:
     spec/dboard_alice15.verified.json
@@ -138,9 +138,9 @@ def main() -> None:
     cargo_toml = """# AUTO-GENERATED FROM spec/dboard_alice15.verified.json — customize freely for RMK hacking!
 [package]
 name = "dboard-alice15-rmk"
-version = "0.4.0"
+version = "0.5.0"
 edition = "2021"
-description = "RMK (Rust / Embassy / Vial) firmware for dboard_alice15 ver.4 (Seeed XIAO nRF52840 + 2x 74HC595D)"
+description = "RMK (Rust / Embassy / Vial) firmware for dboard_alice15 ver.5 (Seeed XIAO nRF52840 + 2x 74HC595D)"
 
 [dependencies]
 # Hc595Matrix requires RMK >= 0.8 (pure-Rust nrf-sdc / trouble-host BLE stack)
@@ -200,7 +200,7 @@ MEMORY
 
 [keyboard]
 board = "XIAO BLE"
-name = "dboard_alice15 v4"
+name = "dboard_alice15 v5"
 product_name = "dboard_alice15 (XIAO nRF52840)"
 vendor_id = 0x4442
 product_id = 0x4115
@@ -245,7 +245,7 @@ keys = \"\"\"
             vrow.append(f"{k['row']},{k['col']}")
         vial_rows.append(vrow)
     vial_doc = {
-        "name": "dboard_alice15 v4 (XIAO nRF52840 + RMK)",
+        "name": "dboard_alice15 v5 (XIAO nRF52840 + RMK)",
         "vendorId": "0x4442",
         "productId": "0x4115",
         "matrix": {"rows": 8, "cols": 10},
@@ -258,7 +258,7 @@ keys = \"\"\"
         f"        Input::new(p.{pin}, Pull::Down), // row{i} (XIAO D{i})"
         for i, pin in enumerate(row_pins)
     )
-    main_rs = f"""//! dboard_alice15 ver.4 — RMK (Rust / Embassy / Vial) firmware
+    main_rs = f"""//! dboard_alice15 ver.5 — RMK (Rust / Embassy / Vial) firmware
 //!
 //! Hardware SSOT (verified by Lean 4 + atopile + NetlistErc):
 //!   - MCU:       Seeed Studio XIAO nRF52840 (TELEC 211-220207)
@@ -377,7 +377,7 @@ async fn main(_spawner: Spawner) {{
     .await;
 
     // 5. Wire `rmk::run_rmk_with_matrix(...)` (USB + nrf-sdc BLE + Vial) for your target RMK commit.
-    defmt::info!("dboard_alice15 v4 (XIAO nRF52840 + 2x 74HC595D + Q10 Logo LED) ready");
+    defmt::info!("dboard_alice15 v5 (XIAO nRF52840 + 2x 74HC595D + Q10 Logo LED) ready");
 }}
 """
     (RMK_DIR / "src" / "main.rs").write_text(main_rs, encoding="utf-8")

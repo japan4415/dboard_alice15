@@ -9,7 +9,7 @@
 
 [keyboard]
 board = "XIAO BLE"
-name = "dboard_alice15 v4"
+name = "dboard_alice15 v5"
 product_name = "dboard_alice15 (XIAO nRF52840)"
 vendor_id = 0x4442
 product_id = 0x4115

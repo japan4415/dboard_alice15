@@ -58,9 +58,9 @@ module VerifiedKeyMatrix:
     k_sw5 = new KeyCell
     k_sw5.sw.designator = "SW5"
     k_sw5.d.designator = "D5"
-    k_sw5.sw.mpn = "MX-ALPS-SW-2.75U"
-    k_sw5.sw.description = "MX/Alps 2.75U"
-    k_sw5.sw.footprint = "discord_original:Switch_MX_Alps_2.75U"
+    k_sw5.sw.mpn = "MX-ALPS-SW-2.25U"
+    k_sw5.sw.description = "MX/Alps 2.25U"
+    k_sw5.sw.footprint = "discord_original:Switch_MX_Alps_2.25U"
     col4 ~ k_sw5.col
     k_sw5.row ~ row0
     k_sw6 = new KeyCell
@@ -458,9 +458,9 @@ module VerifiedKeyMatrix:
     k_sw55 = new KeyCell
     k_sw55.sw.designator = "SW55"
     k_sw55.d.designator = "D55"
-    k_sw55.sw.mpn = "MX-ALPS-SW-2.25U"
-    k_sw55.sw.description = "MX/Alps 2.25U"
-    k_sw55.sw.footprint = "discord_original:Switch_MX_Alps_2.25U"
+    k_sw55.sw.mpn = "MX-ALPS-SW-2U"
+    k_sw55.sw.description = "MX/Alps 2U"
+    k_sw55.sw.footprint = "discord_original:Switch_MX_Alps_2U"
     col3 ~ k_sw55.col
     k_sw55.row ~ row6
     k_sw56 = new KeyCell
@@ -514,9 +514,9 @@ module VerifiedKeyMatrix:
     k_sw64 = new KeyCell
     k_sw64.sw.designator = "SW64"
     k_sw64.d.designator = "D64"
-    k_sw64.sw.mpn = "MX-ALPS-SW-1.75U"
-    k_sw64.sw.description = "MX/Alps 1.75U"
-    k_sw64.sw.footprint = "discord_original:Switch_MX_Alps_1.75U"
+    k_sw64.sw.mpn = "MX-ALPS-SW-1.25U"
+    k_sw64.sw.description = "MX/Alps 1.25U"
+    k_sw64.sw.footprint = "discord_original:Switch_MX_Alps_1.25U"
     col6 ~ k_sw64.col
     k_sw64.row ~ row7
     k_sw65 = new KeyCell

@@ -1,4 +1,4 @@
-# Reusable JLCPCB PCBA components & circuit blocks for dboard_alice15 ver.4
+# Reusable JLCPCB PCBA components & circuit blocks for dboard_alice15 ver.5
 # MCU:      Seeed Studio XIAO nRF52840 (TELEC 211-220207, 14 castellated pins + BAT+/BAT-, onboard USB-C & BQ25101 LiPo charger)
 # Shifters: 2x 74HC595D (JLCPCB Basic C5947, SOIC-16) driving 10 matrix cols + Q10 Logo LED
 # Matrix:   8 rows (XIAO D0..D7) x 10 cols (2x 74HC595D), 65 keys with 1N4148W diodes (col2row, RMK Hc595Matrix native)

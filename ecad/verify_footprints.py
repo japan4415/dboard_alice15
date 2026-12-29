@@ -116,26 +116,38 @@ def check_connector_envelope(spec, fp):
         )
 
 
-def check_left_edge(spec, footprints, references):
+def check_edge_clearances(spec, footprints, references):
     """Check copper beyond the body envelopes used by Lean, including K1's mounting tabs."""
     project = json.loads((ECAD / "dboard_alice15.kicad_pro").read_text(encoding="utf-8"))
     limit = project["board"]["design_settings"]["rules"]["min_copper_edge_clearance"]
-    start, end = spec["board_outline"][:2]
+    outline = spec["board_outline"]
+    start, end = outline[:2]
+    rear_y = max(point["y_mm"] for point in outline)
+    rear = [point["x_mm"] for point in outline if point["y_mm"] == rear_y]
+    check(len(rear) == 2, "Expected a horizontal USB edge")
     check(start["x_mm"] == end["x_mm"], "Expected a vertical left edge")
     for ref in ("U1", "K1"):
         component = next(c for c in spec["components"] if c["ref"] == ref)
         fp = footprints[references[ref]]
         check(component["angle_deg"] == 0, f"{ref}: expected a body-centred, unrotated footprint")
-        left = []
+        gaps = []
+        edge = "rear" if ref == "U1" else "left"
         for pad in children(fp, "pad"):
             if str(pad[2]) == "np_thru_hole":
                 continue
             at = child(pad, "at")
             check(len(at) == 3 or at[3] % 180 == 0, f"{ref}: pad is not axis aligned")
-            left.append(at[1] - child(pad, "size")[1] / 2)
-        gap = component["x_mm"] + min(left) - start["x_mm"]
-        check(gap + 1e-9 >= limit, f"{ref}: left copper clearance {gap:.3f} mm below {limit} mm")
-        print(f"[ecad] {ref} left copper clearance: {gap:.3f} mm")
+            _, w, h = child(pad, "size")
+            x = component["x_mm"] + at[1]
+            y = component["y_mm"] - at[2]  # KiCad pad Y is down.
+            if ref == "U1":
+                check(min(rear) <= x - w / 2 and x + w / 2 <= max(rear), "U1 outside USB bay")
+                gaps.append(rear_y - (y + h / 2))
+            else:
+                gaps.append(x - w / 2 - start["x_mm"])
+        gap = min(gaps)
+        check(gap + 1e-9 >= limit, f"{ref}: {edge} copper clearance {gap:.3f} mm below {limit} mm")
+        print(f"[ecad] {ref} {edge} copper clearance: {gap:.3f} mm")
 
 
 def check_rf_keepout(spec, fp):
@@ -232,7 +244,7 @@ def verify():
         bom_expected[ref] = (fid, part, value)
         actual[ref] = fid
     check(not expected, f"Missing components: {expected}")
-    check_left_edge(spec, footprints, actual)
+    check_edge_clearances(spec, footprints, actual)
     check_rf_keepout(spec, footprints[actual["U1"]])
     check_connector_envelope(spec, footprints[actual["J2"]])
     check(

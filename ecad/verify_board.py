@@ -1,4 +1,4 @@
-"""Check the routed ver.4 board against Lean, the netlist and KiCad's project rules."""
+"""Check the routed ver.5 board against Lean, the netlist and KiCad's project rules."""
 
 import argparse
 import json

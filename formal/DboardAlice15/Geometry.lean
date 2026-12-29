@@ -132,16 +132,10 @@ def polyEdges (verts : List Pt) : List (Pt × Pt) :=
 
 /-- Check that a polygon with ≥ 3 vertices is strictly convex and wound CCW. -/
 def isStrictlyConvexCCW (verts : List Pt) : Bool :=
-  match verts with
-  | v0 :: v1 :: rest =>
-    let triples :=
-      let rec go : List Pt → List (Pt × Pt × Pt)
-        | a :: b :: c :: r => (a, b, c) :: go (b :: c :: r)
-        | [a, b]           => [(a, b, v0), (b, v0, v1)]
-        | _                => []
-      go (v0 :: v1 :: rest)
-    triples.all (fun (a, b, c) => decide (cross2 a b c > 0))
-  | _ => false
+  -- Consecutive left turns alone also accept self-intersecting star polygons.
+  decide (verts.length ≥ 3) && allPairs verts (fun a b => a != b) &&
+    (polyEdges verts).all fun (a, b) =>
+      verts.all fun c => c == a || c == b || decide (cross2 a b c > 0)
 
 /-- Check that point `pt` lies strictly inside a convex CCW polygon `verts`
     with Euclidean distance ≥ `minMarginUm` from every edge (exact integer test). -/

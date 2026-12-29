@@ -34,7 +34,7 @@ structure McuPinBinding where
   zmkPin   : Nat       -- 0..31 within gpio0/gpio1 (0 if non-GPIO)
   deriving Repr, DecidableEq
 
-/-- Electrical parameters for ver.4 Seeed Studio XIAO nRF52840 + 2x 74HC595D + RMK. -/
+/-- Electrical parameters for ver.5 Seeed Studio XIAO nRF52840 + 2x 74HC595D + RMK. -/
 structure ElectricalSpec where
   matrixRows          : Nat  -- 8 rows (XIAO D0..D7 GPIO inputs)
   matrixCols          : Nat  -- 10 cols (2x 74HC595D shift-register outputs)
@@ -93,7 +93,7 @@ def mcuPinBindingsValid (padCount : Nat) (bindings : List McuPinBinding) : Bool 
   allPairs (bindings.filter (fun b => b.zmkPort != "")) (fun a b =>
     decide (a.zmkPort ≠ b.zmkPort ∨ a.zmkPin ≠ b.zmkPin))
 
-/-- Parametric electrical safety invariant for ver.4 Seeed Studio XIAO nRF52840 + 2x 74HC595D:
+/-- Parametric electrical safety invariant for ver.5 Seeed Studio XIAO nRF52840 + 2x 74HC595D:
     1. Regulated VDD strictly inside shared nRF52840 + 74HC595 operating range [2.0V, 3.6V]
     2. LiPo charge current ≤ 0.5C (2 * chargeMa ≤ capacityMah) for safe charging of thin 250 mAh cell
     3. Onboard XIAO battery ADC voltage divider output at 4.2V full LiPo stays strictly ≤ 3.1V:

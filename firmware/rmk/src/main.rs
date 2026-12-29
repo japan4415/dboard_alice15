@@ -1,4 +1,4 @@
-//! dboard_alice15 ver.4 — RMK (Rust / Embassy / Vial) firmware
+//! dboard_alice15 ver.5 — RMK (Rust / Embassy / Vial) firmware
 //!
 //! Hardware SSOT (verified by Lean 4 + atopile + NetlistErc):
 //!   - MCU:       Seeed Studio XIAO nRF52840 (TELEC 211-220207)
@@ -124,5 +124,5 @@ async fn main(_spawner: Spawner) {
     .await;
 
     // 5. Wire `rmk::run_rmk_with_matrix(...)` (USB + nrf-sdc BLE + Vial) for your target RMK commit.
-    defmt::info!("dboard_alice15 v4 (XIAO nRF52840 + 2x 74HC595D + Q10 Logo LED) ready");
+    defmt::info!("dboard_alice15 v5 (XIAO nRF52840 + 2x 74HC595D + Q10 Logo LED) ready");
 }

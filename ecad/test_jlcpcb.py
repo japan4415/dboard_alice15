@@ -56,8 +56,8 @@ class JlcpcbChecks(unittest.TestCase):
             **self.diodes,
         }
         self.assertEqual({r: p.rotation for r, p in self.parts.items()}, expected)
-        u1 = self.parts["U1"]
-        self.assertEqual((u1.x, u1.y), (43.5, -100.0))
+        for ref, xy in {"U1": (211.9, -88), "K1": (55.6, -123), "J2": (166.6, -85)}.items():
+            self.assertEqual((self.parts[ref].x, self.parts[ref].y), xy, ref)
 
     def test_battery_switch_netlist(self):
         verifier = ROOT / "formal/.lake/build/bin/verify-netlist"
@@ -98,7 +98,7 @@ class JlcpcbChecks(unittest.TestCase):
             path = Path(tmp)
             parts = {"K1": self.parts["K1"]}
             bom = "Comment,Designator,Footprint,LCSC Part #\nPCM12SMTR,K1,SMD 6.7x2.6mm,C221841\n"
-            cpl = "Designator,Mid X,Mid Y,Layer,Rotation\nK1,35.6,-123,Top,270\n"
+            cpl = "Designator,Mid X,Mid Y,Layer,Rotation\nK1,55.6,-123,Top,270\n"
             (path / BOM).write_text(bom)
             (path / CPL).write_text(cpl)
             check_assembly(path, parts)
@@ -107,6 +107,7 @@ class JlcpcbChecks(unittest.TestCase):
                 (BOM, bom.replace("K1", '"K1,K1"')),
                 (CPL, cpl.replace("270", "0")),
                 (CPL, cpl.replace("-123", "123")),
+                (CPL, cpl.replace("55.6", "35.6")),
                 (CPL, cpl + cpl.splitlines()[1]),
             ]:
                 with self.subTest(file=file, edit=edit):

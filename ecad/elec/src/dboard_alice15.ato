@@ -1,10 +1,10 @@
-# Top-level atopile design for dboard_alice15 ver.4 (Seeed Studio XIAO nRF52840 + 2x 74HC595D + RMK)
+# Top-level atopile design for dboard_alice15 ver.5 (Seeed Studio XIAO nRF52840 + 2x 74HC595D + RMK)
 from "components.ato" import ShiftRegisterColDriver, BatteryPowerSwitch, LogoLEDIndicator, PowerTestPoints, Capacitor0603
 from "matrix_generated.ato" import VerifiedKeyMatrix, VerifiedMcuWiring
 
 module DboardAlice15:
     """
-    dboard_alice15 ver.4 — 65-key +-15 deg Alice USB-C + BLE wireless mechanical keyboard (Single-Side Economic PCBA)
+    dboard_alice15 ver.5 — 65-key +-15 deg Alice USB-C + BLE wireless mechanical keyboard (Single-Side Economic PCBA)
     MCU:       Seeed Studio XIAO nRF52840 (TELEC 211-220207, castellated hand-solder OR JLCPCB C17209540 in-stock PCBA)
     Matrix:    8 rows (XIAO D0..D7) x 10 cols (2x Basic 74HC595D C5947) + spare Q10 Logo LED (330R Basic)
     Power:     XIAO onboard USB-C / ESD / BQ25101 LiPo charger / 3.3V LDO + external PCM12SMTR cut-off switch

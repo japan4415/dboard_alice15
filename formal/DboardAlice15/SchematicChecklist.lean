@@ -4,7 +4,7 @@ namespace DboardAlice15
 
 /-!
 Formal verification of the Schemalyzer Schematic Review Checklist (Sections 2–9)
-for `dboard_alice15` ver.4 (`Seeed Studio XIAO nRF52840` + `2x 74HC595D` + `RMK` Rust/Vial).
+for `dboard_alice15` ver.5 (`Seeed Studio XIAO nRF52840` + `2x 74HC595D` + `RMK` Rust/Vial).
 Section 10 (ERC / real-netlist connectivity) is verified directly against the compiled
 `ecad/build/default.net` by `formal/NetlistErc.lean` (`lake exe verify-netlist`).
 -/
@@ -222,7 +222,7 @@ theorem sec9_emc_and_telec_valid :
   dsimp only [powerProtSpec]
   omega
 
-/-- Master certificate bundling all 12 Schemalyzer Checklist Sections 2–9 theorems for ver.4. -/
+/-- Master certificate bundling all 12 Schemalyzer Checklist Sections 2–9 theorems for ver.5. -/
 structure VerifiedSchematicChecklist where
   sec2_budget : powerProtSpec.sysPeakLoadMa + powerProtSpec.chargerMaxMa ≤ powerProtSpec.usbPortMaxMa
   sec2_hc595  : powerProtSpec.hc595TotalLoadMa * 5 ≤ powerProtSpec.hc595PkgMaxMa

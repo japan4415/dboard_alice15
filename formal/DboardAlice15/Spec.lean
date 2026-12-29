@@ -3,24 +3,40 @@ import DboardAlice15.Electrical
 
 namespace DboardAlice15
 
-/-- Board outline polygon (CCW, Y-up CAD coordinates in µm), extracted from Edge.Cuts. -/
-def boardOutline : List Pt :=
-  [ { x := -36470, y := 131280 }
-  , { x := -36470, y := 36570 }
-  , { x := 131530, y := 13040 }
-  , { x := 147390, y := 13080 }
-  , { x := 315350, y := 36560 }
-  , { x := 315260, y := 131270 }
-  ]
+/-- The rear edge is straight except for a 12 mm USB-C extension. Build the
+    outside contour and its two overlapping convex regions from the same points. -/
+def rearY : Int := 131280
+def bodyOutline : List Pt :=
+  [ ⟨-16470, rearY⟩, ⟨-16470, 33760⟩, ⟨131530, 13040⟩,
+    ⟨147390, 13080⟩, ⟨315350, 36560⟩, ⟨315260, rearY⟩ ]
 
-/-- Full 65-key layout and 10×8 matrix mapping for dboard_alice15 ver.1.1. -/
+def rearRight : Pt := ⟨171000, rearY⟩
+def rearLeft : Pt := ⟨79000, rearY⟩
+def raisedEdge : List Pt :=
+  [rearRight, ⟨157000, rearY + 12000⟩, ⟨87000, rearY + 12000⟩, rearLeft]
+def boardOutline : List Pt := bodyOutline ++ raisedEdge
+
+/-- Extend the rear trapezoid into the body to cover parts straddling the
+    join. The lower two vertices are certified inside the main body. -/
+def overlapCorners : List Pt := [⟨rearLeft.x, 117000⟩, ⟨rearRight.x, 117000⟩]
+def electronicsOutline : List Pt := overlapCorners ++ raisedEdge
+
+def insideBoard (margin : Int) (box : OBB) : Bool :=
+  obbInsideConvexWithMargin bodyOutline margin box ||
+  obbInsideConvexWithMargin electronicsOutline margin box
+
+/-- SW5 shrinks by 0.5U. Project half of that change along the -15° key
+    axis so the right edge stays fixed to the nearest micrometre. -/
+def leftSpaceCenter : Pt := ⟨108700 + 4600, 29050 - 1233⟩
+
+/-- ANSI 104-key donors, retaining the 65-key 10×8 matrix and dual B keys. -/
 def allKeys : List KeySpec :=
   [
     { ref := "SW1", diodeRef := "D1", widthQtrU := 4, center := { x := 130660, y := 101830 }, angle := .degNeg15, row := 0, col := 0 }
   , { ref := "SW2", diodeRef := "D2", widthQtrU := 4, center := { x := 116560, y := 85930 }, angle := .degNeg15, row := 0, col := 1 }
   , { ref := "SW3", diodeRef := "D3", widthQtrU := 4, center := { x := 116200, y := 66370 }, angle := .degNeg15, row := 0, col := 2 }
   , { ref := "SW4", diodeRef := "D4", widthQtrU := 4, center := { x := 120470, y := 45590 }, angle := .degNeg15, row := 0, col := 3 }
-  , { ref := "SW5", diodeRef := "D5", widthQtrU := 11, center := { x := 108700, y := 29050 }, angle := .degNeg15, row := 0, col := 4 }
+  , { ref := "SW5", diodeRef := "D5", widthQtrU := 9, center := leftSpaceCenter, angle := .degNeg15, row := 0, col := 4 }
   , { ref := "SW6", diodeRef := "D6", widthQtrU := 11, center := { x := 170150, y := 29080 }, angle := .deg15, row := 0, col := 5 }
   , { ref := "SW7", diodeRef := "D7", widthQtrU := 4, center := { x := 158350, y := 45500 }, angle := .deg15, row := 0, col := 6 }
   , { ref := "SW8", diodeRef := "D8", widthQtrU := 4, center := { x := 162610, y := 66330 }, angle := .deg15, row := 0, col := 7 }
@@ -38,7 +54,7 @@ def allKeys : List KeySpec :=
   , { ref := "SW20", diodeRef := "D20", widthQtrU := 4, center := { x := 79910, y := 95770 }, angle := .degNeg15, row := 2, col := 1 }
   , { ref := "SW21", diodeRef := "D21", widthQtrU := 4, center := { x := 79490, y := 76220 }, angle := .degNeg15, row := 2, col := 2 }
   , { ref := "SW22", diodeRef := "D22", widthQtrU := 4, center := { x := 83760, y := 55390 }, angle := .degNeg15, row := 2, col := 3 }
-  , { ref := "SW23", diodeRef := "D23", widthQtrU := 5, center := { x := 71950, y := 38850 }, angle := .degNeg15, row := 2, col := 4 }
+  , { ref := "SW23", diodeRef := "D23", widthQtrU := 5, center := { x := 81150, y := 36385 }, angle := .degNeg15, row := 2, col := 4 }
   , { ref := "SW24", diodeRef := "D24", widthQtrU := 5, center := { x := 206830, y := 38840 }, angle := .deg15, row := 2, col := 5 }
   , { ref := "SW25", diodeRef := "D25", widthQtrU := 4, center := { x := 195050, y := 55370 }, angle := .deg15, row := 2, col := 6 }
   , { ref := "SW26", diodeRef := "D26", widthQtrU := 4, center := { x := 199290, y := 76180 }, angle := .deg15, row := 2, col := 7 }
@@ -70,24 +86,23 @@ def allKeys : List KeySpec :=
   , { ref := "SW52", diodeRef := "D52", widthQtrU := 4, center := { x := 17140, y := 120080 }, angle := .deg0, row := 6, col := 0 }
   , { ref := "SW53", diodeRef := "D53", widthQtrU := 6, center := { x := 16620, y := 101060 }, angle := .deg0, row := 6, col := 1 }
   , { ref := "SW54", diodeRef := "D54", widthQtrU := 7, center := { x := 13910, y := 82060 }, angle := .deg0, row := 6, col := 2 }
-  , { ref := "SW55", diodeRef := "D55", widthQtrU := 9, center := { x := 13410, y := 63090 }, angle := .deg0, row := 6, col := 3 }
+  , { ref := "SW55", diodeRef := "D55", widthQtrU := 8, center := { x := 13410, y := 63090 }, angle := .deg0, row := 6, col := 3 }
   , { ref := "SW56", diodeRef := "D56", widthQtrU := 5, center := { x := 18140, y := 44110 }, angle := .deg0, row := 6, col := 4 }
   , { ref := "SW57", diodeRef := "D57", widthQtrU := 4, center := { x := 272480, y := 44070 }, angle := .deg0, row := 6, col := 5 }
   , { ref := "SW58", diodeRef := "D58", widthQtrU := 4, center := { x := 272570, y := 63070 }, angle := .deg0, row := 6, col := 6 }
   , { ref := "SW59", diodeRef := "D59", widthQtrU := 4, center := { x := 269350, y := 101060 }, angle := .deg0, row := 6, col := 8 }
   , { ref := "SW60", diodeRef := "D60", widthQtrU := 4, center := { x := -6840, y := 121810 }, angle := .deg0, row := 7, col := 0 }
   , { ref := "SW63", diodeRef := "D63", widthQtrU := 4, center := { x := 291550, y := 44080 }, angle := .deg0, row := 7, col := 5 }
-  , { ref := "SW64", diodeRef := "D64", widthQtrU := 7, center := { x := 298730, y := 63060 }, angle := .deg0, row := 7, col := 6 }
+  , { ref := "SW64", diodeRef := "D64", widthQtrU := 5, center := { x := 303493, y := 63060 }, angle := .deg0, row := 7, col := 6 }
   , { ref := "SW65", diodeRef := "D65", widthQtrU := 9, center := { x := 288790, y := 82090 }, angle := .deg0, row := 7, col := 7 }
   , { ref := "SW66", diodeRef := "D66", widthQtrU := 6, center := { x := 293140, y := 101060 }, angle := .deg0, row := 7, col := 8 }
   , { ref := "SW67", diodeRef := "D67", widthQtrU := 8, center := { x := 281070, y := 120080 }, angle := .deg0, row := 7, col := 9 }
   ]
 
-/-- U1 body centre. Its left castellated lands extend 9.44 mm from the centre,
-    leaving 0.53 mm to the left board edge at x = -36.47 mm. -/
-def xiaoCenter : Pt := { x := -26500, y := 120000 }
+/-- U1 in the raised rear edge, with the same USB-C setback as ver.4. -/
+def xiaoCenter : Pt := ⟨141900, rearY + 12000 - 11280⟩
 
-/-- Seeed Studio XIAO nRF52840 onboard BLE chip antenna Keep-Out Zone (bottom end of XIAO at y ≈ 109.5 mm).
+/-- Seeed Studio XIAO nRF52840 onboard BLE chip antenna Keep-Out Zone (bottom end of XIAO at y ≈ 121.5 mm).
     No copper, no switches, no LiPo, no other components inside keep-out margin. -/
 def bleAntennaKeepOut : KeepOutZone :=
   { name     := "XIAO_BLE_Antenna_KeepOut"
@@ -96,21 +111,21 @@ def bleAntennaKeepOut : KeepOutZone :=
   , heightUm := 4000
   }
 
-/-- Non-key electronic components for ver.4 single-side Top Economic PCBA (Seeed XIAO nRF52840 + 2x 74HC595D).
+/-- Non-key electronic components for ver.5 single-side Top Economic PCBA (Seeed XIAO nRF52840 + 2x 74HC595D).
     Every soldered SMD component sits on `.top` (Extended: ONLY K1 + J2, or +U1 if JLCPCB mounts in-stock XIAO).
     Only non-soldered plug-in `BAT1` (381634 thin LiPo) sits on `.bottom`. -/
 def nonKeyComponents : List ComponentSpec :=
   [ { ref := "U1",   part := "XIAO_nRF52840",      lcsc := "C17209540", center := xiaoCenter, widthUm := 17800, heightUm := 21000, angle := .deg0, side := .top }
   -- Conservative PCM12SMTR envelope including side tabs. The actuator uses a separate access cutout.
-  , { ref := "K1",   part := "PCM12SMTR_PWR_SW",   lcsc := "C221841",   center := { x := -34400, y := 97000  }, widthUm := 2800,  heightUm := 8000,  angle := .deg0, side := .top }
-  , { ref := "U2",   part := "74HC595D_COL0_7",    lcsc := "C5947",     center := { x := -26000, y := 96500  }, widthUm := 6000,  heightUm := 10000, angle := .deg0, side := .top }
-  , { ref := "U3",   part := "74HC595D_COL8_9_LED",lcsc := "C5947",     center := { x := -17000, y := 96500  }, widthUm := 6000,  heightUm := 10000, angle := .deg0, side := .top }
+  , { ref := "K1",   part := "PCM12SMTR_PWR_SW",   lcsc := "C221841",   center := ⟨-14400, 97000⟩, widthUm := 2800,  heightUm := 8000,  angle := .deg0, side := .top }
+  , { ref := "U2",   part := "74HC595D_COL0_7",    lcsc := "C5947",     center := ⟨138400, 66500⟩, widthUm := 6000,  heightUm := 10000, angle := .deg0, side := .top }
+  , { ref := "U3",   part := "74HC595D_COL8_9_LED",lcsc := "C5947",     center := ⟨139400, 49500⟩, widthUm := 6000,  heightUm := 10000, angle := .deg0, side := .top }
   -- J2's footprint origin is offset from the housing centre. Include the mounting pads
   -- (±4.10 mm X, ±4.60 mm Y) in the envelope. 5.6 mm is the Z height.
-  , { ref := "J2",   part := "XY_S2B_PH_SM4_TB",   lcsc := "C54582899", center := { x := -8500,  y := 96500  }, widthUm := 8200,  heightUm := 9200,  angle := .deg0, side := .top }
-  , { ref := "D68",  part := "Logo_LED",           lcsc := "C2286",     center := { x := -22210, y := 48030  }, widthUm := 5000,  heightUm := 5000,  angle := .deg0, side := .top }
-  , { ref := "R1",   part := "R_0603_330R",        lcsc := "C23138",    center := { x := -17500, y := 48030  }, widthUm := 1600,  heightUm := 3200,  angle := .deg0, side := .top }
-  , { ref := "BAT1", part := "LiPo_381634",        lcsc := "LIPO-250",  center := { x := -24500, y := 64000  }, widthUm := 16000, heightUm := 34000, angle := .deg0, side := .bottom }
+  , { ref := "J2",   part := "XY_S2B_PH_SM4_TB",   lcsc := "C54582899", center := ⟨96600, 135000⟩, widthUm := 8200,  heightUm := 9200,  angle := .deg0, side := .top }
+  , { ref := "D68",  part := "Logo_LED",           lcsc := "C2286",     center := ⟨117790, 128930⟩, widthUm := 5000,  heightUm := 5000,  angle := .deg0, side := .top }
+  , { ref := "R1",   part := "R_0603_330R",        lcsc := "C23138",    center := ⟨122500, 128930⟩, widthUm := 1600,  heightUm := 3200,  angle := .deg0, side := .top }
+  , { ref := "BAT1", part := "LiPo_381634",        lcsc := "LIPO-250",  center := ⟨113000, 133000⟩, widthUm := 34000, heightUm := 16000, angle := .deg0, side := .bottom }
   ]
 
 /-- Top-side parts below the plate. Angles are CCW in the same frame as the keys. -/
@@ -139,14 +154,14 @@ def diodePlacement (k : KeySpec) : PcbPlacement :=
 
 def pcbPlacements : List PcbPlacement :=
   allKeys.map diodePlacement ++
-  [ ⟨"C1",  ⟨-22750, 103050⟩, .deg0,     2450, 1000⟩
-  , ⟨"C2",  ⟨-13750, 103050⟩, .deg0,     2450, 1000⟩
-  , ⟨"C3",  ⟨-15300, 121765⟩, .degNeg90, 2450, 1000⟩
-  , ⟨"TP1", ⟨-15300, 128000⟩, .deg0,     1000, 1000⟩
-  , ⟨"TP2", ⟨-19500, 104000⟩, .deg0,     1000, 1000⟩
-  , ⟨"TP3", ⟨-34250, 104000⟩, .deg0,     1000, 1000⟩
-  , ⟨"TP4", ⟨-30500, 104000⟩, .deg0,     1000, 1000⟩
-  , ⟨"TP5", ⟨ -9250, 106500⟩, .deg0,     1000, 1000⟩
+  [ ⟨"C1",  ⟨141650, 73050⟩, .deg0,     2450, 1000⟩
+  , ⟨"C2",  ⟨142650, 56050⟩, .deg0,     2450, 1000⟩
+  , ⟨"C3",  ⟨153100, 133765⟩, .degNeg90, 2450, 1000⟩
+  , ⟨"TP1", ⟨153100, 140000⟩, .deg0,     1000, 1000⟩
+  , ⟨"TP2", ⟨125500, 140500⟩, .deg0,     1000, 1000⟩
+  , ⟨"TP3", ⟨129000, 140500⟩, .deg0,     1000, 1000⟩
+  , ⟨"TP4", ⟨130700, 137000⟩, .deg0,     1000, 1000⟩
+  , ⟨"TP5", ⟨152700, 122500⟩, .deg0,     1000, 1000⟩
   ]
 
 /-- KiCad sheet coordinates (µm) of CAD (0, 0). Invert Y when placing. -/
@@ -174,8 +189,8 @@ def mcuPinBindings : List McuPinBinding :=
   , { netName := "gnd",       padNum := 16, nrfName := "BAT-",      zmkPort := "",      zmkPin := 0  }
   ]
 
-/-- Ver.4 ultra-slim MJF 3D-printed one-piece gasket-mount case specification (XIAO nRF52840 + 5 deg tilt).
-    Outer width = 351.82 + 2 * 9.0 = 369.82 mm (< 370 mm JLC3DP MJF PA12-HP Nylon build bed limit!). -/
+/-- Ver.5 ultra-slim MJF 3D-printed one-piece gasket-mount case specification (XIAO nRF52840 + 5 deg tilt).
+    Outer width = 331.82 + 2 * 9.0 = 349.82 mm (< 370 mm JLC3DP MJF PA12-HP Nylon build bed limit!). -/
 def gasketCaseSpec : GasketCaseSpec :=
   { typingTiltDeg             := 5
   , bottomFloorMinUm          := 2500   -- 2.5 mm uniform floor + 2.2 mm anti-warp ribs (ideal for MJF PA12)
@@ -191,7 +206,7 @@ def gasketCaseSpec : GasketCaseSpec :=
   , solderPinDepthUm          := 3300
   , lipoThicknessUm           := 3800   -- 381634 / 301535 thin 1S LiPo (250 mAh)
   , onboardMaxTopHeightUm     := 5600   -- J2 JST-PH (5.6 mm) > XIAO nRF52840 (5.0 mm); 3.4 mm deck margin
-  , wallMarginUm              := 9000   -- 0.8 mm clearance + 4.0 mm gasket seat + 4.2 mm outer wall -> 369.82 mm (< 370 mm MJF!)
+  , wallMarginUm              := 9000   -- 0.8 mm clearance + 4.0 mm gasket seat + 4.2 mm outer wall -> 349.82 mm (< 370 mm MJF!)
   , pcbClearanceUm            := 800
   , gasketTabProtrusionUm     := 4800
   , gasketTabWidthUm          := 18000
@@ -204,7 +219,7 @@ def gasketCaseSpec : GasketCaseSpec :=
   , pwrSwFingerBelowPcbUm     := 550    -- Approach from below the actuator to preserve the deck
   }
 
-/-- Electrical specifications for ver.4 Seeed Studio XIAO nRF52840 + 2x 74HC595D + 1S LiPo. -/
+/-- Electrical specifications for ver.5 Seeed Studio XIAO nRF52840 + 2x 74HC595D + 1S LiPo. -/
 def electricalSpec : ElectricalSpec :=
   { matrixRows         := 8
   , matrixCols         := 10

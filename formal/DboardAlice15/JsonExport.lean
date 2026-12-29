@@ -48,7 +48,7 @@ private def pinToJson (b : McuPinBinding) : String :=
 private def joinLines (indent : String) (items : List String) : String :=
   String.intercalate (",\n" ++ indent) items
 
-/-- Export the ver.4 XIAO, PCB, RMK and gasket case specification.
+/-- Export the ver.5 XIAO, PCB, RMK and gasket case specification.
     Requires a `VerifiedDesign` proof certificate so unverified specs cannot be exported. -/
 def renderVerifiedJson (_cert : VerifiedDesign) : String :=
   let outlineJson := joinLines "    " (boardOutline.map ptToJson)
@@ -60,13 +60,13 @@ def renderVerifiedJson (_cert : VerifiedDesign) : String :=
   let rf := bleAntennaKeepOut
   s!"\{
   \"project\": \"dboard_alice15\",
-  \"version\": \"4.0-xiao-nrf52840-hc595-rmk-mjf\",
+  \"version\": \"5.0-ansi104-xiao-nrf52840-hc595-rmk-mjf\",
   \"mcu\": \"Seeed Studio XIAO nRF52840 (TELEC 211-220207) + 2x 74HC595D\",
   \"firmware_target\": \"RMK (Rust / Embassy / Vial) + Hc595Matrix\",
   \"coordinate_system\": \"Y-up, CCW positive angle, mm\",
   \"verified_by\": \"Lean 4 formal proofs (DboardAlice15.Proofs.verifiedDboardAlice15)\",
   \"proven_invariants\": \{
-    \"board_convex_ccw\": true,
+    \"board_regions_valid\": true,
     \"key_count\": {allKeys.length},
     \"stabilized_key_count\": {(allKeys.filter KeySpec.hasStabilizer).length},
     \"min_plate_cutout_gap_mm\": 4.3,

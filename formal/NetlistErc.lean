@@ -1,7 +1,7 @@
 import DboardAlice15
 
 /-!
-Pure Lean 4 KiCad S-expression netlist parser & Section-10 ERC verifier for ver.4
+Pure Lean 4 KiCad S-expression netlist parser & Section-10 ERC verifier for ver.5
 (`Seeed Studio XIAO nRF52840` + `2x 74HC595D` + `Q10` Logo LED + `RMK` 8x10 matrix).
 Reads the actual compiled `ecad/build/default.net` produced by `atopile` and checks
 12 circuit-graph invariants covering Schemalyzer Checklist Sections 2–10.

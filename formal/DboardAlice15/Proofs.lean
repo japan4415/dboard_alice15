@@ -4,9 +4,20 @@ import DboardAlice15.Spec
 
 namespace DboardAlice15
 
-/-- 1. Board outline is a strictly convex CCW 6-gon. -/
-theorem board_outline_is_convex_ccw :
-    isStrictlyConvexCCW boardOutline = true := by
+/-- The body and rear bay are strictly convex, meet on the body's
+    horizontal rear edge, and overlap only inside that edge. Checking an
+    entire OBB in *one* of them is conservative at the two concave corners. -/
+def boardRegionsValid : Bool :=
+  match bodyOutline, raisedEdge with
+  | first :: rest, [r, a, b, l] =>
+    let last := rest.getLastD first
+    isStrictlyConvexCCW bodyOutline && isStrictlyConvexCCW electronicsOutline &&
+    first.y == rearY && last.y == rearY && r.y == rearY && l.y == rearY &&
+    decide (first.x < l.x ∧ l.x < r.x ∧ r.x < last.x ∧ rearY < a.y ∧ rearY < b.y) &&
+    overlapCorners.all (ptInsideConvexWithMargin bodyOutline 1)
+  | _, _ => false
+
+theorem board_regions_valid : boardRegionsValid = true := by
   native_decide
 
 /-- 2. Exact key count is 65 (with 5 stabilized 2U+ keys). -/
@@ -30,12 +41,12 @@ theorem keycaps_separated_by_0_8mm :
 
 /-- 5. Every switch + stabilizer cutout lies strictly inside the board outline with ≥ 2.40 mm margin. -/
 theorem plate_cutouts_inside_board_by_2_4mm :
-    allKeys.all (fun k => obbInsideConvexWithMargin boardOutline 2400 k.plateCutoutOBB) = true := by
+    allKeys.all (fun k => insideBoard 2400 k.plateCutoutOBB) = true := by
   native_decide
 
 /-- 6. Every non-key PCBA component body lies strictly inside the board outline (≥ 0.30 mm margin). -/
 theorem non_key_components_inside_board :
-    nonKeyComponents.all (fun c => obbInsideConvexWithMargin boardOutline 300 c.bodyOBB) = true := by
+    nonKeyComponents.all (fun c => insideBoard 300 c.bodyOBB) = true := by
   native_decide
 
 /-- 7. No two non-key components on the same side of the PCB collide (≥ 1.00 mm clearance). -/
@@ -70,7 +81,7 @@ theorem antenna_keepout_clear_of_switches :
       obbSeparatedBy bleAntennaKeepOut.toOBB k.plateCutoutOBB 10000) = true := by
   native_decide
 
-/-- 10. Ver.3 ultra-slim 3D-printed gasket-mount case Z-stackup, LiPo flex clearance & M3 insert walls. -/
+/-- 10. Ultra-slim 3D-printed gasket-mount case Z-stackup, LiPo flex clearance & M3 insert walls. -/
 theorem gasket_case_spec_valid : gasketCaseSpec.isValid := by
   dsimp only [GasketCaseSpec.isValid, gasketCaseSpec]
   omega
@@ -96,12 +107,12 @@ theorem key_refs_unique :
     allKeyRefsUnique allKeys = true := by
   native_decide
 
-/-- 14. MDBT50Q-1MV2 (61-pad nRF52840) pinout: all 31 active pads in 1..61 with unique pads & unique ZMK GPIOs. -/
+/-- 14. XIAO pin assignments use valid, unique pads and GPIOs. -/
 theorem mcu_pins_valid_and_unique :
     mcuPinBindingsValid electricalSpec.mcuPadCount mcuPinBindings = true := by
   native_decide
 
-/-- 15. Electrical ratings: VDD in [1.7, 3.6] V, LiPo charge ≤ 0.5C, ADC divider ≤ 3.1 V @ 4.2 V, LED in [5, 20] mA. -/
+/-- 15. Electrical ratings: VDD in [2.0, 3.6] V, LiPo charge ≤ 0.5C, ADC divider ≤ 3.1 V @ 4.2 V, LED in [2, 6] mA. -/
 theorem electrical_ratings_safe : electricalSpec.isSafe := by
   dsimp only [ElectricalSpec.isSafe, electricalSpec]
   omega
@@ -114,7 +125,7 @@ def pcbPlacementsValid : Bool :=
   refs.length == 145 && refs.eraseDups.length == 145 &&
   allPairs pcbPlacements (fun a b => obbSeparatedBy a.bounds b.bounds 500) &&
   pcbPlacements.all (fun p =>
-    obbInsideConvexWithMargin boardOutline 500 p.bounds &&
+    insideBoard 500 p.bounds &&
     obbSeparatedBy bleAntennaKeepOut.toOBB p.bounds 2000 &&
     top.all (fun c => obbSeparatedBy c.bodyOBB p.bounds 500) &&
     allKeys.all (fun k => obbSeparatedBy k.plateCutoutOBB p.bounds 500))
@@ -124,13 +135,13 @@ theorem pcb_placements_valid : pcbPlacementsValid = true := by
 
 /-- Master verification certificate required to export downstream ECAD/MCAD/RMK specs. -/
 structure VerifiedDesign where
-  convexBoard      : isStrictlyConvexCCW boardOutline = true
+  boardRegions     : boardRegionsValid = true
   keyCount         : allKeys.length = 65
   stabCount        : (allKeys.filter KeySpec.hasStabilizer).length = 5
   plateCutoutClear : allPairs allKeys (fun a b => obbSeparatedBy a.plateCutoutOBB b.plateCutoutOBB 4300) = true
   keycapClear      : allPairs allKeys (fun a b => obbSeparatedBy a.keycapOBB b.keycapOBB 800) = true
-  cutoutsInside    : allKeys.all (fun k => obbInsideConvexWithMargin boardOutline 2400 k.plateCutoutOBB) = true
-  compsInside      : nonKeyComponents.all (fun c => obbInsideConvexWithMargin boardOutline 300 c.bodyOBB) = true
+  cutoutsInside    : allKeys.all (fun k => insideBoard 2400 k.plateCutoutOBB) = true
+  compsInside      : nonKeyComponents.all (fun c => insideBoard 300 c.bodyOBB) = true
   compsDisjoint    : allPairs nonKeyComponents (fun a b =>
                        if a.side == b.side || a.side == .both || b.side == .both then
                          obbSeparatedBy a.bodyOBB b.bodyOBB 1000
@@ -152,7 +163,7 @@ structure VerifiedDesign where
   elecSafe         : electricalSpec.isSafe
 
 theorem verifiedDboardAlice15 : VerifiedDesign where
-  convexBoard      := board_outline_is_convex_ccw
+  boardRegions     := board_regions_valid
   keyCount         := key_count_is_65
   stabCount        := stabilized_key_count_is_5
   plateCutoutClear := plate_cutouts_separated_by_4_3mm
