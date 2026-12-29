@@ -57,7 +57,7 @@
 
 配置は Lean の `allKeys`（65個）、`nonKeyComponents`（外付けの BAT1 を除く7個）、`pcbPlacements`（73個）で管理します。`pcb_placements_valid` は基板上の145個のリファレンスの一意性を検査します。プレート下のダイオード・コンデンサ・テストポイントはランドを含む外接矩形で扱い、相互、他の表面部品、プレート開口、基板端からそれぞれ 0.50 mm 以上、RF 禁止領域から 2.00 mm 以上離れることを検査します。
 
-配線と銅箔ゾーンは `ecad/dboard_alice15.kicad_pcb` に保存します。`verify_board.py` は実基板の外形・厚さ・配置・RF 禁止領域を Lean の出力と照合し、MX/Alps の重複パッドを含めて端子形状とネットを確認します。配線の導通とクリアランスは [KiCad の DRC](DEVELOPMENT.md#kicad) で検査します。
+配線と銅箔ゾーンは `ecad/dboard_alice15.kicad_pcb` に保存します。`verify_board.py` は外形・厚さ・配置・RF 禁止領域を Lean の出力と照合し、追加した73部品のランドが証明に使った外接矩形に収まることを確認します。さらに、MX/Alps の重複パッドを含む端子形状とネット、銅箔が表裏2層であること、両面の GND 充填、複数端子を持つ GND 以外のネットに配線があることを確認します。各配線の導通とクリアランスは [KiCad の DRC](DEVELOPMENT.md#kicad) で検査します。
 
 ---
 

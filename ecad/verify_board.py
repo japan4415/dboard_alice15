@@ -22,6 +22,77 @@ from verify_footprints import (
 PCB = ECAD / "dboard_alice15.kicad_pcb"
 
 
+def outline_edges(board):
+    # KiCad also uses Edge.Cuts for internal milling, including footprint graphics.
+    edges = Counter()
+    for owner in [board, *children(board, "footprint")]:
+        for item in owner:
+            if not isinstance(item, list) or not children(item, "layer"):
+                continue
+            if field(item, "layer") != "Edge.Cuts":
+                continue
+            check(
+                owner is board and str(item[0]) == "gr_line",
+                f"Unexpected Edge.Cuts geometry: {item[0]}",
+            )
+            edges[
+                frozenset(tuple(child(item, end)[1:]) for end in ("start", "end"))
+            ] += 1
+    return edges
+
+
+def check_copper(board, nets, pins):
+    # The antenna rule area covers F.Cu and B.Cu only.
+    layers = {
+        layer[1] for layer in child(board, "layers")[1:] if layer[1].endswith(".Cu")
+    }
+    check(layers == {"F.Cu", "B.Cu"}, f"Unexpected copper stackup: {sorted(layers)}")
+    poured = set()
+    for zone in children(board, "zone"):
+        if children(zone, "keepout") or field(zone, "net_name") != "gnd":
+            continue
+        check(nets.get(child(zone, "net")[1]) == "gnd", "GND zone net mismatch")
+        assigned = {
+            str(layer)
+            for tag in ("layer", "layers")
+            for item in children(zone, tag)
+            for layer in item[1:]
+        }
+        filled = {field(poly, "layer") for poly in children(zone, "filled_polygon")}
+        check(
+            field(zone, "fill") == "yes" and filled == assigned,
+            "Refill GND zone after edits",
+        )
+        poured.update(filled)
+    check(poured == layers, "Refill and save GND zones on both copper layers")
+
+    # A declared net alone is not routing. KiCad DRC checks actual connectivity.
+    routed = {
+        nets[child(track, "net")[1]]
+        for kind in ("segment", "arc")
+        for track in children(board, kind)
+    }
+    required = {name for name, count in Counter(pins.values()).items() if count > 1}
+    missing = required - routed - {"gnd"}
+    check(not missing, f"Nets missing tracks: {sorted(missing)}")
+
+
+def check_land_envelope(pos, library):
+    """Check the local land bounds assumed by Lean before footprint rotation."""
+    for pad in children(library, "pad"):
+        at = child(pad, "at")
+        angle = at[3] if len(at) > 3 else 0
+        check(angle % 90 == 0, f"{pos['ref']}: unsupported local pad angle")
+        _, w, h = child(pad, "size")
+        if angle % 180:
+            w, h = h, w
+        check(
+            abs(at[1]) * 2 + w <= pos["width_mm"] + 1e-9
+            and abs(at[2]) * 2 + h <= pos["height_mm"] + 1e-9,
+            f"{pos['ref']}.{pad[1]}: land outside Lean placement envelope",
+        )
+
+
 def verify(board, spec, netlist, libraries):
     origin = spec["pcb_origin_mm"]
 
@@ -35,12 +106,10 @@ def verify(board, spec, netlist, libraries):
     expected = Counter(
         frozenset(pair) for pair in zip(corners, corners[1:] + corners[:1])
     )
-    edges = Counter(
-        frozenset(tuple(child(line, end)[1:]) for end in ("start", "end"))
-        for line in children(board, "gr_line")
-        if field(line, "layer") == "Edge.Cuts"
+    check(
+        outline_edges(board) == expected,
+        "Edge.Cuts differs from the Lean board outline",
     )
-    check(edges == expected, "Edge.Cuts differs from the Lean board outline")
     check(
         child(child(board, "general"), "thickness")[1]
         == spec["case_spec_mm"]["pcb_thickness"],
@@ -53,6 +122,8 @@ def verify(board, spec, netlist, libraries):
         field(c, "ref"): c for c in children(child(netlist, "components"), "comp")
     }
     check(components.keys() == positions.keys(), "Lean and netlist references differ")
+    for pos in spec["pcb_placements"]:
+        check_land_envelope(pos, libraries[field(components[pos["ref"]], "footprint")])
 
     nets = {n[1]: n[2] for n in children(board, "net")}
     pins = {}
@@ -64,6 +135,7 @@ def verify(board, spec, netlist, libraries):
     check(
         set(nets.values()) - {""} == set(pins.values()), "PCB and netlist nets differ"
     )
+    check_copper(board, nets, pins)
 
     physical_pads = 0
     seen = set()

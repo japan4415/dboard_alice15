@@ -40,7 +40,7 @@ private def compToJson (c : ComponentSpec) : String :=
   s!"\{\"ref\": \"{c.ref}\", \"part\": \"{c.part}\", \"lcsc\": \"{c.lcsc}\", \"x_mm\": {umToMmJson c.center.x}, \"y_mm\": {umToMmJson c.center.y}, \"width_mm\": {umToMmJson c.widthUm}, \"height_mm\": {umToMmJson c.heightUm}, \"angle_deg\": {c.angle.toDegInt}, \"side\": {sideToJson c.side}}"
 
 private def placementToJson (p : PcbPlacement) : String :=
-  s!"\{\"ref\": \"{p.ref}\", \"x_mm\": {umToMmJson p.center.x}, \"y_mm\": {umToMmJson p.center.y}, \"angle_deg\": {p.angle.toDegInt}, \"side\": \"top\"}"
+  s!"\{\"ref\": \"{p.ref}\", \"x_mm\": {umToMmJson p.center.x}, \"y_mm\": {umToMmJson p.center.y}, \"width_mm\": {umToMmJson p.widthUm}, \"height_mm\": {umToMmJson p.heightUm}, \"angle_deg\": {p.angle.toDegInt}, \"side\": \"top\"}"
 
 private def pinToJson (b : McuPinBinding) : String :=
   s!"\{\"net\": \"{b.netName}\", \"pad\": {b.padNum}, \"nrf\": \"{b.nrfName}\", \"zmk_port\": \"{b.zmkPort}\", \"zmk_pin\": {b.zmkPin}}"
