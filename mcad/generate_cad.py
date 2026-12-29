@@ -33,6 +33,7 @@ from build123d import (
     Plane,
     Polyline,
     Rectangle,
+    RectangleRounded,
     Sphere,
     export_gltf,
     export_step,
@@ -133,7 +134,15 @@ class K1Access:
         )
 
     def recess(self, pcb_left, width, height):
-        return self.rounded_access(pcb_left, width, height, radius=9.5)
+        # The spherical mouth alone meets the cavity at a knife edge. Open
+        # a straight throat from the inner floor (Z=0) through both halves.
+        radius = 9.5
+        mouth = self.rounded_access(pcb_left, width, height, radius)
+        throat_height = 14.0
+        with BuildSketch(Plane.YZ.offset(pcb_left)) as throat:
+            with Locations((self.y, throat_height / 2)):
+                RectangleRounded(16.0, throat_height, 3.0)
+        return mouth + extrude(throat.sketch, amount=-radius)
 
     def finger_sweep(self):
         return self.rounded_access(
