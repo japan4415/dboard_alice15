@@ -36,7 +36,7 @@ def check(condition, message):
         raise ValueError(message)
 
 
-def pad_geometry(fp):
+def pad_geometry(fp, *, round_to_um=False):
     """Compare local coordinates, including the duplicate MX/Alps pads and NPTH drills."""
     rotation = children(fp, "at")
     angle = rotation[0][3] if rotation and len(rotation[0]) > 3 else 0
@@ -52,7 +52,7 @@ def pad_geometry(fp):
             str(pad[1]),
             str(pad[2]),
             str(pad[3]),
-            *at[1:3],
+            *(round(v, 3) if round_to_um else v for v in at[1:3]),
             local_angle,
             *child(pad, "size")[1:],
             *(drills[0][1:] if drills else ()),
@@ -159,6 +159,14 @@ def check_rf_keepout(spec, fp):
         check(gap > 1e-9, f"U1 pad {pad[1]}: RF keepout clearance {gap:.3f} mm")
         gaps.append((gap, pad[1]))
 
+    check_rf_zone(fp, rf, x, y)
+    gap, number = min(gaps)
+    print(f"[ecad] U1 minimum RF keepout clearance: {gap:.3f} mm (pad {number})")
+
+
+def check_rf_zone(fp, rf, x, y):
+    """The library uses relative coordinates, the PCB uses sheet coordinates."""
+    w, h = rf["width_mm"] / 2, rf["height_mm"] / 2
     zone = child(fp, "zone")
     check(
         field(zone, "name") == rf["name"] and set(child(zone, "layers")[1:]) == {"F.Cu", "B.Cu"},
@@ -176,8 +184,6 @@ def check_rf_keepout(spec, fp):
             isclose(px, cx, abs_tol=1e-9) and isclose(py, cy, abs_tol=1e-9),
             "U1: footprint RF keepout differs from the Lean specification",
         )
-    gap, number = min(gaps)
-    print(f"[ecad] U1 minimum RF keepout clearance: {gap:.3f} mm (pad {number})")
 
 
 def verify():

@@ -15,6 +15,7 @@ echo ""
 echo "=== [3/6] atopile: Single-Side Economic PCBA Circuit Build, Physical Assertions, BOM & Netlist ==="
 (cd "$ROOT/ecad" && "$ROOT/.venv/bin/ato" --non-interactive build)
 "$ROOT/.venv/bin/python" "$ROOT/ecad/verify_footprints.py"
+"$ROOT/.venv/bin/python" "$ROOT/ecad/verify_board.py"
 
 echo ""
 echo "=== [4/6] Lean 4: Real-Netlist ERC Verifier (12 Rules, Schemalyzer Checklist Sec 2-10) ==="

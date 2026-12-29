@@ -44,7 +44,7 @@ uv pip install --python .venv/bin/python -r requirements.txt
    ```bash
    ./scripts/verify_all.sh
    ```
-3. Lean 4 がすべての定理を再証明し、`spec/dboard_alice15.verified.json` → `ecad/elec/src/matrix_generated.ato` → `mcad/outputs/*` まで自動更新されます。
+3. 基板との差分で第3段階が止まったら、[KiCad の更新手順](#kicad)に従って配置と配線を更新します。再度一括検証を実行し、`mcad/outputs/*` まで生成されることを確認します。
 
 ### ケース B：回路ブロック・定格・部品を追加・変更する
 1. 汎用コンポーネントやサブ回路は `ecad/elec/src/components.ato`、トップレベル接続は `ecad/elec/src/dboard_alice15.ato` を編集します。
@@ -60,11 +60,16 @@ uv pip install --python .venv/bin/python -r requirements.txt
 
 <a id="kicad"></a>
 
-### KiCad 9 以降で ver.4 の基板を作成・更新する
+### KiCad 9 で ver.4 の基板を開く・更新する
 
-1. リポジトリ直下で `./scripts/verify_all.sh` を実行します。既存環境では初回に `uv pip install --python .venv/bin/python -r requirements.txt` で検証用の `sexpdata` を追加します。
-2. [ecad/dboard_alice15.kicad_pro](../ecad/dboard_alice15.kicad_pro) を開いて PCB エディターを起動します。初回は同じディレクトリに新規基板を作成します。[fp-lib-table](../ecad/fp-lib-table) は `${KIPRJMOD}` からの相対パスで [3つのライブラリ](../ecad/elec/footprints/) を参照します。グローバルのライブラリ登録は不要です。
-3. 「ネットリストをインポート」で `ecad/build/default.net` を選び、リファレンスで照合します。「ネットリストの読み込みとテスト」で差分を確認し、PCB を更新して保存します。次回も同じ手順で更新できます。旧出力の `U1`〜`U145` を使った試作基板では同じ番号が別の部品を指すので、新規基板で始めてください。
+[プロジェクト](../ecad/dboard_alice15.kicad_pro) から [配線済みの基板](../ecad/dboard_alice15.kicad_pcb) を開きます。[fp-lib-table](../ecad/fp-lib-table) は `${KIPRJMOD}` からの相対パスで [3つのライブラリ](../ecad/elec/footprints/) を参照します。閲覧時にネットリストの取り込みやグローバル登録は不要です。
+
+1. 配置や回路を変更するときは設計仕様を先に編集し、リポジトリ直下で `./scripts/verify_all.sh` を実行します。第3段階では `ecad/build/default.net` を再生成して既存の基板と照合します。基板ファイルの自動上書きは行いません。
+2. 回路を変更した場合は、PCB エディターの「ネットリストをインポート」で `ecad/build/default.net` を選び、リファレンスで照合します。「ネットリストの読み込みとテスト」で差分を確認して PCB を更新します。
+3. 配置・配線を変更したら、`B` キーで両面の GND ゾーンを再充填して保存し、再度一括検証を実行します。`kicad-cli` が見つからない環境では配置とネットの照合まで行い、DRC の省略を表示します。
+4. 基板変更時は KiCad 9 の `kicad-cli` が使える環境で `uv run python ecad/verify_board.py --require-drc` を実行します。警告を含む違反と未接続がともに0件であることを `ecad/build/drc.json` で確認できます。
+
+部品はすべて表面に配置し、信号線は 0.20 mm、電源・GND 配線は 0.36 mm、ビアは外径 0.60 mm・穴径 0.30 mm です。MX 用と Alps 用の端子は両方を接続しています。
 
 スイッチとダイオードの番号は Lean 仕様に従い、初代の欠番 61・62 を維持します。ロゴ LED は `D68`、電源スイッチは `K1`、電池コネクタは `J2` です。初代の電池ホルダー `BC1`・`BC2` とリセットスイッチ `SW68` は ver.4 の親基板には実装しません。
 
@@ -72,7 +77,7 @@ atopile 0.2 は MPN で BOM を集約するため、スイッチは幅ごとに 
 
 第3段階の `ecad/verify_footprints.py` は、BOM とネットリストの採番・型番・表示値・フットプリントを照合し、キー幅、端子番号、ローカル参照、初代のパッド形状とロゴのポリゴンも検査します。単独で再確認するには、ビルド後に `uv run python ecad/verify_footprints.py` を実行します。
 
-**配置時の注意**　ネットリストには配置座標が含まれません。基板外形と部品中心は `spec/dboard_alice15.verified.json` を参照し、KiCad では Y 座標の符号を反転します。K1 はレバーを左向きにした `SW_SPDT_PCM12_Left` を使います。U1 と K1 はどちらも本体中心が原点で、回転角は 0° です。
+**配置時の注意**　ネットリストには配置座標が含まれません。`spec/dboard_alice15.verified.json` の `keys`、`components`（BAT1 を除く）、`pcb_placements` の中心を、`pcb_origin_mm` 基準で `(70 + x, 220 - y)` mm に変換します。回転角は維持します。各ダイオードは対応するキーの下に置き、斜めの基板端に近い D63 は 0.60 mm キー側に寄せています。K1 はレバーを左向きにした `SW_SPDT_PCM12_Left` です。U1 と K1 はどちらも本体中心が原点で、回転角は 0° です。
 
 | 部品 | 仕様上の中心座標（mm、Y 上向き） | 左端の銅箔クリアランス |
 |---|---|---:|
@@ -150,7 +155,7 @@ cargo build --release
 - **コミットする**:
   - `formal/` ソースコード
   - `spec/dboard_alice15.verified.json`（PR 差分で設計変更をレビューしやすくするため）
-  - `ecad/ato.yaml`, `ecad/*.py`, `ecad/elec/src/*.ato`, `ecad/elec/footprints/`, `ecad/fp-lib-table`, `ecad/*.kicad_pro`
+  - `ecad/ato.yaml`, `ecad/*.py`, `ecad/elec/src/*.ato`, `ecad/elec/footprints/`, `ecad/fp-lib-table`, `ecad/*.kicad_pro`, `ecad/*.kicad_pcb`
   - `mcad/generate_cad.py`, `scripts/`, `docs/`, `requirements.txt`
 - **コミットしない（`.gitignore` 管理）**:
   - `.venv/`, `formal/.lake/`, `ecad/build/`, `ecad/.ato/`, `mcad/outputs/`

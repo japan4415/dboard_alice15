@@ -39,18 +39,22 @@ private def keyToJson (k : KeySpec) : String :=
 private def compToJson (c : ComponentSpec) : String :=
   s!"\{\"ref\": \"{c.ref}\", \"part\": \"{c.part}\", \"lcsc\": \"{c.lcsc}\", \"x_mm\": {umToMmJson c.center.x}, \"y_mm\": {umToMmJson c.center.y}, \"width_mm\": {umToMmJson c.widthUm}, \"height_mm\": {umToMmJson c.heightUm}, \"angle_deg\": {c.angle.toDegInt}, \"side\": {sideToJson c.side}}"
 
+private def placementToJson (p : PcbPlacement) : String :=
+  s!"\{\"ref\": \"{p.ref}\", \"x_mm\": {umToMmJson p.center.x}, \"y_mm\": {umToMmJson p.center.y}, \"angle_deg\": {p.angle.toDegInt}, \"side\": \"top\"}"
+
 private def pinToJson (b : McuPinBinding) : String :=
   s!"\{\"net\": \"{b.netName}\", \"pad\": {b.padNum}, \"nrf\": \"{b.nrfName}\", \"zmk_port\": \"{b.zmkPort}\", \"zmk_pin\": {b.zmkPin}}"
 
 private def joinLines (indent : String) (items : List String) : String :=
   String.intercalate (",\n" ++ indent) items
 
-/-- Export verified ver.3 MDBT50Q-1MV2 PCBA + ZMK + 3D-print gasket spec JSON.
+/-- Export the ver.4 XIAO, PCB, RMK and gasket case specification.
     Requires a `VerifiedDesign` proof certificate so unverified specs cannot be exported. -/
 def renderVerifiedJson (_cert : VerifiedDesign) : String :=
   let outlineJson := joinLines "    " (boardOutline.map ptToJson)
   let keysJson    := joinLines "    " (allKeys.map keyToJson)
   let compsJson   := joinLines "    " (nonKeyComponents.map compToJson)
+  let placementsJson := joinLines "    " (pcbPlacements.map placementToJson)
   let pinsJson    := joinLines "    " (mcuPinBindings.map pinToJson)
   let gc := gasketCaseSpec
   let rf := bleAntennaKeepOut
@@ -120,6 +124,10 @@ def renderVerifiedJson (_cert : VerifiedDesign) : String :=
   ],
   \"components\": [
     {compsJson}
+  ],
+  \"pcb_origin_mm\": {ptToJson pcbOrigin},
+  \"pcb_placements\": [
+    {placementsJson}
   ],
   \"mcu_pins\": [
     {pinsJson}
