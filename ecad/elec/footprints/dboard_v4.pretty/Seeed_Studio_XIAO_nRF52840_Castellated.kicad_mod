@@ -32,7 +32,7 @@
 		(layers "F.Cu" "F.Mask" "F.Paste") (roundrect_rratio 0.25) (solder_mask_margin 0.0508))
 	(pad "6" smd roundrect (at -8.065 5.08) (size 2.75 2)
 		(layers "F.Cu" "F.Mask" "F.Paste") (roundrect_rratio 0.25) (solder_mask_margin 0.0508))
-	(pad "7" smd roundrect (at -8.065 7.62) (size 2.75 2)
+	(pad "7" smd roundrect (at -8.065 7.495) (size 2.75 1.75)
 		(layers "F.Cu" "F.Mask" "F.Paste") (roundrect_rratio 0.25) (solder_mask_margin 0.0508))
 	(pad "8" smd roundrect (at 8.1 7.62) (size 2.75 2)
 		(layers "F.Cu" "F.Mask" "F.Paste") (roundrect_rratio 0.25) (solder_mask_margin 0.0508))
@@ -52,4 +52,12 @@
 		(layers "F.Cu" "F.Mask" "F.Paste") (roundrect_rratio 0.25))
 	(pad "16" smd roundrect (at -4.455 -2.2185) (size 2.5 1.1)
 		(layers "F.Cu" "F.Mask" "F.Paste") (roundrect_rratio 0.25))
+	(zone
+		(net 0) (net_name "") (layers "F.Cu" "B.Cu")
+		(name "XIAO_BLE_Antenna_KeepOut")
+		(hatch edge 0.5)
+		(keepout
+			(tracks not_allowed) (vias not_allowed) (pads not_allowed)
+			(copperpour not_allowed) (footprints not_allowed))
+		(polygon (pts (xy -7.5 8.5) (xy 2.5 8.5) (xy 2.5 12.5) (xy -7.5 12.5))))
 )

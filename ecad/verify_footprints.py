@@ -3,6 +3,7 @@
 import csv
 import json
 from collections import Counter
+from math import isclose
 from pathlib import Path
 
 import sexpdata
@@ -117,6 +118,48 @@ def check_left_edge(spec, footprints, references):
         print(f"[ecad] {ref} left copper clearance: {gap:.3f} mm")
 
 
+def check_rf_keepout(spec, fp):
+    """Check U1's own pads, which the Lean component-body separation proof excludes."""
+    u1 = next(c for c in spec["components"] if c["ref"] == "U1")
+    check(u1["angle_deg"] == 0 and u1["side"] == "top", "Expected U1 unrotated on top")
+    rf = spec["rf_keepout_mm"]
+    # Convert the Y-up board rectangle to KiCad's Y-down footprint coordinates.
+    x, y = rf["x_mm"] - u1["x_mm"], u1["y_mm"] - rf["y_mm"]
+    w, h = rf["width_mm"] / 2, rf["height_mm"] / 2
+    gaps = []
+    for pad in children(fp, "pad"):
+        at = child(pad, "at")
+        check(
+            str(pad[3]) in ("rect", "roundrect") and (len(at) == 3 or at[3] % 180 == 0),
+            f"U1 pad {pad[1]}: expected an axis-aligned rectangular land",
+        )
+        _, width, height = child(pad, "size")
+        # Separating the enclosing rectangles also clears the rounded corners.
+        gap = max(abs(at[1] - x) - w - width / 2, abs(at[2] - y) - h - height / 2)
+        check(gap > 1e-9, f"U1 pad {pad[1]}: RF keepout clearance {gap:.3f} mm")
+        gaps.append((gap, pad[1]))
+
+    zone = child(fp, "zone")
+    check(
+        field(zone, "name") == rf["name"] and set(child(zone, "layers")[1:]) == {"F.Cu", "B.Cu"},
+        "U1: expected RF keepout on both copper layers",
+    )
+    rules = child(zone, "keepout")
+    for item in ("tracks", "vias", "pads", "copperpour", "footprints"):
+        check(field(rules, item) == "not_allowed", f"U1: RF keepout allows {item}")
+    points = child(child(zone, "polygon"), "pts")
+    actual = [xy[1:] for xy in children(points, "xy")]
+    expected = [(x - w, y - h), (x + w, y - h), (x + w, y + h), (x - w, y + h)]
+    check(len(actual) == 4, "U1: expected rectangular RF keepout")
+    for (px, py), (cx, cy) in zip(actual, expected):
+        check(
+            isclose(px, cx, abs_tol=1e-9) and isclose(py, cy, abs_tol=1e-9),
+            "U1: footprint RF keepout differs from the Lean specification",
+        )
+    gap, number = min(gaps)
+    print(f"[ecad] U1 minimum RF keepout clearance: {gap:.3f} mm (pad {number})")
+
+
 def verify():
     footprints = load_footprints()
     spec = json.loads((ROOT / "spec/dboard_alice15.verified.json").read_text(encoding="utf-8"))
@@ -160,6 +203,7 @@ def verify():
         actual[ref] = fid
     check(not expected, f"Missing components: {expected}")
     check_left_edge(spec, footprints, actual)
+    check_rf_keepout(spec, footprints[actual["U1"]])
     # BAT1 is the plug-in battery. Only its connector belongs to the PCB.
     pcb_refs = {c["ref"] for c in spec["components"] if c["ref"] != "BAT1"}
     check(pcb_refs <= actual.keys(), f"Missing spec references: {pcb_refs - actual.keys()}")

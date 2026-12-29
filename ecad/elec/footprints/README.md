@@ -25,6 +25,16 @@ diff -ru ecad/elec/footprints/dboard_logo.pretty "$out/dboard_logo.pretty"
 
 XIAO は [Seeed の SMD ランド寸法](https://github.com/Seeed-Studio/OPL_Kicad_Library/blob/master/Seeed%20Studio%20XIAO%20Series%20Library/XIAO-nRF52840-SMD.kicad_mod) と [端子配置図（4ページ）](https://www.seeedstudio.com/blog/wp-content/uploads/2022/08/Seeed-Studio-XIAO-Series-Package-and-PCB-Design.pdf#page=4) を参照し、基板中央が原点、USB-C が上になるよう作成しました。端面の 1〜14 に加えて、メーカーの 19・20 を本設計の 15（BAT+）・16（BAT−）として収録しています。未使用のデバッグパッドと NFC パッドは省いています。
 
+<a id="xiao-rf"></a>
+
+### XIAO の7番パッドとアンテナ
+
+7番パッド（D6 / P1.11）のみ、Seeed の KiCad データから RF 側を 0.25 mm 短くしました。幅は 2.75 mm のまま、高さを 2.00 mm から 1.75 mm に変更し、KiCad のローカル Y 座標を 7.620 mm から 7.495 mm に移しています。6番側の端は 6.620 mm のままです。RF 側の端は 8.370 mm となり、禁止領域の上辺（8.500 mm）まで 0.130 mm 空きます。メーカーの標準ランドと異なるため、量産前に試作でこの端子のはんだ付けを確認してください。
+
+禁止領域は `Spec.lean` の `bleAntennaKeepOut` と同じ位置・寸法で、U1 の移動に追従します。現行の2層基板の `F.Cu` と `B.Cu` に設定しています。内層を追加する場合は、禁止領域の対象層と検証も更新してください。
+
+### KiCad 標準ライブラリ由来の部品
+
 以下の8種類は [KiCad Footprint Libraries 9.0.2](https://gitlab.com/kicad/libraries/kicad-footprints/-/tree/9.0.2)（Debian `kicad-footprints 9.0.2-1`）を元にしています。外部の3Dモデル参照は削除しました。
 
 - `Button_Switch_SMD:SW_SPDT_PCM12` を基に、K1 の本体中心を原点、レバーを左向きにした `SW_SPDT_PCM12_Left` を作成しました。基板端を越えるレバーのシルクを除き、F.Fab の外形は維持しました。
