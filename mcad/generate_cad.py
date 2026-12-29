@@ -139,9 +139,11 @@ class K1Access:
         # a straight throat from the inner floor (Z=0) through both halves.
         radius = 9.5
         mouth = self.rounded_access(pcb_left, width, height, radius)
-        with BuildSketch(Plane.YZ.offset(pcb_left)) as throat:
-            with Locations((self.y, self.THROAT_HEIGHT / 2)):
-                RectangleRounded(self.THROAT_WIDTH, self.THROAT_HEIGHT, self.THROAT_RADIUS)
+        with (
+            BuildSketch(Plane.YZ.offset(pcb_left)) as throat,
+            Locations((self.y, self.THROAT_HEIGHT / 2)),
+        ):
+            RectangleRounded(self.THROAT_WIDTH, self.THROAT_HEIGHT, self.THROAT_RADIUS)
         return mouth + extrude(throat.sketch, amount=-radius)
 
     def verify_inner_rim(self, bottom, top, inner_x, split_z, ceiling_z):
@@ -289,6 +291,20 @@ def make_board_face(outline: list[tuple[float, float]]):
     return sk.sketch
 
 
+def make_pcb_face(corners: list[dict]) -> Face:
+    """Fillet only the PCB. Keep the original intersections for the plate and case."""
+    points = [(p["x_mm"], p["y_mm"]) for p in corners]
+    face = make_board_face(points).faces()[0]
+    for radius in sorted({p["pcb_radius_mm"] for p in corners}):
+        # Each operation replaces vertices. Locate the remaining ones by position.
+        vertices = {(round(v.X, 6), round(v.Y, 6)): v for v in face.vertices()}
+        selected = [
+            vertices[p["x_mm"], p["y_mm"]] for p in corners if p["pcb_radius_mm"] == radius
+        ]
+        face = face.fillet_2d(radius, selected)
+    return face
+
+
 def make_offset_face(outline: list[tuple[float, float]], amount: float, fillet_r: float = 0.0):
     base = make_board_face(outline)
     with BuildSketch() as sk:
@@ -386,9 +402,15 @@ def main() -> None:
     z_case_top = z_plate_top + cs["top_bezel_above_plate"]  # 18.6 mm (ultra-slim!)
     z_elec_ceiling = z_case_top - cs["electronics_deck"]    # 16.6 mm
 
-    board_face = make_board_face(outline)
+    plate_face = make_board_face(outline)
+    pcb_face = make_pcb_face(spec["board_outline"])
     outer_face = make_offset_face(outline, wall_margin, fillet_r=CORNER_FILLET_MM)
     cavity_face = make_offset_face(outline, pcb_clearance, fillet_r=1.0)
+    cavity = cavity_face.faces()[0]
+    gap = pcb_face.outer_wire().distance_to(cavity.outer_wire())
+    if not cavity.is_inside(pcb_face.vertices()[0]) or gap < pcb_clearance - 1e-6:
+        raise AssertionError(f"Rounded PCB outside cavity or below {pcb_clearance} mm clearance")
+    print(f"[PCB] Minimum clearance to case cavity: {gap:.3f} mm")
     # MJF 2.5 mm structural shell inner boundary (keeps >= 2.5 mm outer wall, > 3x MJF 0.8 mm min)
     shell_inner_face = make_offset_face(outline, wall_margin - 2.5, fillet_r=max(1.5, CORNER_FILLET_MM - 2.5))
 
@@ -404,7 +426,7 @@ def main() -> None:
     # 1. Separate 1.5 mm Switch Plate (65 MX + 5 stabilizers + 9 gasket tabs + RF keepout open notch)
     # ------------------------------------------------------------------
     with BuildSketch() as sk_plate:
-        insert(board_face)
+        insert(plate_face)
         for px, py, nx, ny, ang in tabs:
             depth = tab_protrusion + 1.0
             shift = (tab_protrusion - 1.0) / 2.0
@@ -675,7 +697,7 @@ def main() -> None:
     # 5. PCB + Onboard PCBA Components + Thin LiPo + RF Keepout + Switches + Keycaps
     # ------------------------------------------------------------------
     with BuildPart() as part_pcb:
-        extrude(board_face, amount=cs["pcb_thickness"])
+        extrude(pcb_face, amount=cs["pcb_thickness"])
     pcb_solid = part_pcb.part.locate(Location((0, 0, z_pcb_0)))
 
     solder_pin_h = 3.3

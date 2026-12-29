@@ -6,8 +6,18 @@ import unittest
 from collections import Counter
 from pathlib import Path
 
-from build123d import Axis, Box, Location
-from generate_cad import CORNER_FILLET_MM, battery_lead_gauge, edge_frame, make_offset_face
+from build123d import Axis, Box, GeomType, Location, Rectangle
+from generate_cad import (
+    CORNER_FILLET_MM,
+    MX_CUTOUT_MM,
+    STAB_OFFSET_MM,
+    STAB_SLOT_H_MM,
+    STAB_SLOT_W_MM,
+    battery_lead_gauge,
+    edge_frame,
+    make_offset_face,
+    make_pcb_face,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 PITCH = 19.05
@@ -62,6 +72,25 @@ class LayoutTests(unittest.TestCase):
         self.assertAlmostEqual(left, 9.63, delta=0.01)
         self.assertAlmostEqual(side_gap("SW65"), left, delta=0.01)
         self.assertAlmostEqual(side_gap("SW64"), 13.98, delta=0.01)
+
+    def test_rounded_pcb_clearances(self):
+        corners = self.spec["board_outline"]
+        pcb = make_pcb_face(corners)
+        arcs = pcb.edges().filter_by(GeomType.CIRCLE)
+        self.assertEqual(Counter(round(e.radius, 5) for e in arcs), {2.5: 8, 1.5: 2})
+        # Measure against the actual rounded perimeter, including the Esc corner.
+        gaps = []
+        for key in self.keys.values():
+            size = (MX_CUTOUT_MM, MX_CUTOUT_MM)
+            if key["stabilizer"]:
+                size = (2 * STAB_OFFSET_MM + STAB_SLOT_W_MM, STAB_SLOT_H_MM)
+            loc = Location((key["x_mm"], key["y_mm"], 0), (0, 0, key["angle_deg"]))
+            cutout = Rectangle(*size).moved(loc)
+            self.assertTrue(pcb.is_inside(cutout.center()), key["ref"])
+            gaps.append(pcb.outer_wire().distance_to(cutout))
+        required = self.spec["proven_invariants"]["min_cutout_board_edge_margin_mm"]
+        self.assertGreaterEqual(min(gaps), required)
+        self.assertAlmostEqual(min(gaps), 2.43, places=3)
 
     def test_leads_reach_both_ends_and_pass_under_plate(self):
         outline = [(p["x_mm"], p["y_mm"]) for p in self.spec["board_outline"]]

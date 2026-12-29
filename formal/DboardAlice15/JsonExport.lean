@@ -51,7 +51,9 @@ private def joinLines (indent : String) (items : List String) : String :=
 /-- Export the ver.5 XIAO, PCB, RMK and gasket case specification.
     Requires a `VerifiedDesign` proof certificate so unverified specs cannot be exported. -/
 def renderVerifiedJson (_cert : VerifiedDesign) : String :=
-  let outlineJson := joinLines "    " (boardOutline.map ptToJson)
+  let outlineJson := joinLines "    " ((polyCorners boardOutline).map fun (a, p, b) =>
+    let r := pcbCornerRadius a p b
+    s!"\{\"x_mm\": {umToMmJson p.x}, \"y_mm\": {umToMmJson p.y}, \"pcb_radius_mm\": {umToMmJson r}}")
   let keysJson    := joinLines "    " (allKeys.map keyToJson)
   let compsJson   := joinLines "    " (nonKeyComponents.map compToJson)
   let placementsJson := joinLines "    " (pcbPlacements.map placementToJson)

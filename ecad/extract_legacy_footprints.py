@@ -28,6 +28,11 @@ def extract(output: Path) -> None:
         fp.SetPosition(pcbnew.VECTOR2I(0, 0))
         fp.SetReference("REF**")
         fp.SetValue(name)
+        # Keep the switch outline for assembly drawings, clear of the top artwork.
+        if name.startswith("Switch_MX_Alps_"):
+            for item in fp.GraphicalItems():
+                if item.GetLayer() == pcbnew.F_SilkS:
+                    item.SetLayer(pcbnew.F_Fab)
         # The KiCad 5 switch holes also carried F.SilkS, causing one
         # silk-over-mask warning per hole in KiCad 9.
         for pad in fp.Pads():

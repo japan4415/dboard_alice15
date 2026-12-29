@@ -72,7 +72,9 @@ class JlcpcbChecks(unittest.TestCase):
                     if fault != "missing":
                         by_name["gnd"].append(node)
                     path.write_text(sexpdata.dumps(netlist))
-                    result = subprocess.run([verifier, path], capture_output=True, text=True)
+                    result = subprocess.run(
+                        [verifier, path], check=False, capture_output=True, text=True
+                    )
                     self.assertNotEqual(result.returncode, 0)
                     self.assertIn("ERC-9:", result.stderr)
 
@@ -161,6 +163,13 @@ class JlcpcbChecks(unittest.TestCase):
             )
 
         first_edge = rb"G36\*\s+X(-?\d+)Y(-?\d+)D02\*\s+G01\*\s+X(-?\d+)Y(-?\d+)D01\*"
+        # Reverse a sweep without changing either endpoint, width or centre.
+        arc_direction = rb"G75\*\s+G0([23])\*"
+        arc_plot = rb"(?m)^X\d+Y-\d+D02\*\s+G75\*\s+G0[23]\*\s+X[^\n]*D01\*\s+G01\*"
+
+        def reverse_arc(match):
+            return b"G75*\nG03*" if match[1] == b"2" else b"G75*\nG02*"
+
         tilted = rb"RoundRect,(0\.225000X-0\.120276X[^*]+)"
         with ZipFile(OUTPUT / GERBERS) as source:
             files = {name: source.read(name) for name in source.namelist()}
@@ -174,7 +183,12 @@ class JlcpcbChecks(unittest.TestCase):
                 (".gtp", tilted, lambda m: change_aperture(m, lambda x: -x), "F.Paste:"),
                 (".gtp", tilted, lambda m: change_aperture(m, lambda x: x + 0.2), "F.Paste:"),
                 (".gm1", rb"(?m)^X\d+Y", b"X0Y", "Edge.Cuts:"),
+                (".gm1", arc_direction, reverse_arc, "Edge.Cuts: arcs"),
                 (".gtl", rb"(?m)^X\d+Y(-\d+)D03\*", rb"X0Y\1D03*", "F.Cu:"),
+                (".gtl", arc_direction, reverse_arc, "F.Cu: arcs"),
+                (".gbl", arc_direction, reverse_arc, "B.Cu: arcs"),
+                (".gto", arc_direction, reverse_arc, "F.Silkscreen: arcs"),
+                (".gto", arc_plot, rb"\g<0>\n\g<0>", "F.Silkscreen: arcs"),
                 (".gbl", first_edge, curve_edge, "B.Cu:"),
                 (".gbs", rb"FilePolarity,Negative", b"FilePolarity,Positive", "polarity"),
             ]:

@@ -130,6 +130,18 @@ def polyEdges (verts : List Pt) : List (Pt × Pt) :=
       | a :: b :: rst => (a, b) :: go (b :: rst)
     go verts
 
+/-- (Previous, vertex, next) in the same order as the input vertices. -/
+def polyCorners (verts : List Pt) : List (Pt × Pt × Pt) :=
+  let edges := polyEdges verts
+  (edges.rotateRight 1).zipWith (fun (a, _) (b, c) => (a, b, c)) edges
+
+/-- For a smaller angle of at least 90° between the incident rays, each
+    tangency consumes at most one radius along its edge. -/
+def filletsFit (verts : List Pt) (maxR : Int) : Bool :=
+  (polyCorners verts).all fun (a, b, c) =>
+    decide (cross2 a b c ≠ 0 ∧ distSq a b > 4 * maxR * maxR ∧
+      (a.x - b.x) * (c.x - b.x) + (a.y - b.y) * (c.y - b.y) ≤ 0)
+
 /-- Check that a polygon with ≥ 3 vertices is strictly convex and wound CCW. -/
 def isStrictlyConvexCCW (verts : List Pt) : Bool :=
   -- Consecutive left turns alone also accept self-intersecting star polygons.
@@ -148,6 +160,18 @@ def ptInsideConvexWithMargin (verts : List Pt) (minMarginUm : Int) (pt : Pt) : B
 /-- Check that all 4 corners of an OBB lie inside a convex CCW polygon with margin ≥ `minMarginUm`. -/
 def obbInsideConvexWithMargin (verts : List Pt) (minMarginUm : Int) (b : OBB) : Bool :=
   b.corners.all (ptInsideConvexWithMargin verts minMarginUm)
+
+/-- Conservative containment for convex regions satisfying filletsFit.
+    After applying the edge margin, the extra cut from a rounded corner
+    is confined to the intersection of the two radius-wide edge strips.
+    Checking the four OBB vertices suffices since the inset is convex. -/
+def insideRoundedConvex (verts : List Pt) (r margin : Int) (box : OBB) : Bool :=
+  obbInsideConvexWithMargin verts margin box &&
+  box.corners.all fun p =>
+    let outsideStrip (a b : Pt) :=
+      let d := cross2 a b p
+      decide (d * d ≥ r * r * distSq a b)
+    (polyCorners verts).all fun (a, b, c) => outsideStrip a b || outsideStrip b c
 
 /-- RF Antenna Keep-Out Zone (no copper, no switches, no LiPo battery, no other components). -/
 structure KeepOutZone where
